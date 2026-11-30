@@ -1,0 +1,13 @@
+{
+  "name": "driveshelf",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Track your drives, plan your bays and RAID pools.",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test --test-concurrency=1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

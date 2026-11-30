@@ -572,6 +572,59 @@ html[data-invbars="0"] .cbar{display:none}
 .drawer{position:fixed;z-index:30;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;
   display:grid;gap:10px;padding:16px 14px 14px;border-radius:14px;background:var(--panel2);border:1px solid var(--line2);box-shadow:0 24px 60px -16px #000,0 0 0 1px #0006}
 .drawer::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;border-radius:14px 14px 0 0;background:linear-gradient(90deg,var(--accent),transparent)}
+/* NAS sync: import drawer, connections, and the review "manifest" of drive sleds */
+.drawer.wide{width:min(760px,calc(100vw - 32px))}
+.dform .span2{grid-column:1/-1}
+.kind.role{color:var(--muted);border-style:dotted}
+.nas-host{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--row)}
+.nas-host>span:first-child{display:grid;gap:1px;min-width:0}
+.nas-host small{font-size:12px;color:var(--dim);overflow-wrap:anywhere}
+.nas-host .warns{grid-column:1/-1}
+.nas-host .warns button{margin-left:6px}
+.nas-form{margin-top:4px}
+.nas-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px;counter-reset:nstep}
+.nas-steps>li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:5px 12px;counter-increment:nstep}
+.nas-steps>li>*{grid-column:2}
+.nas-steps>li::before{content:counter(nstep);grid-column:1;grid-row:1/span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--mono);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 50%,var(--line2))}
+.nas-steps small{font-size:12.5px;color:var(--muted)}
+.nas-cmd{margin:2px 0 0;padding:10px 12px;max-height:10.5em;overflow:auto;border-radius:9px;background:var(--well);border:1px solid var(--line);font:11.5px/1.6 var(--mono);color:var(--muted);white-space:pre;tab-size:2}
+.nas-steps code{font:11.5px var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.nas-srv{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+.mf-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;color:var(--muted)}
+.mf-legend .sl{width:16px;height:16px;padding:0;margin-left:8px;align-content:center}
+.mf-legend .sl:first-child{margin-left:0}
+.mf-pool{display:grid;gap:9px;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--row)}
+.mf-pool.off{opacity:.55}
+.mf-pool.off .mf-row{filter:grayscale(1)}
+.mf-pool>.note{margin:0}
+.mf-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.mf-pick{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.mf-pick input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+.mf-pick span{font-family:var(--display);font-size:20px;font-weight:600;letter-spacing:.04em;line-height:1}
+.mf-h{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.mf-h.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.mf-h.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent);background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.mf-h.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,transparent);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.mf-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}
+.mf-vd{display:grid;gap:4px}
+.mf-vd small{font-size:11.5px;color:var(--dim)}
+.mf-sleds{display:flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:8px;background:var(--well);border:1px solid var(--line)}
+/* a drive sled: the light says what the sync does to it */
+.sl{--st:color-mix(in srgb,var(--dim) 55%,var(--well));width:34px;height:46px;padding-top:6px;border-radius:4px;display:grid;grid-template-rows:auto 1fr;justify-items:center;align-content:start;gap:6px;
+  background:linear-gradient(180deg,var(--raised),color-mix(in srgb,var(--raised) 70%,var(--well)));border:1px solid var(--line2);font:600 9.5px/1 var(--mono);color:var(--muted);letter-spacing:.02em;cursor:default;overflow:hidden}
+.sl i{width:6px;height:6px;border-radius:50%;background:var(--st)}
+.sl.new{--st:var(--led);color:var(--ink)}.sl.new i{box-shadow:0 0 7px var(--led)}
+.sl.upd{--st:var(--accent);color:var(--ink)}.sl.upd i{background:transparent;box-shadow:inset 0 0 0 1.6px var(--accent),0 0 7px color-mix(in srgb,var(--accent) 60%,transparent)}
+.sl.bad{--st:var(--bad);color:var(--ink);border-color:color-mix(in srgb,var(--bad) 60%,var(--line2))}.sl.bad i{box-shadow:0 0 7px var(--bad)}
+.sl.gone{background:transparent;border-style:dashed;color:var(--dim)}
+@media (prefers-reduced-motion:no-preference){.sl.bad i{animation:slblink 1.6s steps(2,jump-none) infinite}}
+@keyframes slblink{50%{opacity:.35}}
+.mf-det summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.mf-det[open] summary{margin-bottom:8px}
+.mf-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12.5px}
+.mf-list li{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px;padding:4px 8px;border-radius:6px;background:var(--row)}
+.mf-list b{font-weight:600}
+.mf-sum{max-width:30em}
 .nd-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .nd-head>div{min-width:0}
 .nd-kind{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
@@ -670,6 +723,7 @@ html[data-invbars="0"] .cbar{display:none}
     <label>Drive ID<input id="eId" maxlength="24" spellcheck="false"></label>
     <label>Make (optional)<input id="eMake" maxlength="10" placeholder="WD, SAM, SG" spellcheck="false"></label>
     <label>Serial, last 4 or more<input id="eSn" maxlength="8" required spellcheck="false" style="text-transform:uppercase"></label>
+    <label>Full serial (optional)<input id="eSerial" maxlength="40" spellcheck="false"></label>
     <label>Size (optional)<input id="eSize" placeholder="500 GB, 1.5 TB or blank" spellcheck="false"></label>
     <label>Type<select id="eType"><option value="">NA</option><option>HDD</option><option>SSD</option></select></label>
     <label>Form factor (optional)<select id="eFF"><option value="">Not set</option><option value="3.5">3.5"</option><option value="2.5">2.5"</option><option value="3.5e">3.5" Enterprise</option></select></label>
@@ -697,6 +751,8 @@ html[data-invbars="0"] .cbar{display:none}
   <div class="nd-foot"><span class="grow"></span><button type="button" class="ghost" id="bkCopy">Copy</button><button type="button" class="primary" id="bkGo" hidden>Restore</button></div>
 </aside>
 
+<aside class="drawer wide" id="nasDrawer" aria-labelledby="nasTitle" hidden></aside>
+<aside class="drawer wide" id="revDrawer" aria-labelledby="revTitle" hidden></aside>
 <aside class="drawer settings" id="setDrawer" aria-labelledby="setTitle" hidden>
   <div class="nd-head"><div><div class="nd-kind">Settings</div><h3 id="setTitle">Display &amp; layout</h3></div><button type="button" class="icon-btn ghost" id="setClose" aria-label="Close settings"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
   <div class="tabs" role="tablist" id="setTabs"></div>
@@ -705,6 +761,314 @@ html[data-invbars="0"] .cbar{display:none}
 
 <div class="setup-wrap" id="setup" hidden><div class="setup" id="setupBox" role="dialog" aria-modal="true" aria-labelledby="suTitle"></div></div>
 
+<script type="text/plain" id="ds-collector">
+#!/bin/sh
+# DriveShelf collector v1. Read-only: prints disk and ZFS details for DriveShelf to import.
+export LC_ALL=C PATH="$PATH:/usr/sbin:/sbin"
+s(){ printf '\n@@driveshelf %s\n' "$1"; }
+s meta; echo "collector=1"; echo "host=$(hostname)"; echo "os=$(uname -sr)"; echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+s lsblk; lsblk -J -b -o NAME,KNAME,PKNAME,TYPE,SIZE,ROTA,TRAN,MODEL,VENDOR,SERIAL,WWN,HCTL 2>&1
+s bypath; ls -l /dev/disk/by-path 2>&1
+s zpool-status; zpool status -P -L 2>&1
+s zpool-list; zpool list -H -p -o name,size,alloc,free,health 2>&1
+s zfs-list; for p in $(zpool list -H -o name 2>/dev/null); do zfs list -H -p -d 1 -o name,used,avail,encryption,type "$p" 2>&1; done
+s end
+</script>
+<script id="ds-nas">
+/* ================= NAS import: parse, match, plan, apply =================
+   No DOM and nothing from the main script: tested on its own (server/test/nas-parse.test.js).
+   Scan = what a NAS reports, from TrueNAS's API (fromTrueNAS) or from the pasted collector output (parse).
+   plan() compares a scan with a DriveShelf state; apply() returns a new state with the chosen parts applied. */
+globalThis.NAS=(()=>{
+  const OK_STATES=new Set(['ONLINE','AVAIL','INUSE']);
+  const EXCL=/^(zd|loop|zram|sr|nbd|rbd|md|dm-)/;
+  const CLS={logs:'log',cache:'cache',spares:'spare',special:'special',dedup:'dedup'};
+  const BOOT_POOLS=new Set(['boot-pool','freenas-boot']);
+  const MAKES=[[/^(WDC|WD[ _-]|WD\d|WUH|WUS|WESTERN)/,'WD'],[/^(HGST|HUH|HUS|HDS|HDN)/,'HGST'],[/^(ST\d|SEAGATE)/,'SG'],
+    [/^(TOSHIBA|MG\d\d|HDW|DT01|MD0)/,'TOSH'],[/^(SAMSUNG|MZ)/,'SAM'],[/^(INTEL|SSDSC|SSDPE)/,'INTEL'],[/^(CT\d|CRUCIAL)/,'CRU'],
+    [/^MICRON/,'MICRON'],[/^(KINGSTON|SA400|SKC|SNV)/,'KING'],[/^(SANDISK|SDSSD)/,'SNDK'],[/^HITACHI/,'HITA'],
+    [/^(SK ?HYNIX|HFS)/,'HYNIX'],[/^KIOXIA/,'KIOXIA'],[/^SOLIDIGM/,'SOLIDIGM']];
+  const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+  const normSerial=s=>String(s==null?'':s).toUpperCase().replace(/[\s_-]+/g,'');
+  const sameGB=(a,b)=>a>0&&b>0&&Math.abs(a-b)<=Math.max(1,b*0.01);
+  const r1=x=>x==null||!isFinite(x)?null:Math.round(x*10)/10;
+  const num=x=>{if(x==null||x==='')return null;if(typeof x==='object')return num(x.parsed!=null?x.parsed:x.rawvalue);const n=+x;return isFinite(n)?n:null};
+  function makeOf(vendor,model){
+    const v=String(vendor||'').trim().toUpperCase(),m=String(model||'').trim().toUpperCase();
+    const c=[v==='ATA'?'':v,m].filter(Boolean);
+    for(const s of c)for(const [re,mk] of MAKES)if(re.test(s))return mk;
+    const w=(c[0]||'').match(/[A-Z0-9]+/);return w?w[0].slice(0,10):'';
+  }
+  const layoutOf=n=>{let m;if(/^mirror-\d+$/.test(n))return 'mirror';if((m=n.match(/^raidz([123])?-\d+$/)))return 'raidz'+(m[1]||1);
+    if((m=n.match(/^draid([123])?[:-]/)))return 'draid'+(m[1]||1);if(/^(replacing|spare)-\d+$/.test(n))return 'disk';return null};
+  // "0", "12", "1.2K" -> number
+  const cnt=s=>{const m=String(s||'').match(/^([\d.]+)([KMGT]?)$/i);return m?Math.round(+m[1]*({'':1,K:1e3,M:1e6,G:1e9,T:1e12}[m[2].toUpperCase()])):0};
+
+  /* ---------- collector text ---------- */
+  function sections(text){
+    const out={};let cur=null;
+    for(const l of String(text||'').replace(/\r/g,'').split('\n')){
+      const m=l.match(/^@@driveshelf\s+([\w-]+)\s*$/);
+      if(m){cur=m[1];out[cur]=[];continue}
+      if(cur)out[cur].push(l);
+    }
+    return out;
+  }
+  // first complete {...} in the text (pasted terminal output can carry prompt lines around it)
+  function jsonIn(lines){
+    const t=(lines||[]).join('\n'),i=t.indexOf('{');if(i<0)return null;
+    let d=0,q=false,e=false;
+    for(let j=i;j<t.length;j++){const c=t[j];
+      if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;continue}
+      if(c==='"')q=true;else if(c==='{')d++;else if(c==='}'&&--d===0){try{return JSON.parse(t.slice(i,j+1))}catch(x){return null}}}
+    return null;
+  }
+  // split a zfs/zpool -H line; tabs may have become spaces when copied from a terminal, and only the first column may contain spaces
+  function cols(l,n){
+    if(l.includes('\t')){const f=l.split('\t').map(s=>s.trim());return f.length===n?f:null}
+    const f=l.trim().split(/\s+/);if(f.length<n)return null;
+    return [f.slice(0,f.length-n+1).join(' '),...f.slice(f.length-n+1)];
+  }
+  const isNum=s=>/^\d+$/.test(s||'');
+  function partParent(n){let m;if((m=n.match(/^(nvme\d+n\d+)p\d+$/)))return m[1];if((m=n.match(/^((?:sd|vd|xvd|hd)[a-z]+)\d+$/)))return m[1];return n}
+
+  function parse(text){
+    const sec=sections(text),warnings=[];
+    if(!Object.keys(sec).length)return {source:'collector',host:'',at:'',disks:[],pools:[],warnings:["This doesn't look like DriveShelf collector output. Copy everything the command printed, from the first @@driveshelf line."]};
+    const meta={};(sec.meta||[]).forEach(l=>{const m=l.match(/^(\w+)=(.*)$/);if(m)meta[m[1]]=m[2].trim()});
+    // disks from lsblk, plus every partition/holder name mapped to its disk
+    const disks=[],devmap=new Map(),lb=jsonIn(sec.lsblk);
+    if(!lb||!Array.isArray(lb.blockdevices))warnings.push('lsblk output is missing, so serial numbers and sizes are unknown.');
+    else{
+      const walk=(d,top)=>{if(d.name)devmap.set(d.name,top);if(d.kname)devmap.set(d.kname,top);(d.children||[]).forEach(c=>walk(c,top))};
+      for(const d of lb.blockdevices){
+        if(!d||d.type!=='disk'||!d.name||EXCL.test(d.name))continue;
+        const rota=d.rota===true||d.rota===1||d.rota==='1';
+        const ven=String(d.vendor||'').trim(),mod=String(d.model||'').trim();
+        disks.push({key:d.name,serial:String(d.serial||'').trim(),vendor:ven,
+          /* SAS drives report the vendor apart from the model; join them like TrueNAS does */
+          model:ven&&ven!=='ATA'&&!mod.toUpperCase().startsWith(ven.toUpperCase())?(ven+' '+mod).trim():mod,
+          bytes:num(d.size)||0,type:d.rota==null?null:rota?'HDD':'SSD',bus:String(d.tran||'').toUpperCase(),wwn:String(d.wwn||'').trim(),port:null});
+        walk(d,d.name);
+      }
+    }
+    // controller port order from /dev/disk/by-path
+    const bp=[];(sec.bypath||[]).forEach(l=>{const m=l.match(/\s(\S+)\s+->\s+\S*?\/([^/\s]+)\s*$/);if(m&&!/-part\d+$/.test(m[1]))bp.push([m[1],m[2]])});
+    bp.sort((a,b)=>natural(a[0],b[0]));let port=0;const seen=new Set();
+    bp.forEach(([,dev])=>{const d=disks.find(x=>x.key===dev);if(d&&!seen.has(dev)){seen.add(dev);d.port=port++}});
+    const diskOf=p=>{const b=String(p).split('/').pop();return devmap.get(b)||devmap.get(partParent(b))||(disks.some(d=>d.key===partParent(b))?partParent(b):null)};
+    // zpool status -P -L
+    const pools=[];let pool=null,inCfg=false,base=null,cls=null,top=null;
+    for(const raw of sec['zpool-status']||[]){
+      const l=raw.replace(/\t/g,'        '),t=l.trim();let m;
+      if((m=t.match(/^pool:\s*(\S+)/))){pool={name:m[1],health:'',usedB:null,availB:null,enc:false,vdevs:[],datasets:[]};pools.push(pool);inCfg=false;continue}
+      if(!pool)continue;
+      if((m=t.match(/^state:\s*(\S+)/))){pool.health=m[1];continue}
+      if(/^config:/.test(t)){inCfg=true;base=null;continue}
+      if(!inCfg||!t)continue;
+      if(/^errors:/.test(t)){inCfg=false;continue}
+      if(/^NAME\s+STATE/.test(t))continue;
+      const ind=l.match(/^ */)[0].length,f=t.split(/\s+/);
+      if(base===null){if(f[0]===pool.name){base=ind;cls='data';top=null}continue}
+      const depth=Math.round((ind-base)/2);
+      if(depth<=0){cls=CLS[f[0]]||null;top=null;continue}
+      if(!cls)continue;
+      const leaf=()=>{const guid=/^\d{6,}$/.test(f[0]);const dk=guid?null:diskOf(f[0]);
+        if(!guid&&!dk)warnings.push(`Couldn't match ${f[0]} in pool ${pool.name} to a disk.`);
+        return {disk:dk,path:guid?'':f[0],state:guid?(f[1]||'UNAVAIL'):(f[1]||''),errors:cnt(f[2])+cnt(f[3])+cnt(f[4])}};
+      if(depth===1){
+        const lay=layoutOf(f[0]);
+        if(lay){top={cls,layout:lay,members:[]};pool.vdevs.push(top)}
+        else{pool.vdevs.push({cls,layout:'disk',members:[leaf()]});top=null}
+        continue;
+      }
+      if(!top||/^(replacing|spare)-\d+$/.test(f[0]))continue;
+      top.members.push(leaf());
+    }
+    // pool health from zpool list, if status had none
+    (sec['zpool-list']||[]).forEach(l=>{const c=cols(l,5);if(!c||!isNum(c[1]))return;const p=pools.find(x=>x.name===c[0]);if(p&&!p.health)p.health=c[4]});
+    // datasets: root numbers on the pool, depth-1 children as datasets
+    (sec['zfs-list']||[]).forEach(l=>{
+      const c=cols(l,5);if(!c||!isNum(c[1]))return;
+      const [name,used,avail,enc]=c,parts=name.split('/'),p=pools.find(x=>x.name===parts[0]);if(!p)return;
+      const e=!!enc&&enc!=='off'&&enc!=='-';
+      if(parts.length===1){p.usedB=+used;p.availB=+avail;p.enc=e}
+      else if(parts.length===2&&!parts[1].startsWith('.')&&parts[1]!=='ix-applications')p.datasets.push({name:parts[1],usedB:+used,enc:e});
+    });
+    if(!pools.length&&!(sec['zpool-status']||[]).some(l=>/no pools available/i.test(l)))warnings.push('No ZFS pools were found in the output.');
+    return {source:'collector',host:meta.host||'',at:meta.at||'',disks,pools,warnings};
+  }
+
+  /* ---------- TrueNAS API answers ---------- */
+  function fromTrueNAS(raw){
+    raw=raw||{};const warnings=[];
+    const bus=b=>{b=String(b||'').toUpperCase();return b==='ATA'?'SATA':b==='SCSI'?'SAS':b};
+    const disks=(raw.disks||[]).filter(d=>d&&(d.name||d.devname)).map(d=>({key:d.name||d.devname,serial:String(d.serial||'').trim(),model:String(d.model||'').trim(),
+      vendor:'',bytes:num(d.size)||0,type:d.type==='HDD'||d.type==='SSD'?d.type:null,bus:bus(d.bus),wwn:String(d.lunid||'').trim(),port:null}));
+    const leaves=v=>v.children&&v.children.length?v.children.flatMap(leaves):[v];
+    const mem=v=>{const s=v.stats||{};return {disk:v.disk||null,path:v.path||v.device||'',state:String(v.status||'').toUpperCase(),
+      errors:(+s.read_errors||0)+(+s.write_errors||0)+(+s.checksum_errors||0)}};
+    // datasets may come flat or nested
+    const ds=[],seen=new Set(),flat=a=>(a||[]).forEach(d=>{if(!d)return;const id=d.id||d.name;if(id&&!seen.has(id)){seen.add(id);ds.push(d)}flat(d.children)});
+    flat(raw.datasets);
+    const pools=(raw.pools||[]).filter(p=>p&&p.name).map(p=>{
+      const vdevs=[],t=p.topology||{};
+      for(const cls of ['data','log','cache','spare','special','dedup'])for(const v of t[cls]||[]){
+        const T=String(v.type||'').toUpperCase();let m;
+        if(T==='DISK'){vdevs.push({cls,layout:'disk',members:[mem(v)]});continue}
+        if(T==='STRIPE'){leaves(v).forEach(x=>vdevs.push({cls,layout:'disk',members:[mem(x)]}));continue}
+        const lay=T==='MIRROR'?'mirror':(m=T.match(/^RAIDZ([123])$/))?'raidz'+m[1]:(m=T.match(/^DRAID([123])$/))?'draid'+m[1]:null;
+        if(!lay){warnings.push(`Unknown vdev type ${T} in pool ${p.name}; its disks were listed without a layout.`);leaves(v).forEach(x=>vdevs.push({cls,layout:'disk',members:[mem(x)]}));continue}
+        vdevs.push({cls,layout:lay,members:leaves(v).map(mem)});
+      }
+      const pool={name:p.name,health:String(p.status||'').toUpperCase(),usedB:null,availB:null,enc:false,vdevs,datasets:[]};
+      for(const d of ds){
+        const id=String(d.id||d.name||''),parts=id.split('/');if(parts[0]!==p.name)continue;
+        const e=!!d.encrypted;
+        if(parts.length===1){pool.usedB=num(d.used);pool.availB=num(d.available);pool.enc=e}
+        else if(parts.length===2&&!parts[1].startsWith('.')&&parts[1]!=='ix-applications')pool.datasets.push({name:parts[1],usedB:num(d.used)||0,enc:e});
+      }
+      return pool;
+    });
+    /* disks tagged with a pool that pool.query leaves out (the boot pool): known members, unknown layout */
+    const extra=new Map();(raw.disks||[]).forEach(d=>{if(d&&d.pool&&!pools.some(p=>p.name===d.pool))(extra.get(d.pool)||extra.set(d.pool,[]).get(d.pool)).push(d.name||d.devname)});
+    extra.forEach((keys,name)=>pools.push({name,health:'',usedB:null,availB:null,enc:false,vdevs:[{cls:'data',layout:'unknown',members:keys.map(k=>({disk:k,path:'',state:'ONLINE',errors:0}))}],datasets:[]}));
+    return {source:'truenas',host:String(raw.system&&raw.system.hostname||''),at:String(raw.at||''),disks,pools,warnings};
+  }
+
+  /* ---------- plan ---------- */
+  const pad2=n=>String(n).padStart(2,'0');
+  function newDriveId(type,taken){
+    const p=type==='SSD'?'S':'D';let n=[...taken].filter(id=>new RegExp('^'+p+'\\d+$').test(id)).length+1,id;
+    do{id=p+pad2(n++)}while(taken.has(id));return id;
+  }
+  const flatLayout=l=>/^draid/.test(l)?'raidz'+l.slice(-1):l;
+  function serverSlice(st,serverId){
+    const k=(st.servers||[]).findIndex(s=>s.id===serverId);if(k<0)return null;
+    let a=0;for(let i=0;i<k;i++)a+=st.servers[i].n;return {k,a,n:st.servers[k].n};
+  }
+
+  function plan(st,scan,opts){
+    opts=opts||{};st=st||{};
+    const drives=st.drives||[],vdevs=st.vdevs||[],disks=[...(scan.disks||[])].sort((a,b)=>(a.port==null)-(b.port==null)||(a.port-b.port)||natural(a.key,b.key));
+    // where each disk sits on the NAS
+    const where=new Map();
+    for(const p of scan.pools||[])for(const v of p.vdevs)for(const m of v.members)if(m.disk&&!where.has(m.disk))where.set(m.disk,{pool:p.name,cls:v.cls,state:m.state,errors:m.errors});
+    // matching: full serial first, then the stored last-4 as a unique suffix (both ways)
+    const match=new Map(),used=new Set(),bySerial=new Map();
+    drives.forEach(d=>{const s=normSerial(d.serial);if(s&&!bySerial.has(s))bySerial.set(s,d)});
+    disks.forEach(k=>{const d=bySerial.get(normSerial(k.serial));if(normSerial(k.serial)&&d&&!used.has(d.id)){match.set(k.key,{id:d.id,how:'serial'});used.add(d.id)}});
+    const cand=new Map(),back=new Map();
+    disks.forEach(k=>{if(match.has(k.key))return;const s=normSerial(k.serial);if(!s)return;
+      drives.forEach(d=>{if(used.has(d.id)||normSerial(d.serial))return;const sn=normSerial(d.sn);
+        if(sn.length>=4&&s.endsWith(sn)){(cand.get(k.key)||cand.set(k.key,[]).get(k.key)).push(d.id);(back.get(d.id)||back.set(d.id,[]).get(d.id)).push(k.key)}})});
+    cand.forEach((ids,key)=>{if(ids.length===1&&back.get(ids[0]).length===1){match.set(key,{id:ids[0],how:'sn'});used.add(ids[0])}});
+    // drive entries
+    const taken=new Set(drives.map(d=>d.id)),byId=new Map(drives.map(d=>[d.id,d]));
+    const outDrives=disks.map(k=>{
+      const w=where.get(k.key),mt=match.get(k.key),d=mt?byId.get(mt.id):null;
+      const ser=normSerial(k.serial),f={gb:k.bytes?Math.round(k.bytes/1e9):null,type:k.type||null,make:makeOf(k.vendor,k.model),
+        sn:(ser||normSerial(k.wwn)||k.key.toUpperCase()).slice(-4),serial:String(k.serial||'').trim().slice(0,40),model:String(k.model||'').trim().slice(0,60)};
+      const changes=[];
+      if(d){const ch=(fl,o,n)=>{if(n!=null&&n!==''&&o!==n)changes.push([fl,o==null?'':o,n])};
+        if(!sameGB(d.gb,f.gb))ch('gb',d.gb,f.gb);ch('type',d.type,f.type);if(!d.make)ch('make',d.make,f.make);if(!d.sn)ch('sn',d.sn,f.sn);ch('serial',d.serial||'',f.serial);ch('model',d.model||'',f.model)}
+      const newId=d?null:newDriveId(f.type,taken);if(newId)taken.add(newId);
+      const bad=w&&(!OK_STATES.has(w.state)||w.errors>0);
+      return {diskKey:k.key,port:k.port==null?null:k.port,matchId:d?d.id:null,how:mt?mt.how:null,newId,fields:f,changes,
+        role:w&&w.cls!=='data'?{k:w.cls,pool:w.pool}:null,pool:w?w.pool:null,unused:!w,
+        faulted:bad?{state:OK_STATES.has(w.state)?`${w.errors} errors`:w.state,pool:w.pool}:null};
+    });
+    const driveOf=new Map(outDrives.map(e=>[e.diskKey,e.matchId]));
+    // pools
+    const outPools=(scan.pools||[]).map(p=>{
+      const old=vdevs.filter(v=>v.pool===p.name),warnings=[],built=[],data=p.vdevs.filter(v=>v.cls==='data');
+      if(data.some(v=>v.layout==='unknown'))warnings.push('TrueNAS doesn\x27t report this pool\x27s layout, so only its drives are imported.');
+      data.filter(v=>v.layout!=='disk'&&v.layout!=='unknown').forEach(v=>{
+        if(/^draid/.test(v.layout))warnings.push(`dRAID is shown as ${flatLayout(v.layout).toUpperCase()}, so its capacity is approximate.`);
+        built.push({layout:flatLayout(v.layout),cls:'data',diskKeys:v.members.map(m=>m.disk).filter(Boolean)})});
+      const singles=data.filter(v=>v.layout==='disk').flatMap(v=>v.members.map(m=>m.disk)).filter(Boolean);
+      if(singles.length)built.push({layout:'stripe',cls:'data',diskKeys:singles});
+      const missing=p.vdevs.flatMap(v=>v.members).filter(m=>!m.disk).length;
+      if(missing)warnings.push(`${missing} member${missing>1?'s are':' is'} missing on the NAS.`);
+      if(p.health&&p.health!=='ONLINE')warnings.push(`The pool is ${p.health.toLowerCase()} on the NAS.`);
+      // keep an old vdev's id, color and note when the layout matches and at least half of its drives are still in it
+      const reused=new Set();
+      built.forEach(b=>{const ids=new Set(b.diskKeys.map(k=>driveOf.get(k)).filter(Boolean));
+        const o=old.find(v=>!reused.has(v.id)&&v.layout===b.layout&&(()=>{const was=drives.filter(d=>d.v===v.id);return was.length&&was.filter(d=>ids.has(d.id)).length*2>=was.length})());
+        b.reuseId=o?o.id:null;if(o)reused.add(o.id)});
+      return {name:p.name,include:!BOOT_POOLS.has(p.name),exists:old.length>0,health:p.health||'',vdevs:built,
+        datasets:p.datasets.map(x=>({name:x.name,gb:r1(x.usedB/1e9)||0,enc:!!x.enc})),enc:!!p.enc,
+        usedGB:p.usedB==null?null:r1(p.usedB/1e9),usableGB:p.usedB==null||p.availB==null?null:r1((p.usedB+p.availB)/1e9),warnings};
+    });
+    // bays of the linked server
+    let placement=null,missing=[];
+    const sl=opts.serverId?serverSlice(st,opts.serverId):null;
+    if(sl){
+      const bays=(st.bays||[]).slice(sl.a,sl.a+sl.n);
+      placement={serverId:opts.serverId,empty:bays.filter(b=>!b).length,defaultOn:bays.every(b=>!b)};
+      missing=bays.filter(b=>b&&b.d&&!used.has(b.d)).map(b=>b.d);
+    }
+    const inc=new Set(outPools.filter(p=>p.include).map(p=>p.name)),live=outDrives.filter(e=>e.pool?inc.has(e.pool):true);
+    return {host:scan.host||'',source:scan.source||'',at:scan.at||'',today:opts.today||'',serverId:opts.serverId||null,
+      pools:outPools,drives:outDrives,missing,placement,warnings:[...(scan.warnings||[])],
+      counts:{pools:inc.size,vdevs:outPools.filter(p=>p.include).reduce((a,p)=>a+p.vdevs.length,0),
+        datasets:outPools.filter(p=>p.include).reduce((a,p)=>a+p.datasets.length,0),
+        newDrives:live.filter(e=>!e.matchId).length,updatedDrives:live.filter(e=>e.matchId&&e.changes.length).length,
+        missing:missing.length,faulted:live.filter(e=>e.faulted).length}};
+  }
+
+  /* ---------- apply ---------- */
+  let seq=0;
+  const uid=p=>p+Date.now().toString(36)+(++seq);
+  function apply(st,pl,choices){
+    choices=choices||{};
+    const s=JSON.parse(JSON.stringify(st));s.drives=s.drives||[];s.vdevs=s.vdevs||[];s.bays=s.bays||[];s.poolMeta=s.poolMeta||{};
+    const incPool=name=>{const p=pl.pools.find(x=>x.name===name);return choices.pools&&name in choices.pools?!!choices.pools[name]:!!(p&&p.include)};
+    const takeIt=e=>e.pool?incPool(e.pool):(e.unused&&!!choices.unused);
+    const taken=new Set(s.drives.map(d=>d.id)),idOf=new Map(),touched=[];
+    const byId=id=>s.drives.find(d=>d.id===id);
+    for(const e of pl.drives){
+      if(!takeIt(e))continue;
+      let d=e.matchId&&byId(e.matchId);
+      if(!d){const id=newDriveId(e.fields.type,taken);taken.add(id);d={id,gb:null,type:null,make:'',sn:'',v:null};s.drives.push(d)}
+      const f=e.fields;
+      if(f.serial)d.serial=f.serial;if(f.model)d.model=f.model;if(f.gb&&!sameGB(d.gb,f.gb))d.gb=f.gb;if(f.type)d.type=f.type;
+      if(!d.make&&f.make)d.make=f.make;if(!d.sn&&f.sn)d.sn=f.sn;
+      if(e.role){d.role={k:e.role.k,pool:e.role.pool};d.v=null}else delete d.role;
+      if(choices.notes&&e.faulted&&!/Failing:/.test(d.note||''))
+        d.note=((d.note?d.note+'\n':'')+`Failing: ${e.faulted.state} in ${e.faulted.pool}${pl.today?` (sync ${pl.today})`:''}`).slice(0,4000);
+      idOf.set(e.diskKey,d.id);touched.push([e,d]);
+    }
+    for(const p of pl.pools){
+      if(!incPool(p.name))continue;
+      const old=s.vdevs.filter(v=>v.pool===p.name),oldIds=new Set(old.map(v=>v.id));
+      s.drives.forEach(d=>{if(oldIds.has(d.v))d.v=null});
+      s.vdevs=s.vdevs.filter(v=>v.pool!==p.name);
+      for(const b of p.vdevs){
+        const o=b.reuseId&&old.find(v=>v.id===b.reuseId);
+        const usedC=new Set(s.vdevs.map(v=>v.c));let c=0;while(c<8&&usedC.has(c))c++;
+        const v={id:o?o.id:uid('v'),pool:p.name,layout:b.layout,c:o?o.c:(c<8?c:s.vdevs.length%8)};
+        if(o&&o.color)v.color=o.color;if(o&&o.note)v.note=o.note;
+        s.vdevs.push(v);
+        b.diskKeys.forEach(k=>{const d=idOf.has(k)&&byId(idOf.get(k));if(d){d.v=v.id;delete d.role}});
+      }
+      const om=s.poolMeta[p.name]||{},oldDs=new Map((om.ds||[]).map(x=>[x.name,x]));
+      s.poolMeta[p.name]={enc:p.enc,usedGB:p.usedGB,usableGB:p.usableGB,
+        ds:p.datasets.map(x=>({id:oldDs.has(x.name)?oldDs.get(x.name).id:uid('ds'),name:x.name,gb:x.gb,enc:x.enc}))};
+    }
+    const sl=pl.placement&&serverSlice(s,pl.placement.serverId);
+    if(sl&&choices.shelveMissing){const gone=new Set(pl.missing);for(let i=sl.a;i<sl.a+sl.n;i++)if(s.bays[i]&&gone.has(s.bays[i].d))s.bays[i]=null}
+    if(sl&&choices.place){
+      const inBay=new Set(s.bays.filter(Boolean).map(b=>b.d));
+      const q=touched.filter(([,d])=>!inBay.has(d.id)).sort((a,b)=>(a[0].port==null)-(b[0].port==null)||(a[0].port-b[0].port)||natural(a[0].diskKey,b[0].diskKey));
+      for(let i=sl.a;i<sl.a+sl.n&&q.length;i++)if(!s.bays[i])s.bays[i]={d:q.shift()[1].id};
+    }
+    return s;
+  }
+
+  return {parse,fromTrueNAS,plan,apply,makeOf,normSerial};
+})();
+</script>
 <script>
 /* ================= constants ================= */
 const PALETTE=['#5aa7f2','#f17f4f','#3fcca5','#ad8af6','#e9c34e','#f067a8','#7cd66f','#58d3e8'];
@@ -745,6 +1109,7 @@ const IC={
 };
 const SEC={bays:'Servers & bays',inv:'Drive inventory',vdevs:'Vdevs',pools:'Pools',layouts:'Saved layouts',notes:'Notes',combos:'Bay combos'};
 const SEC_IDS=Object.keys(SEC);
+const NAS_ROLE={log:'SLOG',cache:'L2ARC',spare:'Spare',special:'Special',dedup:'Dedup'};
 const LAYOUT_PRESETS={
   command:{name:'Command center',tag:'2 columns',desc:'Bays, pools and combos on the left; inventory, vdevs, layouts and notes on the right',cols:[[0,7,['bays','pools','combos']],[7,5,['inv','vdevs','layouts','notes']]]},
   ultrawide:{name:'Ultrawide',tag:'3 columns',desc:'Three columns for 21:9 and wider screens',cols:[[0,5,['bays','pools']],[5,4,['inv','vdevs']],[9,3,['notes','layouts','combos']]]},
@@ -809,6 +1174,76 @@ const lsOK=(()=>{try{localStorage.setItem('__ds','1');const ok=localStorage.getI
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+
+/* ================= server sync ================= */
+/* Server mode only (the server injects #ds-boot). Standalone, every db* helper is just lsGet/lsSet. */
+const BOOT=(()=>{try{const e=document.getElementById('ds-boot'),b=e&&JSON.parse(e.textContent);return b&&b.server===true?b:null}catch(e){return null}})(),SERVER=!!BOOT;
+const PKEY='driveshelf.pending',sd=BOOT?{state:BOOT.state||null,layouts:BOOT.layouts&&typeof BOOT.layouts==='object'?BOOT.layouts:{},setup:BOOT.setup||null}:null;
+const sdDirty=new Set(),sdVer={state:0,layouts:0,setup:0};
+let srvRev=BOOT?(+BOOT.rev||0):0,sdBusy=false,sdConflict=null,sdOffline=false,sdTimer=0,sdRetry=0,sdRetryN=0,sdPolling=false;
+function dbState(){return SERVER?sd.state:lsGet(KEY)}
+function dbSaveState(s){if(SERVER)sdMark('state',s);else lsSet(KEY,s)}
+function dbLayouts(){return SERVER?sd.layouts:lsGet(SKEY)}
+function dbSetLayouts(o){if(SERVER)sdMark('layouts',o);else lsSet(SKEY,o)}
+function dbSetup(){return SERVER?sd.setup:lsGet(SETUP_KEY)}
+function dbSetSetup(v){if(SERVER)sdMark('setup',v);else lsSet(SETUP_KEY,v)}
+function sdMark(k,v){
+  sd[k]=v;sdVer[k]++;sdDirty.add(k);
+  if(k==='state'){clearTimeout(sdTimer);sdTimer=setTimeout(sdPump,400)}else setTimeout(sdPump,0);
+  setStatus();
+}
+function sdBody(){const b={baseRev:srvRev};sdDirty.forEach(k=>{b[k]=sd[k]});return b}
+function sdPend(b){if(lsOK)lsSet(PKEY,Object.assign({},b,{at:Date.now()}))}
+function sdPump(){
+  if(!SERVER||sdBusy||sdConflict||!sdDirty.size)return;
+  clearTimeout(sdRetry);clearTimeout(sdTimer);
+  const keys=[...sdDirty],v={};keys.forEach(k=>{v[k]=sdVer[k]});
+  const body=sdBody();sdPend(body);sdBusy=true;setStatus();
+  fetch('api/data',{method:'PUT',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(body)}).then(async r=>{
+    if(r.status===409){const d=await r.json();sdBusy=false;sdConflict=d;setStatus();return}
+    if(!r.ok)throw 0;
+    const j=await r.json();srvRev=j.rev;keys.forEach(k=>{if(sdVer[k]===v[k])sdDirty.delete(k)});
+    sdBusy=false;sdOffline=false;sdRetryN=0;if(!sdDirty.size)lsDel(PKEY);
+    setStatus();sdPump();
+  }).catch(()=>{sdBusy=false;sdOffline=true;setStatus();sdRetry=setTimeout(sdPump,[2,4,8,16,30][Math.min(sdRetryN++,4)]*1000)});
+}
+function sdAdopt(d){
+  srvRev=d.rev;sd.state=d.state||null;sd.layouts=d.layouts&&typeof d.layouts==='object'?d.layouts:{};sd.setup=d.setup||null;
+  S=valid(d.state)||S;picked=null;sel.clear();baySel.clear();lsDel(PKEY);render();renderSaved();
+}
+function sdLoadNewer(){const d=sdConflict;sdConflict=null;sdDirty.clear();clearTimeout(sdTimer);clearTimeout(sdRetry);sdAdopt(d)}
+function sdKeepMine(){srvRev=sdConflict.rev;sdConflict=null;setStatus();sdPump()}
+async function sdPoll(){
+  if(!SERVER||document.hidden||sdDirty.size||sdBusy||sdConflict||sdPolling)return;
+  sdPolling=true;const at=srvRev;
+  try{
+    const r=await fetch('api/data',{headers:{'If-None-Match':`"${at}"`},cache:'no-store'});
+    /* adopt only a strictly newer doc, and only if nothing of ours went out meanwhile (a stale answer must not roll back our own save) */
+    if(r.status===200){const d=await r.json();if(!sdDirty.size&&!sdBusy&&!sdConflict&&srvRev===at&&d.rev>at){sdAdopt(d);toast('Updated from another device.')}}
+    else if(r.status!==304)throw 0;
+    if(sdOffline){sdOffline=false;setStatus()}
+  }catch(e){if(!sdOffline){sdOffline=true;setStatus()}}
+  sdPolling=false;
+}
+if(SERVER){
+  const pd=lsGet(PKEY);
+  if(pd&&typeof pd==='object'){
+    const ks=['state','layouts','setup'].filter(k=>k in pd);
+    if(pd.baseRev===BOOT.rev||ks.some(k=>JSON.stringify(pd[k])!==JSON.stringify(BOOT[k]===undefined?null:BOOT[k]))){
+      ks.forEach(k=>{sd[k]=pd[k];sdVer[k]++;sdDirty.add(k)});
+      if(pd.baseRev!==BOOT.rev)sdConflict=BOOT; /* saved against an older version: ask, like a 409 */
+      else setTimeout(sdPump,0);
+    }else lsDel(PKEY); /* already on the server (e.g. a pagehide request got through) */
+  }
+  setInterval(sdPoll,20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sdPoll()});
+  addEventListener('online',()=>{sdRetryN=0;sdPump()});
+  addEventListener('pagehide',()=>{
+    if(!sdDirty.size)return;
+    const b=sdBody(),t=JSON.stringify(b);sdPend(b);
+    if(!sdConflict&&t.length<60000)try{fetch('api/data',{method:'PUT',headers:{'Content-Type':'application/json'},cache:'no-store',keepalive:true,body:t}).catch(()=>{})}catch(e){}
+  });
+}
 const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const byId=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
@@ -905,7 +1340,7 @@ const FF={'3.5':'3.5"','2.5':'2.5"','3.5e':'3.5" Enterprise'},FFS={'3.5':'3.5"',
 const ffTxt=d=>d.ff?' · '+FFS[d.ff]:'';
 function parseFF(x){x=String(x||'').toLowerCase().replace(/["”″]|inch(es)?|in\b/g,'').replace(/\s+/g,'');if(!x)return null;if(/^3\.5-?(e|ent|enterprise)$/.test(x))return '3.5e';if(x==='3.5'||x==='35')return '3.5';if(x==='2.5'||x==='25')return '2.5';return undefined}
 const ffOptions=(cur,blank)=>`<option value="">${blank}</option>`+Object.entries(FF).map(([k,t])=>`<option value="${k}" ${k===cur?'selected':''}>${t}</option>`).join('');
-const chipsFor=d=>`<span class="chipset">${d.make?`<span class="kind mk">${esc(d.make)}</span>`:''}<span class="kind ${typeOf(d)}">${typeOf(d)}</span></span>`;
+const chipsFor=d=>`<span class="chipset">${d.role?`<span class="kind role" title="${NAS_ROLE[d.role.k]} in ${esc(d.role.pool)}">${NAS_ROLE[d.role.k]}</span>`:''}${d.make?`<span class="kind mk">${esc(d.make)}</span>`:''}<span class="kind ${typeOf(d)}">${typeOf(d)}</span></span>`;
 
 function valid(st){
   if(!st||typeof st!=='object'||!Array.isArray(st.drives)||!Array.isArray(st.vdevs))return null;
@@ -915,7 +1350,9 @@ function valid(st){
     if(!d||typeof d.id!=='string'||!d.id)return;const id=d.id.slice(0,24);if(seen.has(id))return;seen.add(id);
     const gb=(d.gb==null||d.gb===''||!isFinite(+d.gb)||+d.gb<=0)?null:+d.gb;
     drives.push({id,gb,type:d.type==='SSD'?'SSD':d.type==='HDD'?'HDD':null,make:typeof d.make==='string'?d.make.trim().slice(0,10):'',
-      sn:typeof d.sn==='string'?d.sn.slice(0,8).toUpperCase():'',v:typeof d.v==='string'?d.v:null,...(FF[d.ff]?{ff:d.ff}:{}),...(typeof d.note==='string'&&d.note?{note:d.note.slice(0,4000)}:{})});
+      sn:typeof d.sn==='string'?d.sn.slice(0,8).toUpperCase():'',v:typeof d.v==='string'?d.v:null,...(FF[d.ff]?{ff:d.ff}:{}),...(typeof d.note==='string'&&d.note?{note:d.note.slice(0,4000)}:{}),
+      ...(typeof d.serial==='string'&&d.serial.trim()?{serial:d.serial.trim().slice(0,40)}:{}),...(typeof d.model==='string'&&d.model.trim()?{model:d.model.trim().slice(0,60)}:{}),
+      ...(d.role&&NAS_ROLE[d.role.k]&&typeof d.role.pool==='string'?{role:{k:d.role.k,pool:d.role.pool.slice(0,40)}}:{})});
   });
   const vdevs=st.vdevs.filter(v=>v&&typeof v.id==='string').map((v,i)=>({id:v.id.slice(0,40),pool:String(v.pool||'pool').slice(0,40),layout:LAYOUTS[v.layout]?v.layout:'mirror',
     c:Number.isInteger(v.c)?((v.c%8)+8)%8:i%8,...(isHex(v.color)?{color:v.color.toLowerCase()}:{}),...(typeof v.note==='string'&&v.note?{note:v.note.slice(0,4000)}:{})}));
@@ -972,7 +1409,7 @@ const flagged=d=>!!d.note&&/\b(dead|died|fail(ed|ing|s)?|locked|bad|broken|not d
 /* build combo ideas from the inventory, sized to fit the bays across every server */
 function comboIdeas(){
   const B=totalBays()||Infinity,groups={}; // no servers: size ideas to the whole inventory
-  S.drives.forEach(d=>{if(!d.type||!(d.gb>0)||flagged(d))return;const k=d.type+':'+d.gb;(groups[k]=groups[k]||{type:d.type,gb:d.gb,n:0}).n++});
+  S.drives.forEach(d=>{if(!d.type||!(d.gb>0)||flagged(d)||d.role)return;const k=d.type+':'+d.gb;(groups[k]=groups[k]||{type:d.type,gb:d.gb,n:0}).n++});
   const gs=Object.values(groups).sort((a,b)=>Math.min(b.n,B)*b.gb-Math.min(a.n,B)*a.gb);
   const big=gs.find(g=>g.n>=3),out=[];
   if(big){
@@ -995,7 +1432,7 @@ function comboIdeas(){
 /* load a combo: assign drives to new vdevs, then put each pool's drives in one server when it fits */
 function applyCombo(st,pr){
   st.drives=st.drives.map(d=>({...d,v:null}));
-  const used=new Set(),sorted=[...st.drives].filter(d=>!flagged(d)).sort((a,b)=>byId(a.id,b.id)),vdevs=[],byPool=new Map();
+  const used=new Set(),sorted=[...st.drives].filter(d=>!flagged(d)&&!d.role).sort((a,b)=>byId(a.id,b.id)),vdevs=[],byPool=new Map();
   const bays=Array(totalBays(st)).fill(null);
   for(const [i,spec] of pr.v.entries()){
     const pick=sorted.filter(d=>!used.has(d.id)&&d.type===spec.type&&d.gb===spec.gb).slice(0,spec.count);
@@ -1104,7 +1541,7 @@ const BODY={
         <input id="fSn" placeholder="Serial last 4 *" aria-label="Last 4 of serial number, required" maxlength="8" spellcheck="false" style="text-transform:uppercase">
         <button class="primary" type="submit">Add</button>
       </form>
-      <div class="tools"><button type="button" class="ghost sm" id="bulkBtn">Add several…</button><button type="button" class="ghost sm" id="clearInv">Clear inventory</button><span class="note">Only the serial is required.</span></div>
+      <div class="tools"><button type="button" class="ghost sm" id="bulkBtn">Add several…</button><button type="button" class="ghost sm" id="nasImport">Import from NAS…</button><button type="button" class="ghost sm" id="clearInv">Clear inventory</button><span class="note">Only the serial is required.</span></div>
       <div class="bulk" id="bulkBox" hidden>
         <textarea id="bulkText" rows="4" placeholder="One per line: ID, size, HDD/SSD, serial last 4, make, form factor (2.5, 3.5 or 3.5-e)&#10;D46, 4TB, HDD, X7K2, WD, 3.5-e&#10;, , , 91QF" aria-label="Several drives"></textarea>
         <div class="tools"><button type="button" class="primary sm" id="bulkAdd">Add these</button><span class="note">Leave a field empty to skip it. Each line needs a serial.</span></div>
@@ -1713,7 +2150,7 @@ function renderVdevs(){
 }
 
 /* ================= saved layouts ================= */
-function localLayouts(){const o=lsGet(SKEY);return o&&typeof o==='object'?o:{}}
+function localLayouts(){const o=dbLayouts();return o&&typeof o==='object'?o:{}}
 function layoutList(){
   const loc=Object.entries(localLayouts()).map(([name,state])=>({id:name,name,state,savedAt:0}));
   return loc.length?loc:cfgLayouts.map(l=>({id:l.name,name:l.name,state:l.state,savedAt:0}));
@@ -1721,7 +2158,7 @@ function layoutList(){
 function renderSaved(){
   const el=$('#saved'),list=layoutList();
   $('#meta-layouts').textContent=list.length?`${list.length} saved`:'';
-  $('#savedNote').textContent=lsOK?'Saved in this browser. They are also included when you use Save file.':'Only kept until you close this page. Use Save file to keep them.';
+  $('#savedNote').textContent=SERVER?'Saved on the server. They are also included when you use Save file.':lsOK?'Saved in this browser. They are also included when you use Save file.':'Only kept until you close this page. Use Save file to keep them.';
   if(!list.length){el.innerHTML='<p class="note">Nothing saved yet. Save one layout per drive set so you can switch between them.</p>';return}
   el.innerHTML='';
   list.forEach(item=>{
@@ -1730,13 +2167,13 @@ function renderSaved(){
     row.innerHTML=`<div><b>${esc(item.name)}</b><small class="mono">${ev.pools.length} pool${ev.pools.length===1?'':'s'} · ${fmtTB(ev.usable)} usable · ${st.bays.filter(Boolean).length}/${st.bays.length} bays${st.servers.length>1?` · ${st.servers.length} servers`:''}</small></div><span class="acts"><button type="button" class="sm">Load</button><button type="button" class="icon-btn ghost" aria-label="Delete layout ${esc(item.name)}">${XI}</button></span>`;
     const [lb,delb]=row.querySelectorAll('button');
     lb.onclick=()=>undoable(()=>{S=st;picked=null;sel.clear();baySel.clear();return `Loaded “${item.name}”.`});
-    delb.onclick=()=>{const all=localLayouts();if(all[item.id]){delete all[item.id];lsSet(SKEY,all)}else cfgLayouts=cfgLayouts.filter(l=>l.name!==item.id);renderSaved();toast(`Deleted “${item.name}”.`)};
+    delb.onclick=()=>{const all=localLayouts();if(all[item.id]){delete all[item.id];dbSetLayouts(all)}else cfgLayouts=cfgLayouts.filter(l=>l.name!==item.id);renderSaved();toast(`Deleted “${item.name}”.`)};
     el.appendChild(row);
   });
 }
 function saveLayout(){
   const name=$('#saveName').value.trim().slice(0,60)||('Layout '+(layoutList().length+1)),state=clone(S);delete state.example;
-  const all=localLayouts();all[name]=state;lsSet(SKEY,all);renderSaved();toast(`Saved “${name}”.`);
+  const all=localLayouts();all[name]=state;dbSetLayouts(all);renderSaved();toast(`Saved “${name}”.`);
   $('#saveName').value='';
 }
 
@@ -1840,14 +2277,20 @@ function toast(msg,undo){
 
 /* ================= saving ================= */
 function setStatus(){
-  const el=$('#saveStatus');
+  const el=$('#saveStatus'),bn=$('#banner');
+  if(SERVER){
+    const c=sdConflict?['err','Changed elsewhere','Another device saved a newer version. Choose which one to keep.']:sdOffline?['err','Offline · kept in this browser',"Can't reach the server. Changes are kept in this browser and sent when it's back."]:(sdBusy||sdDirty.size)?['busy','Saving…','Sending your changes to the server.']:['ok','Saved on server','Changes are kept on the DriveShelf server and shared by every device.'];
+    el.className='save '+c[0];el.textContent=c[1];el.title=c[2];
+    if(sdConflict){bn.hidden=false;bn.innerHTML=`<b>This was changed on another device.</b><span class="grow"></span><button type="button" class="ghost sm" id="bnKeep">Keep mine</button><button type="button" class="primary sm" id="bnLoad">Load the newer version</button>`;$('#bnKeep').onclick=sdKeepMine;$('#bnLoad').onclick=sdLoadNewer}
+    else{bn.hidden=true;bn.innerHTML=''}
+    return;
+  }
   if(lsOK){el.className='save ok';el.textContent='Saved in this browser';el.title='Changes are kept in this browser. Use Save file to back them up or move them to another device.'}
   else{el.className='save err';el.textContent='Not saving';el.title='This browser blocks local storage. Click for details.'}
-  const bn=$('#banner');
   if(!lsOK){bn.hidden=false;bn.innerHTML=`<b>Changes won't be kept after you close this page.</b><span>This browser blocks local storage (private mode or blocked site data). Use Save file before closing.</span><span class="grow"></span><button type="button" class="primary sm" id="bnSave">Save file</button>`;$('#bnSave').onclick=saveFile}
   else{bn.hidden=true;bn.innerHTML=''}
 }
-function scheduleSave(){lsSet(KEY,S);setStatus()}
+function scheduleSave(){dbSaveState(S);setStatus()}
 
 /* ================= save / load file ================= */
 function backupText(){return JSON.stringify({app:'driveshelf',version:3,savedAt:new Date().toISOString(),state:S,ui:U,layouts:layoutList().map(l=>({name:l.name,state:l.state}))},null,1)}
@@ -1862,7 +2305,7 @@ async function applyBackup(obj){
   undoable(()=>{S=st;picked=null;sel.clear();baySel.clear();return `Loaded ${st.drives.length} drives and ${st.vdevs.length} vdevs.`});
   if(obj&&obj.ui&&typeof obj.ui==='object'){U=validU(obj.ui);applyUI();layoutGrid();saveU();render()}
   const ls=Array.isArray(obj&&obj.layouts)?obj.layouts.filter(l=>l&&typeof l.name==='string'&&valid(l.state)).slice(0,100):[];
-  for(const l of ls){const all=localLayouts();all[l.name.slice(0,60)]=l.state;lsSet(SKEY,all)}
+  for(const l of ls){const all=localLayouts();all[l.name.slice(0,60)]=l.state;dbSetLayouts(all)}
   if(ls.length)renderSaved();
 }
 
@@ -1897,20 +2340,20 @@ function applyMulti(){
 let editId=null;
 function openDriveEditor(id){
   const d=drive(id);if(!d)return;editId=id;
-  $('#dvTitle').textContent=d.id;$('#dvMeta').textContent=[whereTxt(d.id,'On the shelf'),vdev(d.v)?vname(vdev(d.v)):''].filter(Boolean).join(' · ');
-  $('#eId').value=d.id;$('#eMake').value=d.make||'';$('#eSn').value=d.sn||'';$('#eSize').value=d.gb?fmtIn(d.gb):'';$('#eType').value=d.type||'';$('#eFF').value=d.ff||'';$('#eV').innerHTML=vdevOptions(d.v);
+  $('#dvTitle').textContent=d.id;$('#dvMeta').textContent=[whereTxt(d.id,'On the shelf'),vdev(d.v)?vname(vdev(d.v)):'',d.model||'',d.role?`${NAS_ROLE[d.role.k]} in ${d.role.pool}`:''].filter(Boolean).join(' · ');
+  $('#eId').value=d.id;$('#eMake').value=d.make||'';$('#eSn').value=d.sn||'';$('#eSerial').value=d.serial||'';$('#eSize').value=d.gb?fmtIn(d.gb):'';$('#eType').value=d.type||'';$('#eFF').value=d.ff||'';$('#eV').innerHTML=vdevOptions(d.v);
   $('#eSn').classList.remove('invalid');$('#drvDrawer').hidden=false;placeNear($('#drvDrawer'));$('#eId').focus();
 }
 function closeDriveEditor(){editId=null;$('#drvDrawer').hidden=true}
 function saveDriveEditor(){
   const d=drive(editId);if(!d)return closeDriveEditor();
-  const nid=$('#eId').value.trim().slice(0,24)||d.id,sn=$('#eSn').value.trim().toUpperCase(),size=parseDriveSize($('#eSize').value,'');
+  const nid=$('#eId').value.trim().slice(0,24)||d.id,sn=($('#eSn').value.trim()||$('#eSerial').value.replace(/[\s_-]+/g,'').slice(-4)).toUpperCase(),size=parseDriveSize($('#eSize').value,'');
   if(!sn){$('#eSn').classList.add('invalid');$('#eSn').focus();toast('The serial (last 4) is required.');return}
   if(isNaN(size)){$('#eSize').classList.add('invalid');$('#eSize').focus();toast('Type a size like 500 GB or 1.5 TB, or leave it blank.');return}
   if(nid!==d.id&&drive(nid)){$('#eId').classList.add('invalid');toast(`${nid} is already used by another drive.`);return}
   const old=d.id;
   undoable(()=>{if(nid!==old){d.id=nid;S.bays.forEach(b=>{if(b&&b.d===old)b.d=nid});if(sel.delete(old))sel.add(nid);if(picked===old)picked=nid}
-    d.make=$('#eMake').value.trim().slice(0,10);d.sn=sn;d.gb=size;d.type=$('#eType').value||null;if($('#eFF').value)d.ff=$('#eFF').value;else delete d.ff;d.v=$('#eV').value||null;return `Saved ${nid}.`});
+    d.make=$('#eMake').value.trim().slice(0,10);d.sn=sn;{const ser=$('#eSerial').value.trim().slice(0,40);if(ser)d.serial=ser;else delete d.serial}d.gb=size;d.type=$('#eType').value||null;if($('#eFF').value)d.ff=$('#eFF').value;else delete d.ff;d.v=$('#eV').value||null;return `Saved ${nid}.`});
   closeDriveEditor();
 }
 
@@ -2006,7 +2449,8 @@ function renderSettings(){
     const stl=(c,t,d)=>`<div class="stat-line"><i class="dotst ${c}"></i><span><b>${t}</b><br><span class="note">${d}</span></span></div>`;
     h+=`<div class="sgrp"><h4>Setup</h4><div class="srow2"><span>Change setup<small>Switch between a drives-only inventory and servers, or set up your servers from templates. Your drives and pools are kept.</small></span><button type="button" class="sm" id="dSetup">Change setup</button></div></div>`;
     h+=`<div class="sgrp"><h4>Where your changes are saved</h4>
-      ${lsOK?stl('ok','This browser: saving','Everything is kept in this browser and opens the same next time. Use Save file to back it up or move it to another device.'):stl('bad','This browser: blocked','This browser blocks local storage, so nothing is kept after you close the page. Use Save file.')}</div>`;
+      ${SERVER?stl('ok','DriveShelf server: saving','Your drives, pools, notes and saved layouts are kept on the server and shared by every device. Display settings stay in each browser.'):lsOK?stl('ok','This browser: saving','Everything is kept in this browser and opens the same next time. Use Save file to back it up or move it to another device.'):stl('bad','This browser: blocked','This browser blocks local storage, so nothing is kept after you close the page. Use Save file.')}</div>`;
+    h+=nasSettingsHtml();
     h+=`<div class="sgrp"><h4>Backup</h4><div class="srow2"><span>Save file<small>Downloads everything (drives, layout, notes, saved layouts and these settings) as one .json file.</small></span><button type="button" class="primary sm" id="dSave">Save file</button></div><div class="srow2"><span>Load file<small>Restores from a saved .json file. You can undo it.</small></span><button type="button" class="sm" id="dLoad">Load file</button></div></div>`;
     h+=`<div class="sgrp"><h4>Reset</h4><div class="srow2"><span>Reset display settings<small>Theme, layout and section sizes go back to the defaults. Your drives are not touched.</small></span><button type="button" class="ghost sm" id="dResetUI">Reset</button></div></div>`;
   }
@@ -2125,6 +2569,7 @@ function bindStatic(){
     if(b.dataset.loadview){applyView(b.dataset.loadview);return}
     if(b.dataset.delview){deleteView(b.dataset.delview);return}
     if(b.id==='accReset'){U.accent='';uiChanged();return}
+    if(nasClick(b))return;
     if(b.id==='dSetup'){$('#setDrawer').hidden=true;openSetup(false);return}
     if(b.id==='dSave'){saveFile();return}
     if(b.id==='dLoad'){$('#cfgFile').click();return}
@@ -2137,7 +2582,7 @@ function bindStatic(){
     if(t.dataset.secSpan){const q=U.pos[t.dataset.secSpan];q.w=+t.value;q.x=Math.min(q.x,12-q.w);uiChanged();return}
     if(t.id==='accPick'){U.accent=t.value.toLowerCase();uiChanged()}});
   sb.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-k]')){t.nextElementSibling.textContent=t.value+(t.dataset.k==='scale'?'%':' px')}if(t.id==='accPick'){document.documentElement.style.setProperty('--accent',t.value)}});
-  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(menuClose){const b=menuBtn;closeMenu();if(b)b.focus();return}if(noteTarget)closeNote();else if(!$('#drvDrawer').hidden)closeDriveEditor();else if(!$('#multiDrawer').hidden)closeMulti();else if(!$('#setDrawer').hidden)$('#setDrawer').hidden=true;else if(!$('#bkDrawer').hidden)$('#bkDrawer').hidden=true;else if(baySel.size){baySel.clear();renderBays()}});
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(menuClose){const b=menuBtn;closeMenu();if(b)b.focus();return}if(noteTarget)closeNote();else if(!$('#drvDrawer').hidden)closeDriveEditor();else if(!$('#multiDrawer').hidden)closeMulti();else if(!$('#revDrawer').hidden)closeReview();else if(!$('#nasDrawer').hidden)$('#nasDrawer').hidden=true;else if(!$('#setDrawer').hidden)$('#setDrawer').hidden=true;else if(!$('#bkDrawer').hidden)$('#bkDrawer').hidden=true;else if(baySel.size){baySel.clear();renderBays()}});
   let rt=0;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(U.width==='auto')applyUI();layoutGrid()},150)});
 }
 function addDrive(id,gb,type,sn,make,ff){
@@ -2147,19 +2592,239 @@ function addDrive(id,gb,type,sn,make,ff){
   S.drives.push({id,gb:gb>0?gb:null,type:type==='SSD'||type==='HDD'?type:null,make:(make||'').trim().slice(0,10),sn:(sn||'').trim().toUpperCase().slice(0,8),v:null,...(FF[ff]?{ff}:{})});return id;
 }
 
+/* ================= NAS sync UI ================= */
+/* Connections (server mode), paste import (always), and the review drawer that shows a sync on the drive sleds before it's applied. */
+let nasHosts=null,nasEdit=null,nasBusy=null,nasErr={},nasTab='hosts',rv=null;
+const nasPlural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const nasList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function nasAgo(iso){const t=Date.parse(iso);if(!t)return 'never';const m=Math.round((Date.now()-t)/60000);
+  return m<1?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:new Date(t).toLocaleDateString()}
+async function nasApi(method,path,body){
+  const r=await fetch(path,{method,cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok)throw Object.assign(new Error(j&&(j.detail||j.error)||('HTTP '+r.status)),{status:r.status});
+  return j;
+}
+async function nasLoad(){try{nasHosts=(await nasApi('GET','api/nas')).hosts||[]}catch(e){nasHosts=[]}nasRefresh()}
+function nasRefresh(){if(!$('#setDrawer').hidden&&setTab==='data')renderSettings();if(!$('#nasDrawer').hidden)renderImport()}
+function nasErrText(r,h){
+  const where=h?`${esc(h.host)}:${h.port}`:'the NAS';
+  return ({auth:"TrueNAS didn't accept the API key. Check it, or make a new one in TrueNAS under Settings ▸ My API Keys.",
+    unreachable:`Can't reach ${where}. Check the address, and that TrueNAS's web interface answers on that HTTPS port.`,
+    timeout:"TrueNAS didn't answer in time. Try again.",
+    'cert-changed':"TrueNAS is showing a different certificate than last time. If you replaced or renewed it, trust the new one. If you didn't, don't: something may be intercepting the connection.",
+    'old-truenas':'This TrueNAS is older than 25.04 and lacks the API DriveShelf uses. Use Paste output instead.',
+    'not-truenas':`Something answered at ${where}, but not TrueNAS. Check the address and port.`,
+    server:"Can't reach the DriveShelf server."})[r.error]||`The sync stopped: ${esc(r.detail||r.error||'unknown error')}.`;
+}
+function nasHostRow(h){
+  const s=S.servers.find(x=>x.id===h.serverId),busy=nasBusy===h.id,er=nasErr[h.id];
+  return `<div class="nas-host"><span><b>${esc(h.name)}</b><small>${esc(h.host)}:${h.port} · synced ${nasAgo(h.lastSync)}${s?` · drives go to ${esc(s.name)}`:''}</small></span>
+    <span class="tools"><button type="button" class="primary sm" data-nsync="${esc(h.id)}" ${busy?'disabled':''}>${busy?'Syncing…':'Sync'}</button><button type="button" class="ghost sm" data-nedit="${esc(h.id)}">Edit</button><button type="button" class="ghost sm" data-ndel="${esc(h.id)}">Remove</button></span>
+    ${er?`<ul class="warns"><li class="bad"><span>${nasErrText(er,h)}${er.error==='cert-changed'?` <button type="button" class="sm" data-ntrust="${esc(h.id)}">Trust the new certificate</button>`:''}</span></li></ul>`:''}</div>`;
+}
+function nasFormHtml(){
+  const e=nasEdit,h=e.id&&(nasHosts||[]).find(x=>x.id===e.id)||{};
+  return `<form class="dform nas-form" id="nasForm" autocomplete="off">
+    <label>Name<input name="name" maxlength="40" value="${esc(h.name||'TrueNAS')}" spellcheck="false"></label>
+    <label>Drives go to server<select name="serverId"><option value="">None (shelf only)</option>${S.servers.map(s=>`<option value="${esc(s.id)}" ${s.id===h.serverId?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+    <label>Address<input name="host" value="${esc(h.host||location.hostname)}" spellcheck="false"></label>
+    <label>HTTPS port<input name="port" type="number" min="1" max="65535" value="${h.port||443}"></label>
+    <label class="span2">API key<input name="apiKey" type="password" spellcheck="false" placeholder="${h.hasKey?`Saved (${esc(h.keyHint||'')}). Leave blank to keep it.`:'Paste the key from TrueNAS'}"></label>
+  </form>
+  <p class="note">In TrueNAS, open Settings ▸ My API Keys (or Credentials ▸ Users ▸ View API Keys), choose Add API Key and copy it. A user with read-only admin access is enough. DriveShelf only reads disks, pools and datasets, and always connects over HTTPS.</p>
+  <div class="nd-foot"><span class="grow"></span><button type="button" class="ghost" id="nasCancel">Cancel</button><button type="button" class="primary" id="nasSave">Save and sync</button></div>`;
+}
+function nasSettingsHtml(){
+  if(!SERVER)return `<div class="sgrp"><h4>NAS sync</h4><div class="srow2"><span>Import from a NAS<small>Run one read-only command on your NAS and paste what it prints. To sync with one click, run DriveShelf as an app on your NAS.</small></span><button type="button" class="sm" id="nasOpen">Import from NAS…</button></div></div>`;
+  if(nasHosts===null){nasLoad();return `<div class="sgrp"><h4>NAS sync</h4><p class="note">Loading connections…</p></div>`}
+  return `<div class="sgrp"><h4>NAS sync</h4>${nasHosts.length?nasHosts.map(nasHostRow).join(''):'<p class="note">Connect your TrueNAS and DriveShelf fills in serials, vdevs, pools and datasets for you. You check every change before it\'s applied.</p>'}
+    ${nasEdit?nasFormHtml():`<div class="tools"><button type="button" class="sm" id="nasAdd">Add TrueNAS</button><button type="button" class="ghost sm" id="nasOpen">Paste output instead…</button></div>`}</div>`;
+}
+async function nasSaveForm(){
+  const f=$('#nasForm');if(!f)return;const v=k=>f.elements[k].value.trim();
+  const ed={kind:'truenas',name:v('name')||'TrueNAS',host:v('host')||location.hostname,port:Math.round(+v('port'))||443,serverId:v('serverId')||null};
+  if(nasEdit.id)ed.id=nasEdit.id;
+  if(v('apiKey'))ed.apiKey=v('apiKey');else if(!nasEdit.id){toast('Paste the API key from TrueNAS first.');f.elements.apiKey.focus();return}
+  const keep=h=>({id:h.id,kind:h.kind,name:h.name,host:h.host,port:h.port,serverId:h.serverId||null});
+  const list=(nasHosts||[]).map(h=>h.id===ed.id?ed:keep(h));if(!ed.id)list.push(ed);
+  const before=new Set((nasHosts||[]).map(h=>h.id));
+  try{nasHosts=(await nasApi('PUT','api/nas',{hosts:list})).hosts||[]}
+  catch(e){toast(e.status===400?"Check the address, port and API key: one of them isn't valid.":`Couldn't save the connection (${e.message}).`);return}
+  const h=ed.id?nasHosts.find(x=>x.id===ed.id):nasHosts.find(x=>!before.has(x.id));
+  nasEdit=null;nasRefresh();if(h)nasSync(h.id);
+}
+async function nasRemove(id){
+  const h=(nasHosts||[]).find(x=>x.id===id);if(!h||!confirm(`Remove ${h.name}? Its saved API key is deleted too.`))return;
+  try{nasHosts=(await nasApi('PUT','api/nas',{hosts:nasHosts.filter(x=>x.id!==id).map(x=>({id:x.id,kind:x.kind,name:x.name,host:x.host,port:x.port,serverId:x.serverId||null}))})).hosts||[]}
+  catch(e){toast(`Couldn't remove it (${e.message}).`);return}
+  delete nasErr[id];nasRefresh();toast(`Removed ${h.name}.`);
+}
+async function nasSync(id,trust){
+  const h=(nasHosts||[]).find(x=>x.id===id);if(!h||nasBusy)return;
+  nasBusy=id;delete nasErr[id];nasRefresh();
+  let r;try{r=await nasApi('POST',`api/nas/${encodeURIComponent(id)}/scan`,trust?{trustNewCert:true}:{})}catch(e){r={ok:false,error:'server',detail:e.message}}
+  nasBusy=null;
+  if(!r||!r.ok){nasErr[id]=r||{error:'server'};nasRefresh();return}
+  h.lastSync=r.at||new Date().toISOString();h.pin=r.pin||h.pin;nasRefresh();
+  openReview(NAS.fromTrueNAS(r),{label:h.name,serverId:h.serverId||null});
+}
+/* settings and import drawer share these buttons */
+function nasClick(b){
+  if(b.id==='nasOpen'){openImport(SERVER?'paste':null);return true}
+  if(b.id==='nasAdd'){nasEdit={};nasRefresh();const f=$('#nasForm');if(f)f.elements.apiKey.focus();return true}
+  if(b.id==='nasCancel'){nasEdit=null;nasRefresh();return true}
+  if(b.id==='nasSave'){nasSaveForm();return true}
+  if(b.dataset.nsync){nasSync(b.dataset.nsync);return true}
+  if(b.dataset.ntrust){nasSync(b.dataset.ntrust,true);return true}
+  if(b.dataset.nedit){nasEdit={id:b.dataset.nedit};if(!$('#nasDrawer').hidden)$('#nasDrawer').hidden=true;openSettings('data');return true}
+  if(b.dataset.ndel){nasRemove(b.dataset.ndel);return true}
+  return false;
+}
+
+/* ---------- import drawer: saved connections, or paste ---------- */
+function openImport(tab){nasTab=tab||(SERVER?'hosts':'paste');if(SERVER&&nasHosts===null)nasLoad();renderImport();$('#nasDrawer').hidden=false;$('#nasDrawer').querySelector('[aria-selected="true"],textarea,button')?.focus()}
+function renderImport(){
+  const d=$('#nasDrawer'),paste=nasTab==='paste'||!SERVER,keep=$('#nasPaste')?.value||'';
+  const one=SERVER?new URL('collect.sh',location.href).href:'';
+  d.innerHTML=`<div class="nd-head"><div><div class="nd-kind">Import</div><h3 id="nasTitle">Import from your NAS</h3><p class="note">Serials, vdevs, pools and datasets. You'll see every change before anything is applied.</p></div><button type="button" class="icon-btn ghost" data-nclose aria-label="Close">${XI}</button></div>
+    ${SERVER?`<div class="tabs" role="tablist"><button type="button" role="tab" data-ntab="hosts" aria-selected="${!paste}">Saved connections</button><button type="button" role="tab" data-ntab="paste" aria-selected="${paste}">Paste output</button></div>`:''}
+    ${!paste?(nasHosts===null?'<p class="note">Loading connections…</p>':nasHosts.length?nasHosts.map(nasHostRow).join(''):'<p class="note">No connections yet. Add your TrueNAS once and sync it any time with one click.</p>')+`<div class="tools"><button type="button" class="sm" data-nedit="">Add TrueNAS</button></div>`
+    :`<ol class="nas-steps">
+      <li><b>Copy this command</b><small>It only reads disk and ZFS details. Nothing on the NAS changes.</small>
+        <pre class="nas-cmd" tabindex="0">${esc(($('#ds-collector')||{}).textContent?.trim()||'')}</pre>
+        <div class="tools"><button type="button" class="sm" id="nasCopy">Copy command</button>${one?`<span class="note">or run <code>curl -fsS ${esc(one)} | sh</code></span>`:''}</div></li>
+      <li><b>Run it on the NAS</b><small>TrueNAS: System ▸ Shell. Proxmox or any Linux: an SSH session. No root needed.</small></li>
+      <li><b>Paste everything it printed</b><small>From the first line that starts with @@driveshelf to the end.</small>
+        <textarea id="nasPaste" rows="6" spellcheck="false" aria-label="Output from the NAS" placeholder="@@driveshelf meta&#10;collector=1&#10;…">${esc(keep)}</textarea>
+        ${S.servers.length?`<label class="nas-srv">Drives go to server <select id="nasSrv"><option value="">None (shelf only)</option>${S.servers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label>`:''}</li>
+    </ol>
+    <div class="nd-foot"><span class="grow"></span><button type="button" class="primary" id="nasRead">Review changes</button></div>`}`;
+}
+function nasCopyCmd(){const t=($('#ds-collector')||{}).textContent?.trim()||'';
+  try{navigator.clipboard.writeText(t).then(()=>toast('Command copied.'),()=>toast('Select the command and press Ctrl+C.'))}catch(e){toast('Select the command and press Ctrl+C.')}}
+function nasReadPaste(){
+  const t=$('#nasPaste').value;if(!t.trim()){toast('Paste the output first.');$('#nasPaste').focus();return}
+  const sc=NAS.parse(t);
+  if(!sc.disks.length&&!sc.pools.length){toast(sc.warnings[0]||'No drives found in that output.');return}
+  $('#nasDrawer').hidden=true;openReview(sc,{label:sc.host||'your NAS',serverId:$('#nasSrv')?.value||null,back:true});
+}
+
+/* ---------- review drawer ---------- */
+function openReview(scan,ctx){
+  const plan=NAS.plan(S,scan,{serverId:ctx.serverId,today:new Date().toISOString().slice(0,10)});
+  rv={scan,plan,ctx,choices:{pools:Object.fromEntries(plan.pools.map(p=>[p.name,p.include])),unused:true,notes:true,place:!!(plan.placement&&plan.placement.defaultOn),shelveMissing:false}};
+  renderReview();$('#revDrawer').hidden=false;$('#revDrawer').scrollTop=0;$('#rvApply')?.focus();
+}
+function closeReview(){rv=null;$('#revDrawer').hidden=true}
+const rvTaken=e=>e.pool?!!rv.choices.pools[e.pool]:e.unused&&rv.choices.unused;
+const rvState=e=>e.faulted?'bad':!e.matchId?'new':e.changes.length?'upd':'same';
+function rvSled(key){
+  if(!key)return `<span class="sl gone" title="Missing on the NAS"><i></i>?</span>`;
+  const e=rv.plan.drives.find(x=>x.diskKey===key);if(!e)return '';
+  const st=rvState(e),f=e.fields,id=e.matchId||e.newId;
+  const t=[id,f.serial||key,[f.gb?fmt(f.gb):'',f.type||''].join(' ').trim(),f.model,
+    st==='bad'?`problem: ${e.faulted.state}`:st==='new'?'new to DriveShelf':st==='upd'?'details updated':'no change'].filter(Boolean).join('\n');
+  return `<span class="sl ${st}" title="${esc(t)}"><i></i>${esc(id)}</span>`;
+}
+const RV_LAY=l=>l==='mirror'?'Mirror':/^raidz/.test(l)?'RAIDZ'+l.slice(-1):/^draid/.test(l)?'dRAID'+l.slice(-1):l;
+function rvPool(p){
+  const sp=rv.scan.pools.find(x=>x.name===p.name),on=!!rv.choices.pools[p.name],groups=[];
+  const data=sp.vdevs.filter(v=>v.cls==='data');
+  data.filter(v=>v.layout!=='disk'&&v.layout!=='unknown').forEach(v=>groups.push([RV_LAY(v.layout),v.members]));
+  const singles=data.filter(v=>v.layout==='disk'||v.layout==='unknown').flatMap(v=>v.members);
+  if(singles.length)groups.push([data.some(v=>v.layout==='unknown')?'Layout not reported':singles.length>1?'Stripe':'Single disk',singles]);
+  for(const c of ['special','dedup','log','cache','spare']){
+    const vs=sp.vdevs.filter(v=>v.cls===c);
+    vs.filter(v=>v.layout!=='disk').forEach(v=>groups.push([`${NAS_ROLE[c]} ${RV_LAY(v.layout).toLowerCase()}`,v.members]));
+    const one=vs.filter(v=>v.layout==='disk').flatMap(v=>v.members);if(one.length)groups.push([NAS_ROLE[c],one]);
+  }
+  const hc=p.health==='ONLINE'?'ok':p.health==='DEGRADED'?'warn':p.health?'bad':'';
+  const stats=[p.usableGB!=null?`${fmt(p.usedGB)} used of ${fmt(p.usableGB)}`:'',p.datasets.length?nasPlural(p.datasets.length,'dataset'):'',p.enc?'encrypted':''].filter(Boolean).join(' · ');
+  const boot=/^(boot-pool|freenas-boot)$/.test(p.name);
+  return `<section class="mf-pool${on?'':' off'}">
+    <div class="mf-head"><label class="mf-pick"><input type="checkbox" data-rvpool="${esc(p.name)}" ${on?'checked':''}><span>${esc(p.name)}</span></label>${p.health?`<span class="mf-h ${hc}">${esc(p.health.toLowerCase())}</span>`:''}<span class="note">${stats}</span></div>
+    <p class="note">${on?(p.exists?'Replaces the vdevs DriveShelf has for this pool. Colors and notes stay where a vdev is the same.':'Adds this pool to DriveShelf.'):boot?"Left out by default: these are the NAS's own boot drives.":"Left out. Its drives aren't added or changed."}</p>
+    <div class="mf-row">${groups.map(([n,ms])=>`<div class="mf-vd"><small>${esc(n)}</small><div class="mf-sleds">${ms.map(m=>rvSled(m.disk)).join('')}</div></div>`).join('')}</div>
+    ${p.datasets.length?`<div class="chips">${p.datasets.map(d=>`<span class="chip"${d.enc?' title="Encrypted"':''}>${d.enc?LOCK:''}${esc(d.name)} <b>${fmt(d.gb)}</b></span>`).join('')}</div>`:''}
+    ${p.warnings.length?`<ul class="warns">${p.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
+  </section>`;
+}
+const RV_FIELD={gb:'size',type:'type',make:'make',sn:'serial (last 4)',serial:'full serial',model:'model'};
+function rvLine(e){
+  const f=e.fields,id=e.matchId||e.newId,at=e.role?`${NAS_ROLE[e.role.k]} in ${e.role.pool}`:e.pool?`in ${e.pool}`:'not in a pool';
+  let what;
+  if(!e.matchId)what=`New: ${[f.make,f.gb?fmt(f.gb):'',f.type].filter(Boolean).join(' ')}, ${f.serial||'no serial reported'}, ${at}`;
+  else what=e.changes.map(([k,o,n])=>o===''||o==null?`${RV_FIELD[k]} added`:`${RV_FIELD[k]} ${k==='gb'?fmt(o):o} → ${k==='gb'?fmt(n):n}`).join(', ');
+  if(e.faulted)what=(what?what+'. ':'')+(rv.choices.notes?`Gets a Failing note (${e.faulted.state})`:`Problem on the NAS: ${e.faulted.state}`);
+  return `<li><b class="mono">${esc(id)}</b><span>${esc(what.charAt(0).toUpperCase()+what.slice(1))}</span></li>`;
+}
+function renderReview(){
+  const {plan,ctx,choices,scan}=rv,d=$('#revDrawer');
+  const es=plan.drives.filter(rvTaken),lines=es.filter(e=>!e.matchId||e.changes.length||e.faulted),same=es.length-lines.length;
+  const un=plan.drives.filter(e=>e.unused),faulted=es.filter(e=>e.faulted).length;
+  const srv=plan.placement&&S.servers.find(s=>s.id===plan.placement.serverId),free=plan.placement?plan.placement.empty+(choices.shelveMissing?plan.missing.length:0):0;
+  const n=es.filter(e=>!e.matchId).length,u=es.filter(e=>e.matchId&&e.changes.length).length,ps=plan.pools.filter(p=>choices.pools[p.name]).map(p=>p.name);
+  const parts=[n?`adds ${nasPlural(n,'drive')}`:'',u?`updates ${nasPlural(u,'drive')}`:'',ps.length?`rebuilds ${nasList(ps)}`:''].filter(Boolean);
+  const sum=parts.length?nasList(parts)+'.':'Nothing to change.';
+  const opt=(k,label,small,dis)=>`<div class="srow2"><span>${label}<small>${small}</small></span><label class="sw-toggle"><input type="checkbox" data-rvopt="${k}" ${choices[k]?'checked':''} ${dis?'disabled':''} aria-label="${esc(label)}"><span></span></label></div>`;
+  d.innerHTML=`<div class="nd-head"><div><div class="nd-kind">Review sync</div><h3 id="revTitle">${esc(ctx.label)}</h3><p class="note">${scan.source==='truenas'?'From the TrueNAS API':'From pasted output'}${scan.host&&scan.host!==ctx.label?`, host ${esc(scan.host)}`:''}. Nothing changes until you apply.</p></div><button type="button" class="icon-btn ghost" id="rvClose" aria-label="Close">${XI}</button></div>
+    ${scan.warnings.length?`<ul class="warns">${scan.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
+    <div class="mf-legend" aria-hidden="true"><span class="sl new"><i></i></span>new <span class="sl upd"><i></i></span>updated <span class="sl bad"><i></i></span>problem on the NAS <span class="sl same"><i></i></span>no change <span class="sl gone"><i></i></span>missing</div>
+    ${plan.pools.map(rvPool).join('')||'<p class="note">The NAS reported no ZFS pools.</p>'}
+    ${un.length?`<section class="mf-pool${choices.unused?'':' off'}"><div class="mf-head"><label class="mf-pick"><input type="checkbox" data-rvopt="unused" ${choices.unused?'checked':''}><span>Not in a pool</span></label><span class="note">${nasPlural(un.length,'drive')} the NAS sees but doesn't use</span></div><div class="mf-row"><div class="mf-sleds">${un.map(e=>rvSled(e.diskKey)).join('')}</div></div></section>`:''}
+    ${faulted||free||plan.missing.length?`<div class="sgrp">
+      ${faulted?opt('notes',`Add a Failing note to ${nasPlural(faulted,'drive')} with problems`,'Bay combos then leaves them out of new pool ideas.'):''}
+      ${plan.placement&&srv&&free?opt('place',`Put drives without a bay into empty bays of ${esc(srv.name)}`,`${nasPlural(free,'empty bay')}. Filled in controller port order, which often but not always matches the bay order. Check the positions afterwards.`):''}
+      ${plan.missing.length&&srv?opt('shelveMissing',`Move ${nasPlural(plan.missing.length,'drive')} the NAS doesn't have to the shelf`,`In ${esc(srv.name)}'s bays in DriveShelf but not reported by the NAS: ${esc(plan.missing.join(', '))}.`):''}</div>`:''}
+    ${lines.length||same?`<details class="mf-det"><summary>Drive by drive</summary><ul class="mf-list">${lines.map(rvLine).join('')}</ul>${same?`<p class="note">${nasPlural(same,'drive')} already ${same===1?'matches':'match'}.</p>`:''}</details>`:''}
+    <div class="nd-foot"><span class="note mf-sum">${esc(sum.charAt(0).toUpperCase()+sum.slice(1))}</span><span class="grow"></span>${ctx.back?'<button type="button" class="ghost" id="rvBack">Back</button>':''}<button type="button" class="ghost" id="rvCancel">Cancel</button><button type="button" class="primary" id="rvApply" ${parts.length||choices.shelveMissing||choices.notes&&faulted?'':'disabled'}>Apply changes</button></div>`;
+}
+function applyReview(){
+  const {plan,choices,ctx}=rv;
+  undoable(()=>{const ns=valid(NAS.apply(S,plan,choices));if(ns)S=ns;picked=null;sel.clear();baySel.clear();return `Applied the sync from ${ctx.label}.`});
+  closeReview();
+}
+function initNas(){
+  const nd=$('#nasDrawer'),rd=$('#revDrawer');
+  nd.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.hasAttribute('data-nclose')){nd.hidden=true;return}
+    if(b.dataset.ntab){nasTab=b.dataset.ntab;renderImport();return}
+    if(b.id==='nasCopy')return nasCopyCmd();
+    if(b.id==='nasRead')return nasReadPaste();
+    if(b.dataset.nedit===''){nasEdit={};nd.hidden=true;openSettings('data');return}
+    nasClick(b)});
+  rd.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!rv)return;
+    if(b.id==='rvApply')return applyReview();
+    if(b.id==='rvClose'||b.id==='rvCancel')return closeReview();
+    if(b.id==='rvBack'){closeReview();openImport('paste')}});
+  rd.addEventListener('change',e=>{const t=e.target;if(!rv)return;
+    if(t.dataset.rvpool!=null)rv.choices.pools[t.dataset.rvpool]=t.checked;else if(t.dataset.rvopt)rv.choices[t.dataset.rvopt]=t.checked;else return;
+    const y=rd.scrollTop;renderReview();rd.scrollTop=y;rd.querySelector(t.dataset.rvpool!=null?`[data-rvpool="${CSS.escape(t.dataset.rvpool)}"]`:`[data-rvopt="${t.dataset.rvopt}"]`)?.focus()});
+  $('#nasImport').onclick=()=>openImport();
+}
+
 /* ================= setup: what are you planning? ================= */
 const SETUP_KEY='driveshelf.setup';
 let suRows=null,suFirst=false;
 const hasOwnData=()=>!S.example&&(S.drives.length>0||S.vdevs.length>0);
+/* server mode: this browser's own saved drives, offered once while the server has none */
+function localImport(){if(!SERVER||sd.state)return null;const st=valid(lsGet(KEY));return st&&!st.example&&(st.drives.length||st.vdevs.length)?st:null}
+function importLocal(){
+  const st=localImport();if(!st)return;
+  const loc=lsGet(SKEY);closeSetup();
+  dbSetLayouts(Object.assign({},sd.layouts,loc&&typeof loc==='object'?loc:{}));dbSetSetup({kind:'import',at:Date.now()});
+  S=st;picked=null;sel.clear();baySel.clear();commit();renderSaved();toast('Moved your drives to the server.');
+}
 function openSetup(first){suFirst=!!first;suRows=null;closeMenu();renderSetup(1);$('#setup').hidden=false;const o=$('#setup .su-opt');if(o)o.focus()}
 function closeSetup(){$('#setup').hidden=true}
-function dismissSetup(){if(suFirst)lsSet(SETUP_KEY,{kind:'example',at:Date.now()});closeSetup()}
+function dismissSetup(){if(suFirst)dbSetSetup({kind:'example',at:Date.now()});closeSetup()}
 function renderSetup(step){
   const box=$('#setupBox'),keep=hasOwnData(),close=`<button type="button" class="icon-btn ghost" id="suClose" aria-label="Close">${XI}</button>`;
   if(step===1){
     box.innerHTML=`<div class="su-head"><div><div class="eyebrow">${suFirst?'Welcome to DriveShelf':'Setup'}</div><h2 id="suTitle">What are you planning?</h2></div>${close}</div>
       <p class="note">${suFirst?'Pick what fits. You can add or remove servers any time, and change this later in Settings.':keep?'Your drives, vdevs, pools and notes are kept. Drives in bays go back on the shelf.':'You can add or remove servers any time.'}</p>
-      <div class="su-opts">
+      <div class="su-opts">${localImport()?`<button type="button" class="su-opt" data-su="import"><span class="ic">${IC.inv}</span><b>Use the drives saved in this browser</b><small>Moves your drives, pools, notes and saved layouts from this browser to the server.</small></button>`:''}
         <button type="button" class="su-opt" data-su="drives"><span class="ic">${IC.inv}</span><b>Just my drives</b><small>Keep an inventory of your drives and plan RAID pools. No servers or bays.</small></button>
         <button type="button" class="su-opt" data-su="servers"><span class="ic">${IC.bays}</span><b>One or more servers</b><small>Plan which drive goes in which bay, for a NAS, a server or a whole rack. Start from templates like the Dell PowerEdge T320.</small></button>
         <button type="button" class="su-opt" data-su="example"><span class="ic">${IC.combos}</span><b>${suFirst?'Show me an example':'Load the example'}</b><small>${suFirst?'Look around with sample data: two servers and 14 drives.':'Replaces everything with the sample data. You can undo it.'}</small></button>
@@ -2179,7 +2844,7 @@ function syncRows(){
 }
 function applySetup(kind,rows){
   const keep=hasOwnData();
-  closeSetup();lsSet(SETUP_KEY,{kind,at:Date.now()});
+  closeSetup();dbSetSetup({kind,at:Date.now()});
   undoable(()=>{
     if(kind==='example')S=sample();
     else{
@@ -2192,7 +2857,7 @@ function applySetup(kind,rows){
     if(kind==='drives')return `Set up as a drives-only inventory.${keep?' Your drives and pools are kept.':''}`;
     return `Set up ${rows.length} server${rows.length===1?'':'s'}.${keep?' Your drives and pools are kept, and drives in bays went back on the shelf.':''}`;
   });
-  if(kind==='example'){S.example=true;lsSet(KEY,S)}
+  if(kind==='example'){S.example=true;dbSaveState(S)}
   U.hidden.bays=kind==='drives';layoutGrid();saveU();
   goSection(kind==='drives'?'inv':'bays');
 }
@@ -2201,6 +2866,7 @@ function initSetup(){
   box.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.id==='suClose')return dismissSetup();
+    if(b.dataset.su==='import')return importLocal();
     if(b.dataset.su==='drives')return applySetup('drives',[]);
     if(b.dataset.su==='example')return applySetup('example');
     if(b.dataset.su==='servers'){renderSetup(2);const n=box.querySelector('.su-name');if(n)n.focus();return}
@@ -2223,11 +2889,11 @@ function initSetup(){
 (function start(){
   const lu=lsGet(UKEY);U=validU(lu);
   applyUI();buildShell();bindStatic();layoutGrid();
-  const localState=valid(lsGet(KEY));
+  const localState=valid(dbState());
   if(DEFAULT_CFG&&Array.isArray(DEFAULT_CFG.layouts))cfgLayouts=DEFAULT_CFG.layouts.filter(l=>l&&typeof l.name==='string'&&valid(l.state));
   S=localState||sample();render();
-  initSetup();
-  if(!localState&&!lsGet(SETUP_KEY))openSetup(true);
+  initSetup();initNas();
+  if(!localState&&!dbSetup())openSetup(true);
 })();
 </script>
 

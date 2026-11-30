@@ -1,0 +1,10 @@
+.git
+.github
+server/test
+data
+*.md
+.vscode
+.idea
+*.swp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,401 @@
+truenas_admin@nas[~]$ (pasted script)
+
+@@driveshelf meta
+collector=1
+host=nas
+os=Linux 6.12.15-production+truenas
+at=2026-11-30T12:00:00Z
+
+@@driveshelf lsblk
+{
+   "blockdevices": [
+      {
+         "name": "sda",
+         "kname": "sda",
+         "pkname": null,
+         "type": "disk",
+         "size": 4000787030016,
+         "rota": true,
+         "tran": "sata",
+         "model": "WDC WD40EFRX-68N32N0",
+         "vendor": "ATA     ",
+         "serial": "WD-WCC7K7Q2A",
+         "wwn": "0x50014ee2b5e3b2a0",
+         "hctl": "0:0:0:0",
+         "children": [
+            {
+               "name": "sda1",
+               "kname": "sda1",
+               "pkname": "sda",
+               "type": "part",
+               "size": 4000785105408,
+               "rota": true
+            }
+         ]
+      },
+      {
+         "name": "sdb",
+         "kname": "sdb",
+         "pkname": null,
+         "type": "disk",
+         "size": 4000787030016,
+         "rota": true,
+         "tran": "sata",
+         "model": "WDC WD40EFRX-68N32N0",
+         "vendor": "ATA     ",
+         "serial": "WD-WCC7KM3XA",
+         "wwn": "0x50014ee2b5e3b2a1",
+         "hctl": "0:0:1:0",
+         "children": [
+            {
+               "name": "sdb1",
+               "kname": "sdb1",
+               "pkname": "sdb",
+               "type": "part",
+               "size": 4000785105408,
+               "rota": true
+            }
+         ]
+      },
+      {
+         "name": "sdc",
+         "kname": "sdc",
+         "pkname": null,
+         "type": "disk",
+         "size": 4000787030016,
+         "rota": true,
+         "tran": "sata",
+         "model": "WDC WD40EFRX-68N32N0",
+         "vendor": "ATA     ",
+         "serial": "WD-WCC7KP9LD",
+         "wwn": "0x50014ee2b5e3b2a2",
+         "hctl": "0:0:2:0",
+         "children": [
+            {
+               "name": "sdc1",
+               "kname": "sdc1",
+               "pkname": "sdc",
+               "type": "part",
+               "size": 4000785105408,
+               "rota": true
+            }
+         ]
+      },
+      {
+         "name": "sdd",
+         "kname": "sdd",
+         "pkname": null,
+         "type": "disk",
+         "size": 4000787030016,
+         "rota": true,
+         "tran": "sata",
+         "model": "WDC WD40EFRX-68N32N0",
+         "vendor": "ATA     ",
+         "serial": "WD-WCC7KR2VN",
+         "wwn": "0x50014ee2b5e3b2a3",
+         "hctl": "0:0:3:0",
+         "children": [
+            {
+               "name": "sdd1",
+               "kname": "sdd1",
+               "pkname": "sdd",
+               "type": "part",
+               "size": 4000785105408,
+               "rota": true
+            }
+         ]
+      },
+      {
+         "name": "sde",
+         "kname": "sde",
+         "pkname": null,
+         "type": "disk",
+         "size": 4000787030016,
+         "rota": true,
+         "tran": "sata",
+         "model": "WDC WD40EFRX-68N32N0",
+         "vendor": "ATA     ",
+         "serial": "WD-WCC7KT6HC",
+         "wwn": "0x50014ee2b5e3b2a4",
+         "hctl": "0:0:4:0",
+         "children": [
+            {
+               "name": "sde1",
+               "kname": "sde1",
+               "pkname": "sde",
+               "type": "part",
+               "size": 4000785105408,
+               "rota": true
+            }
+         ]
+      },
+      {
+         "name": "sdf",
+         "kname": "sdf",
+         "pkname": null,
+         "type": "disk",
+         "size": 4000787030016,
+         "rota": true,
+         "tran": "sata",
+         "model": "WDC WD40EFRX-68N32N0",
+         "vendor": "ATA     ",
+         "serial": "WD-WCC7KW8JE",
+         "wwn": "0x50014ee2b5e3b2a5",
+         "hctl": "0:0:5:0",
+         "children": [
+            {
+               "name": "sdf1",
+               "kname": "sdf1",
+               "pkname": "sdf",
+               "type": "part",
+               "size": 4000785105408,
+               "rota": true
+            }
+         ]
+      },
+      {
+         "name": "sdg",
+         "kname": "sdg",
+         "type": "disk",
+         "size": "480103981056",
+         "rota": "0",
+         "tran": "sata",
+         "model": "INTEL SSDSC2BB480G4",
+         "vendor": "ATA",
+         "serial": "BTWL5123ABCD480QGN",
+         "wwn": "",
+         "children": [
+            {
+               "name": "sdg1",
+               "kname": "sdg1",
+               "pkname": "sdg",
+               "type": "part"
+            }
+         ]
+      },
+      {
+         "name": "sdh",
+         "kname": "sdh",
+         "type": "disk",
+         "size": 1000204886016,
+         "rota": false,
+         "tran": "sata",
+         "model": "Samsung SSD 870 EVO 1TB",
+         "vendor": "ATA",
+         "serial": "S6PTNM0R123456X",
+         "wwn": "",
+         "children": [
+            {
+               "name": "sdh1",
+               "kname": "sdh1",
+               "pkname": "sdh",
+               "type": "part"
+            }
+         ]
+      },
+      {
+         "name": "sdi",
+         "kname": "sdi",
+         "type": "disk",
+         "size": 8001563222016,
+         "rota": true,
+         "tran": "sas",
+         "model": "MG08ACA08TE",
+         "vendor": "TOSHIBA",
+         "serial": "X1D3A0B1FVGG",
+         "wwn": "",
+         "children": [
+            {
+               "name": "sdi1",
+               "kname": "sdi1",
+               "pkname": "sdi",
+               "type": "part"
+            }
+         ]
+      },
+      {
+         "name": "sdj",
+         "kname": "sdj",
+         "type": "disk",
+         "size": 8001563222016,
+         "rota": true,
+         "tran": "sas",
+         "model": "MG08ACA08TE",
+         "vendor": "TOSHIBA",
+         "serial": "X1C9A0B1FVGG",
+         "wwn": "",
+         "children": []
+      },
+      {
+         "name": "nvme0n1",
+         "kname": "nvme0n1",
+         "type": "disk",
+         "size": 500107862016,
+         "rota": false,
+         "tran": "nvme",
+         "model": "Samsung SSD 970 EVO Plus 500GB",
+         "vendor": null,
+         "serial": "S4EVNX0N111111A",
+         "wwn": "eui.0025385",
+         "children": [
+            {
+               "name": "nvme0n1p1",
+               "kname": "nvme0n1p1",
+               "pkname": "nvme0n1",
+               "type": "part"
+            }
+         ]
+      },
+      {
+         "name": "nvme1n1",
+         "kname": "nvme1n1",
+         "type": "disk",
+         "size": 500107862016,
+         "rota": false,
+         "tran": "nvme",
+         "model": "Samsung SSD 970 EVO Plus 500GB",
+         "vendor": null,
+         "serial": "S4EVNX0N222222B",
+         "wwn": "eui.0025386",
+         "children": [
+            {
+               "name": "nvme1n1p1",
+               "kname": "nvme1n1p1",
+               "pkname": "nvme1n1",
+               "type": "part"
+            }
+         ]
+      },
+      {
+         "name": "sdk",
+         "kname": "sdk",
+         "type": "disk",
+         "size": 120034123776,
+         "rota": false,
+         "tran": "sata",
+         "model": "KINGSTON SA400S37120G",
+         "vendor": "ATA",
+         "serial": "50026B7782AAAAAA",
+         "children": [
+            {
+               "name": "sdk3",
+               "kname": "sdk3",
+               "pkname": "sdk",
+               "type": "part"
+            }
+         ]
+      },
+      {
+         "name": "sdl",
+         "kname": "sdl",
+         "type": "disk",
+         "size": 120034123776,
+         "rota": false,
+         "tran": "sata",
+         "model": "KINGSTON SA400S37120G",
+         "vendor": "ATA",
+         "serial": "50026B7782BBBBBB",
+         "children": [
+            {
+               "name": "sdl3",
+               "kname": "sdl3",
+               "pkname": "sdl",
+               "type": "part"
+            }
+         ]
+      },
+      {
+         "name": "zd0",
+         "kname": "zd0",
+         "type": "disk",
+         "size": 10737418240,
+         "rota": false,
+         "tran": null,
+         "model": null,
+         "serial": null
+      },
+      {
+         "name": "sr0",
+         "kname": "sr0",
+         "type": "rom",
+         "size": 1073741312,
+         "rota": true,
+         "tran": "sata"
+      }
+   ]
+}
+
+@@driveshelf bypath
+total 0
+lrwxrwxrwx 1 root root  9 Nov 30 09:12 pci-0000:00:17.0-ata-1 -> ../../sda
+lrwxrwxrwx 1 root root  9 Nov 30 09:12 pci-0000:00:17.0-ata-2 -> ../../sdb
+lrwxrwxrwx 1 root root  9 Nov 30 09:12 pci-0000:00:17.0-ata-3 -> ../../sdc
+lrwxrwxrwx 1 root root  9 Nov 30 09:12 pci-0000:00:17.0-ata-4 -> ../../sdd
+lrwxrwxrwx 1 root root  9 Nov 30 09:12 pci-0000:00:17.0-ata-5 -> ../../sde
+lrwxrwxrwx 1 root root  9 Nov 30 09:12 pci-0000:00:17.0-ata-6 -> ../../sdf
+lrwxrwxrwx 1 root root  9 Nov 30 09:12 pci-0000:00:17.0-ata-7 -> ../../sdg
+lrwxrwxrwx 1 root root  9 Nov 30 09:12 pci-0000:00:17.0-ata-8 -> ../../sdh
+lrwxrwxrwx 1 root root 10 Nov 30 09:12 pci-0000:00:17.0-ata-1-part1 -> ../../sda1
+lrwxrwxrwx 1 root root  9 Nov 30 09:12 pci-0000:03:00.0-sas-phy0-lun-0 -> ../../sdi
+lrwxrwxrwx 1 root root  9 Nov 30 09:12 pci-0000:03:00.0-sas-phy1-lun-0 -> ../../sdj
+lrwxrwxrwx 1 root root 13 Nov 30 09:12 pci-0000:01:00.0-nvme-1 -> ../../nvme0n1
+lrwxrwxrwx 1 root root 13 Nov 30 09:12 pci-0000:02:00.0-nvme-1 -> ../../nvme1n1
+
+@@driveshelf zpool-status
+  pool: boot-pool
+ state: ONLINE
+  scan: scrub repaired 0B in 00:00:51 with 0 errors on Sun Nov 23 03:45:52 2026
+config:
+
+	NAME           STATE     READ WRITE CKSUM
+	boot-pool                ONLINE      0     0     0
+	  mirror-0               ONLINE      0     0     0
+	    /dev/sdk3            ONLINE      0     0     0
+	    /dev/sdl3            ONLINE      0     0     0
+
+errors: No known data errors
+
+  pool: tank
+ state: DEGRADED
+status: One or more devices has experienced an unrecoverable error.
+action: Determine if the device needs to be replaced.
+config:
+
+	NAME              STATE     READ WRITE CKSUM
+	tank                     DEGRADED    0     0     0
+	  raidz2-0               DEGRADED    0     0     0
+	    /dev/sda1            ONLINE      0     0     0
+	    /dev/sdb1            ONLINE      0     0     0
+	    /dev/sdc1            ONLINE      0     0     0
+	    /dev/sdd1            ONLINE      0     0     0
+	    /dev/sde1            ONLINE      0     0     0
+	    /dev/sdf1            FAULTED  1.2K     0     3  too many errors
+	special
+	  mirror-1               ONLINE      0     0     0
+	    /dev/nvme0n1p1       ONLINE      0     0     0
+	    /dev/nvme1n1p1       ONLINE      0     0     0
+	logs
+	  /dev/sdg1              ONLINE      0     0     0
+	cache
+	  /dev/sdh1              ONLINE      0     0     0
+	spares
+	  /dev/sdi1                AVAIL
+
+errors: No known data errors
+
+@@driveshelf zpool-list
+boot-pool	118111600640	4031037440	114080563200	ONLINE
+tank	23991808327680	14400000000000	9591808327680	DEGRADED
+truenas_admin@nas[~]$ s zfs-list; for p in ...
+@@driveshelf zfs-list
+boot-pool	4031037440	110000000000	off	filesystem
+boot-pool/ROOT	4000000000	110000000000	off	filesystem
+tank	9612345678901	5512345678901	aes-256-gcm	filesystem
+tank/.system	2000000000	5512345678901	aes-256-gcm	filesystem
+tank/.ix-apps	30000000000	5512345678901	aes-256-gcm	filesystem
+tank/media	5200000000000	5512345678901	aes-256-gcm	filesystem
+tank/photos	1400000000000	5512345678901	aes-256-gcm	filesystem
+tank/vm disks	500000000000	5512345678901	aes-256-gcm	volume
+
+@@driveshelf end
+truenas_admin@nas[~]$ 

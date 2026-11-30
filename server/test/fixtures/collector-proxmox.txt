@@ -1,0 +1,26 @@
+@@driveshelf meta
+host=pve
+at=2026-11-30T12:05:00Z
+@@driveshelf lsblk
+{"blockdevices":[{"name":"sda","type":"disk","size":"2000398934016","rota":"1","tran":"sata","model":"ST2000DM008-2FR102","vendor":"ATA","serial":"ZA41B7XQ","children":[{"name":"sda1","type":"part"},{"name":"sda3","type":"part"}]},{"name":"sdb","type":"disk","size":"2000398934016","rota":"1","tran":"sata","model":"ST2000DM008-2FR102","vendor":"ATA","serial":"ZA5KC1Y0","children":[{"name":"sdb3","type":"part"}]},{"name":"sdc","type":"disk","size":"2000398934016","rota":"1","tran":"usb","model":"ST2000DM008-2FR102","vendor":"","serial":"ZB0P9ZZZ","children":[{"name":"sdc1","type":"part"}]}]}
+@@driveshelf zpool-status
+  pool: rpool
+ state: DEGRADED
+config:
+
+        NAME                 STATE     READ WRITE CKSUM
+        rpool                DEGRADED     0     0     0
+          mirror-0           DEGRADED     0     0     0
+            /dev/sda3        ONLINE       0     0     0
+            replacing-1      DEGRADED     0     0     0
+              9876543210123456789  UNAVAIL      0     0     0  was /dev/sdd3
+              /dev/sdb3      ONLINE       0     0     0  (resilvering)
+
+errors: No known data errors
+@@driveshelf zpool-list
+rpool    1992864825344   412316860416   1580547964928   DEGRADED
+@@driveshelf zfs-list
+rpool  412316860416  1517000000000  off  filesystem
+rpool/ROOT  12316860416  1517000000000  off  filesystem
+rpool/data  400000000000  1517000000000  off  filesystem
+@@driveshelf end

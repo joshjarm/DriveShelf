@@ -1,0 +1,14 @@
+services:
+  driveshelf:
+    image: ghcr.io/joshjarm/driveshelf:latest
+    restart: unless-stopped
+    ports:
+      - "8484:8484"
+    # 568 is the "apps" user on TrueNAS. Change it to match the owner of your
+    # data folder, or remove this line on other systems.
+    user: "568:568"
+    volumes:
+      # Change the left side to your own dataset path.
+      - /mnt/tank/apps/driveshelf:/data
+    # environment:
+    #   DRIVESHELF_PASSWORD: change-me

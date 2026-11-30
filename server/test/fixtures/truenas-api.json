@@ -1,0 +1,585 @@
+{
+ "at": "2026-11-30T12:00:00Z",
+ "system": {
+  "version": "26.04.1",
+  "hostname": "nas"
+ },
+ "disks": [
+  {
+   "identifier": "{serial_lunid}WD-WCC7K7Q2A",
+   "name": "sda",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "WD-WCC7K7Q2A",
+   "lunid": null,
+   "size": 4000787030016,
+   "description": "",
+   "model": "WDC WD40EFRX-68N32N0",
+   "rotationrate": 5400,
+   "type": "HDD",
+   "zfs_guid": "1",
+   "bus": "ATA",
+   "devname": "sda",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}WD-WCC7KM3XA",
+   "name": "sdb",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "WD-WCC7KM3XA",
+   "lunid": null,
+   "size": 4000787030016,
+   "description": "",
+   "model": "WDC WD40EFRX-68N32N0",
+   "rotationrate": 5400,
+   "type": "HDD",
+   "zfs_guid": "1",
+   "bus": "ATA",
+   "devname": "sdb",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}WD-WCC7KP9LD",
+   "name": "sdc",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "WD-WCC7KP9LD",
+   "lunid": null,
+   "size": 4000787030016,
+   "description": "",
+   "model": "WDC WD40EFRX-68N32N0",
+   "rotationrate": 5400,
+   "type": "HDD",
+   "zfs_guid": "1",
+   "bus": "ATA",
+   "devname": "sdc",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}WD-WCC7KR2VN",
+   "name": "sdd",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "WD-WCC7KR2VN",
+   "lunid": null,
+   "size": 4000787030016,
+   "description": "",
+   "model": "WDC WD40EFRX-68N32N0",
+   "rotationrate": 5400,
+   "type": "HDD",
+   "zfs_guid": "1",
+   "bus": "ATA",
+   "devname": "sdd",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}WD-WCC7KT6HC",
+   "name": "sde",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "WD-WCC7KT6HC",
+   "lunid": null,
+   "size": 4000787030016,
+   "description": "",
+   "model": "WDC WD40EFRX-68N32N0",
+   "rotationrate": 5400,
+   "type": "HDD",
+   "zfs_guid": "1",
+   "bus": "ATA",
+   "devname": "sde",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}WD-WCC7KW8JE",
+   "name": "sdf",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "WD-WCC7KW8JE",
+   "lunid": null,
+   "size": 4000787030016,
+   "description": "",
+   "model": "WDC WD40EFRX-68N32N0",
+   "rotationrate": 5400,
+   "type": "HDD",
+   "zfs_guid": "1",
+   "bus": "ATA",
+   "devname": "sdf",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}BTWL5123ABCD480QGN",
+   "name": "sdg",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "BTWL5123ABCD480QGN",
+   "lunid": null,
+   "size": 480103981056,
+   "description": "",
+   "model": "INTEL SSDSC2BB480G4",
+   "rotationrate": null,
+   "type": "SSD",
+   "zfs_guid": "1",
+   "bus": "ATA",
+   "devname": "sdg",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}S6PTNM0R123456X",
+   "name": "sdh",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "S6PTNM0R123456X",
+   "lunid": null,
+   "size": 1000204886016,
+   "description": "",
+   "model": "Samsung SSD 870 EVO 1TB",
+   "rotationrate": null,
+   "type": "SSD",
+   "zfs_guid": "1",
+   "bus": "ATA",
+   "devname": "sdh",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}X1D3A0B1FVGG",
+   "name": "sdi",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "X1D3A0B1FVGG",
+   "lunid": null,
+   "size": 8001563222016,
+   "description": "",
+   "model": "TOSHIBA MG08ACA08TE",
+   "rotationrate": 5400,
+   "type": "HDD",
+   "zfs_guid": "1",
+   "bus": "SCSI",
+   "devname": "sdi",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}X1C9A0B1FVGG",
+   "name": "sdj",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "X1C9A0B1FVGG",
+   "lunid": null,
+   "size": 8001563222016,
+   "description": "",
+   "model": "TOSHIBA MG08ACA08TE",
+   "rotationrate": 5400,
+   "type": "HDD",
+   "zfs_guid": "1",
+   "bus": "SCSI",
+   "devname": "sdj",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": null
+  },
+  {
+   "identifier": "{serial_lunid}S4EVNX0N111111A",
+   "name": "nvme0n1",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "S4EVNX0N111111A",
+   "lunid": null,
+   "size": 500107862016,
+   "description": "",
+   "model": "Samsung SSD 970 EVO Plus 500GB",
+   "rotationrate": null,
+   "type": "SSD",
+   "zfs_guid": "1",
+   "bus": "NVME",
+   "devname": "nvme0n1",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}S4EVNX0N222222B",
+   "name": "nvme1n1",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "S4EVNX0N222222B",
+   "lunid": null,
+   "size": 500107862016,
+   "description": "",
+   "model": "Samsung SSD 970 EVO Plus 500GB",
+   "rotationrate": null,
+   "type": "SSD",
+   "zfs_guid": "1",
+   "bus": "NVME",
+   "devname": "nvme1n1",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "tank"
+  },
+  {
+   "identifier": "{serial_lunid}50026B7782AAAAAA",
+   "name": "sdk",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "50026B7782AAAAAA",
+   "lunid": null,
+   "size": 120034123776,
+   "description": "",
+   "model": "KINGSTON SA400S37120G",
+   "rotationrate": null,
+   "type": "SSD",
+   "zfs_guid": "1",
+   "bus": "ATA",
+   "devname": "sdk",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "boot-pool"
+  },
+  {
+   "identifier": "{serial_lunid}50026B7782BBBBBB",
+   "name": "sdl",
+   "subsystem": "scsi",
+   "number": 0,
+   "serial": "50026B7782BBBBBB",
+   "lunid": null,
+   "size": 120034123776,
+   "description": "",
+   "model": "KINGSTON SA400S37120G",
+   "rotationrate": null,
+   "type": "SSD",
+   "zfs_guid": "1",
+   "bus": "ATA",
+   "devname": "sdl",
+   "enclosure": null,
+   "supports_smart": true,
+   "pool": "boot-pool"
+  }
+ ],
+ "pools": [
+  {
+   "id": 1,
+   "name": "tank",
+   "guid": "123",
+   "status": "DEGRADED",
+   "healthy": false,
+   "path": "/mnt/tank",
+   "size": 23991808327680,
+   "allocated": 14400000000000,
+   "free": 9591808327680,
+   "topology": {
+    "data": [
+     {
+      "name": "raidz2-0",
+      "type": "RAIDZ2",
+      "path": null,
+      "guid": "v0",
+      "status": "DEGRADED",
+      "stats": {
+       "read_errors": 0,
+       "write_errors": 0,
+       "checksum_errors": 0
+      },
+      "children": [
+       {
+        "name": "sda1",
+        "type": "DISK",
+        "path": "/dev/disk/by-partuuid/sda1",
+        "guid": "gsda1",
+        "status": "ONLINE",
+        "stats": {
+         "read_errors": 0,
+         "write_errors": 0,
+         "checksum_errors": 0
+        },
+        "children": [],
+        "device": "sda1",
+        "disk": "sda",
+        "unavail_disk": null
+       },
+       {
+        "name": "sdb1",
+        "type": "DISK",
+        "path": "/dev/disk/by-partuuid/sdb1",
+        "guid": "gsdb1",
+        "status": "ONLINE",
+        "stats": {
+         "read_errors": 0,
+         "write_errors": 0,
+         "checksum_errors": 0
+        },
+        "children": [],
+        "device": "sdb1",
+        "disk": "sdb",
+        "unavail_disk": null
+       },
+       {
+        "name": "sdc1",
+        "type": "DISK",
+        "path": "/dev/disk/by-partuuid/sdc1",
+        "guid": "gsdc1",
+        "status": "ONLINE",
+        "stats": {
+         "read_errors": 0,
+         "write_errors": 0,
+         "checksum_errors": 0
+        },
+        "children": [],
+        "device": "sdc1",
+        "disk": "sdc",
+        "unavail_disk": null
+       },
+       {
+        "name": "sdd1",
+        "type": "DISK",
+        "path": "/dev/disk/by-partuuid/sdd1",
+        "guid": "gsdd1",
+        "status": "ONLINE",
+        "stats": {
+         "read_errors": 0,
+         "write_errors": 0,
+         "checksum_errors": 0
+        },
+        "children": [],
+        "device": "sdd1",
+        "disk": "sdd",
+        "unavail_disk": null
+       },
+       {
+        "name": "sde1",
+        "type": "DISK",
+        "path": "/dev/disk/by-partuuid/sde1",
+        "guid": "gsde1",
+        "status": "ONLINE",
+        "stats": {
+         "read_errors": 0,
+         "write_errors": 0,
+         "checksum_errors": 0
+        },
+        "children": [],
+        "device": "sde1",
+        "disk": "sde",
+        "unavail_disk": null
+       },
+       {
+        "name": "sdf1",
+        "type": "DISK",
+        "path": "/dev/disk/by-partuuid/sdf1",
+        "guid": "gsdf1",
+        "status": "FAULTED",
+        "stats": {
+         "read_errors": 1200,
+         "write_errors": 0,
+         "checksum_errors": 3
+        },
+        "children": [],
+        "device": "sdf1",
+        "disk": "sdf",
+        "unavail_disk": null
+       }
+      ]
+     }
+    ],
+    "log": [
+     {
+      "name": "sdg1",
+      "type": "DISK",
+      "path": "/dev/disk/by-partuuid/sdg1",
+      "guid": "gsdg1",
+      "status": "ONLINE",
+      "stats": {
+       "read_errors": 0,
+       "write_errors": 0,
+       "checksum_errors": 0
+      },
+      "children": [],
+      "device": "sdg1",
+      "disk": "sdg",
+      "unavail_disk": null
+     }
+    ],
+    "cache": [
+     {
+      "name": "sdh1",
+      "type": "DISK",
+      "path": "/dev/disk/by-partuuid/sdh1",
+      "guid": "gsdh1",
+      "status": "ONLINE",
+      "stats": {
+       "read_errors": 0,
+       "write_errors": 0,
+       "checksum_errors": 0
+      },
+      "children": [],
+      "device": "sdh1",
+      "disk": "sdh",
+      "unavail_disk": null
+     }
+    ],
+    "spare": [
+     {
+      "name": "sdi1",
+      "type": "DISK",
+      "path": "/dev/disk/by-partuuid/sdi1",
+      "guid": "gsdi1",
+      "status": "AVAIL",
+      "stats": {
+       "read_errors": 0,
+       "write_errors": 0,
+       "checksum_errors": 0
+      },
+      "children": [],
+      "device": "sdi1",
+      "disk": "sdi",
+      "unavail_disk": null
+     }
+    ],
+    "special": [
+     {
+      "name": "mirror-1",
+      "type": "MIRROR",
+      "path": null,
+      "guid": "v1",
+      "status": "ONLINE",
+      "stats": {},
+      "children": [
+       {
+        "name": "nvme0n1p1",
+        "type": "DISK",
+        "path": "/dev/disk/by-partuuid/nvme0n1p1",
+        "guid": "gnvme0n1p1",
+        "status": "ONLINE",
+        "stats": {
+         "read_errors": 0,
+         "write_errors": 0,
+         "checksum_errors": 0
+        },
+        "children": [],
+        "device": "nvme0n1p1",
+        "disk": "nvme0n1",
+        "unavail_disk": null
+       },
+       {
+        "name": "nvme1n1p1",
+        "type": "DISK",
+        "path": "/dev/disk/by-partuuid/nvme1n1p1",
+        "guid": "gnvme1n1p1",
+        "status": "ONLINE",
+        "stats": {
+         "read_errors": 0,
+         "write_errors": 0,
+         "checksum_errors": 0
+        },
+        "children": [],
+        "device": "nvme1n1p1",
+        "disk": "nvme1n1",
+        "unavail_disk": null
+       }
+      ]
+     }
+    ],
+    "dedup": []
+   }
+  }
+ ],
+ "datasets": [
+  {
+   "id": "tank",
+   "name": "tank",
+   "pool": "tank",
+   "type": "FILESYSTEM",
+   "encrypted": true,
+   "used": {
+    "parsed": 9612345678901,
+    "rawvalue": "9612345678901",
+    "value": "8.74T"
+   },
+   "available": {
+    "parsed": 5512345678901
+   },
+   "children": [
+    {
+     "id": "tank/media",
+     "name": "tank/media",
+     "pool": "tank",
+     "encrypted": true,
+     "used": {
+      "parsed": 5200000000000
+     },
+     "available": {
+      "parsed": 5512345678901
+     },
+     "children": [
+      {
+       "id": "tank/media/movies",
+       "name": "tank/media/movies",
+       "pool": "tank",
+       "encrypted": true,
+       "used": {
+        "parsed": 4000000000000
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "tank/photos",
+     "name": "tank/photos",
+     "pool": "tank",
+     "encrypted": true,
+     "used": {
+      "parsed": 1400000000000
+     },
+     "children": []
+    },
+    {
+     "id": "tank/.system",
+     "name": "tank/.system",
+     "pool": "tank",
+     "encrypted": true,
+     "used": {
+      "parsed": 2000000000
+     },
+     "children": []
+    },
+    {
+     "id": "tank/ix-applications",
+     "name": "tank/ix-applications",
+     "pool": "tank",
+     "encrypted": true,
+     "used": {
+      "parsed": 1000000000
+     },
+     "children": []
+    },
+    {
+     "id": "tank/vm disks",
+     "name": "tank/vm disks",
+     "pool": "tank",
+     "type": "VOLUME",
+     "encrypted": true,
+     "used": {
+      "parsed": 500000000000
+     },
+     "children": []
+    }
+   ]
+  }
+ ]
+}
