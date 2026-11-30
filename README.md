@@ -29,7 +29,6 @@ Nothing is locked in. Add or remove servers any time, or reopen the setup from *
 
 Changes save automatically to your browser's local storage. Use **Save file** to export everything (drives, servers, pools, notes, saved layouts and settings) as a `.json` file, and **Load file** to restore it on any device.
 
-Files from the earlier single-server T320 Pool Planner and the multi-server RAID Planner load too.
 
 ## How it works
 
