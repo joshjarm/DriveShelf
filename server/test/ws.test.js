@@ -116,8 +116,18 @@ test('happy path: result shape, pin, call order and parameters', () => withWs({}
   assert.deepEqual(s.log.params[2], [[], { extra: { pools: true } }]);
   assert.deepEqual(s.log.params[3], []);
   assert.deepEqual(s.log.params[4], [[['pool', 'in', ['tank']]],
-    { extra: { retrieve_children: false, properties: ['used', 'available', 'encryption'] } }]);
+    { extra: { retrieve_children: false, properties: ['used', 'available', 'encryption', 'usedbydataset', 'usedbysnapshots',
+      'usedbychildren', 'usedbyrefreservation', 'compressratio', 'mountpoint'] } }]);
   assert.ok(s.log.masked.every(Boolean), 'every client write is a masked frame');
+}));
+
+test('only: space skips disk.query and marks the result', () => withWs({}, async (s) => {
+  const r = await s.scan({ only: 'space' });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.only, 'space');
+  assert.deepEqual(r.disks, []);
+  assert.deepEqual(r.datasets, DATASETS);
+  assert.deepEqual(s.log.methods, ['auth.login_with_api_key', 'system.info', 'pool.query', 'pool.dataset.query']);
 }));
 
 test('a matching pin is accepted', () => withWs({}, async (s) => {

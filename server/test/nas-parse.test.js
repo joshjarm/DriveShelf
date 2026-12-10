@@ -27,7 +27,7 @@ const choose = (pl, extra) => ({ pools: Object.fromEntries(pl.pools.map((p) => [
 test('collector block is in index.html, read-only and safe inside a script tag', () => {
   const sh = block('<script type="text/plain" id="ds-collector">').trim();
   assert.match(sh, /^#!\/bin\/sh/);
-  for (const cmd of ['lsblk -J -b', 'zpool status -P -L', 'zpool list -H -p', 'zfs list -H -p -d 1']) assert.ok(sh.includes(cmd), cmd);
+  for (const cmd of ['lsblk -J -b', 'zpool status -P -L', 'zpool list -H -p', 'zfs list -H -p -d 1', 'zfs list -H -p -t filesystem,volume']) assert.ok(sh.includes(cmd), cmd);
   assert.doesNotMatch(sh, /\b(rm|zpool (create|destroy|add|remove|offline|online|replace|import|export|set)|zfs (create|destroy|set|rename|snapshot))\b/);
 });
 
@@ -70,6 +70,75 @@ test('fromTrueNAS gives the same picture as the collector', () => {
   }
   assert.equal(a.disks.find((d) => d.key === 'sdi').bus, 'SAS');
   function normalize(s) { return NAS.normSerial(s); }
+});
+
+// ---- dataset tree (disk usage view) ----
+const node = (sp, name) => {
+  const find = (n) => n.name === name ? n : n.kids.reduce((f, k) => f || find(k), null);
+  return sp.pools.reduce((f, p) => f || find(p.root), null);
+};
+
+test('space from collector output: full tree, space split, volumes, pools sorted with boot last', () => {
+  const sp = tnText.space;
+  assert.equal(sp.partial, false);
+  assert.deepEqual(plain(sp.pools.map((p) => p.name)), ['tank', 'boot-pool']);
+  const tank = sp.pools[0];
+  assert.equal(tank.health, 'DEGRADED');
+  assert.equal(tank.used, 9612345678901);
+  assert.equal(tank.size, 9612345678901 + 5512345678901);
+  assert.deepEqual(plain(tank.root.kids.map((k) => k.leaf)), ['media', 'photos', 'vm disks', '.ix-apps', '.system']);
+  assert.equal(tank.root.snap, 480345678901);
+  assert.equal(tank.root.self, 2000000000000);
+  const media = node(sp, 'tank/media');
+  assert.deepEqual(plain(media.kids.map((k) => k.name)), ['tank/media/movies']);
+  assert.equal(media.snap, 200000000000);
+  const vm = node(sp, 'tank/vm disks');
+  assert.equal(vm.type, 'vol');
+  assert.equal(vm.refres, 400000000000);
+  assert.equal(vm.ratio, 1.35);
+  assert.equal(vm.enc, true);
+  assert.equal(node(sp, 'boot-pool/ROOT').enc, false);
+});
+
+test('space from older collector output (no zfs-space): top level only, own data worked out', () => {
+  const sp = NAS.parse(fx('collector-proxmox.txt')).space;
+  assert.equal(sp.partial, true);
+  const r = sp.pools.find((p) => p.name === 'rpool').root;
+  assert.deepEqual(plain(r.kids.map((k) => k.leaf)), ['data', 'ROOT']);
+  assert.equal(r.snap, null);
+  assert.equal(r.child, 412316860416);
+  assert.equal(r.self, 0);
+});
+
+test('space from the TrueNAS API: nested children, given and worked-out splits, mountpoint', () => {
+  const sp = tnApi.space;
+  assert.equal(sp.source, 'truenas');
+  assert.deepEqual(plain(sp.pools.map((p) => p.name)), ['tank']);
+  const media = node(sp, 'tank/media');
+  assert.equal(media.child, 4000000000000);
+  assert.equal(media.self, 1200000000000, 'used minus children when TrueNAS gives no split');
+  const photos = node(sp, 'tank/photos');
+  assert.equal(photos.self, 1100000000000);
+  assert.equal(photos.snap, 300000000000);
+  assert.equal(photos.ratio, 1.02);
+  assert.equal(photos.mount, '/mnt/tank/photos');
+  assert.equal(node(sp, 'tank/vm disks').type, 'vol');
+});
+
+test('spaceTree: a missing parent hangs a dataset on the nearest ancestor; bad rows are dropped', () => {
+  const pools = NAS.spaceTree([
+    { name: 'p', used: 100, avail: 50 },
+    { name: 'p/a/b', used: 40, avail: 50 },
+    { name: 'p/c', used: null },
+    { name: '', used: 5 },
+    { name: 'p', used: 1 },
+  ]);
+  assert.equal(pools.length, 1);
+  const r = pools[0].root;
+  assert.deepEqual(plain(r.kids.map((k) => [k.name, k.leaf])), [['p/a/b', 'a/b']]);
+  assert.equal(r.used, 100);
+  assert.equal(r.self, 60);
+  assert.equal(pools[0].size, 150);
 });
 
 test('parse: Proxmox output with spaces instead of tabs, a resilvering replacement and a missing disk', () => {

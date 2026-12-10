@@ -546,6 +546,23 @@
      "used": {
       "parsed": 1400000000000
      },
+     "usedbydataset": {
+      "parsed": 1100000000000
+     },
+     "usedbysnapshots": {
+      "parsed": 300000000000
+     },
+     "usedbychildren": {
+      "parsed": 0
+     },
+     "usedbyrefreservation": {
+      "parsed": 0
+     },
+     "compressratio": {
+      "parsed": "1.02",
+      "value": "1.02x"
+     },
+     "mountpoint": "/mnt/tank/photos",
      "children": []
     },
     {

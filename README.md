@@ -24,6 +24,7 @@ Nothing is locked in. Add or remove servers any time, or reopen the setup from *
 - **Saved layouts and notes**: snapshot different plans and switch between them; attach notes to drives, vdevs and pools.
 - **Customizable UI**: drag-and-drop section grid, saved views, 40+ themes, density and scale settings.
 - **NAS sync**: fill in drives, pools, vdevs and datasets from a TrueNAS box with one click, or paste the output of a read-only command from any NAS or Linux machine with ZFS.
+- **Disk usage**: a map of what really uses the space on your NAS, like WizTree. The Datasets view splits every pool and dataset into its own files, snapshots, child datasets and reservations. The Files view (app on the NAS only) scans folders and shows the biggest folders, files and file types.
 - **Undo** for every change that moves or removes data.
 
 ## Saving
@@ -75,6 +76,40 @@ curl -fsS http://<nas>:8484/collect.sh | sh
 
 The script runs `lsblk`, `ls /dev/disk/by-path`, `zpool status`, `zpool list` and `zfs list`. All are read-only.
 
+## See what uses the space
+
+The **Disk usage** section maps your NAS by the space each thing uses. Click any block to go into it.
+
+### Datasets
+
+Every pool and dataset, split into the dataset's own files, its snapshots, its child datasets and any reservation, with the compression ratio. DriveShelf points out pools past 80% full and snapshots that hold a lot of space.
+
+- With the app on TrueNAS, it loads by itself when you open the page (and again after 5 minutes), using the NAS you added under NAS sync. **Refresh** loads it again. This reads only pools and datasets; it doesn't change your drives or pools in DriveShelf.
+- Without the app, paste the collector output (see [Any NAS or Linux box with ZFS](#any-nas-or-linux-box-with-zfs)). Output from an older copy of the command only has top-level datasets, so copy the command again.
+
+The datasets are kept in each browser, not on the server.
+
+### Files
+
+Needs the app on the NAS. The app can only see folders you mount into it, so mount each pool read-only under `/scan`. In the app's YAML, under `volumes:`:
+
+```
+      - /mnt/tank:/scan/tank:ro
+```
+
+Update the app, open **Disk usage ▸ Files**, and choose **Scan**. DriveShelf reads every folder below and shows:
+
+- a map and list of folders and files, by the space they take on disk (after compression), and their own size;
+- the biggest files and the file types that take the most space.
+
+Good to know:
+
+- A scan only reads. It doesn't follow links, counts hard-linked files once and skips `.zfs` snapshot folders. Snapshots aren't files, so they show only in the Datasets view.
+- The app reads as its own user (568, `apps`, in the YAML above). Folders that user can't open are counted and listed as unreadable, and the totals are low. To see everything, run the app as root (`user: "0:0"`); keep the `:ro` on the scan mounts.
+- A pool with millions of files takes a few minutes. The results are kept in memory until the next scan or until the app restarts.
+- Anyone who can open DriveShelf can see your file and folder names. Set `DRIVESHELF_PASSWORD` if others can reach it.
+- Click **Browse files** on a dataset to open its folder in the Files view.
+
 ## Run it on any server with Docker
 
 ```
@@ -93,6 +128,7 @@ The container runs as the `node` user (uid 1000) unless you set `user:` (or `--u
 | --- | --- | --- |
 | `PORT` | `8484` | Port the server listens on. |
 | `DATA_DIR` | `/data` | Folder where data is stored. |
+| `SCAN_DIR` | `/scan` | Each folder inside it can be scanned in Disk usage ▸ Files. Mount pools here read-only. |
 | `DRIVESHELF_PASSWORD` | unset | Turns on a browser password prompt (any username, this password). Recommended if DriveShelf is reachable beyond your LAN. |
 
 ## Run it without Docker
@@ -119,4 +155,4 @@ Everything lives in `index.html`: plain HTML, CSS and JavaScript with no depende
 
 Bays across all servers are stored as one flat array, and each server owns a contiguous slice of it. Drive placement, selection, drag-and-drop and undo work the same within a server and across servers, and a drives-only inventory is simply the case of zero servers. Setup choices only change data (which servers exist, which sections are visible), so there's a single code path for every kind of user.
 
-The optional server is a single Node file that uses only built-in modules. It serves the same `index.html` and stores the data, and the page detects it automatically. Opened straight from disk, it works as before.
+The optional server is a few Node files that use only built-in modules. It serves the same `index.html` and stores the data, and the page detects it automatically. Opened straight from disk, it works as before.

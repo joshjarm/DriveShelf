@@ -10,6 +10,8 @@ COPY server/ ./server/
 
 ENV PORT=8484 \
     DATA_DIR=/data \
+    SCAN_DIR=/scan \
+    UV_THREADPOOL_SIZE=16 \
     NODE_ENV=production
 
 RUN mkdir -p /data && chown node:node /data

@@ -258,9 +258,9 @@ function scanTrueNAS(o) {
         sock.on('end', gone);
         if (head && head.length) onChunk(head);
 
-        session(rpc, apiKey).then((data) => {
+        session(rpc, apiKey, o.only).then((data) => {
           if (data.error) return fail(data.error, data.detail);
-          finish({ ok: true, kind: 'truenas', at: new Date().toISOString(), pin: fp, ...data });
+          finish({ ok: true, kind: 'truenas', at: new Date().toISOString(), pin: fp, ...(o.only ? { only: o.only } : {}), ...data });
         }, (e) => fail('protocol', e && e.message ? e.message : String(e)));
       });
       req.end();
@@ -270,7 +270,12 @@ function scanTrueNAS(o) {
   });
 }
 
-async function session(rpc, apiKey) {
+// ZFS properties asked for on every dataset: what the dataset view needs to split up the space.
+const DATASET_PROPS = ['used', 'available', 'encryption', 'usedbydataset', 'usedbysnapshots', 'usedbychildren',
+  'usedbyrefreservation', 'compressratio', 'mountpoint'];
+
+// only === 'space': skip the disks, for the dataset view's refresh.
+async function session(rpc, apiKey, only) {
   let ok;
   try { ok = await rpc.call('auth.login_with_api_key', [apiKey]); } catch (e) {
     if (e instanceof Error) throw e; // connection trouble, not a rejection by the server
@@ -278,7 +283,7 @@ async function session(rpc, apiKey) {
   }
   if (!ok) return { error: 'auth', detail: 'the API key was rejected' };
   const system = await rpc.call('system.info', []);
-  const disks = await rpc.call('disk.query', [[], { extra: { pools: true } }]);
+  const disks = only === 'space' ? [] : await rpc.call('disk.query', [[], { extra: { pools: true } }]);
   const pools = await rpc.call('pool.query', []);
   const names = (Array.isArray(pools) ? pools : []).map((p) => p && p.name).filter(Boolean);
   let datasets = [];
@@ -286,7 +291,7 @@ async function session(rpc, apiKey) {
     const filter = [['pool', 'in', names]];
     try {
       datasets = await rpc.call('pool.dataset.query', [filter, {
-        extra: { retrieve_children: false, properties: ['used', 'available', 'encryption'] },
+        extra: { retrieve_children: false, properties: DATASET_PROPS },
       }]);
     } catch (e) {
       if (e instanceof Error) throw e;
@@ -296,4 +301,4 @@ async function session(rpc, apiKey) {
   return { system, disks, pools, datasets };
 }
 
-module.exports = { scanTrueNAS, encodeFrame, FrameParser, Rpc, ALLOWED };
+module.exports = { scanTrueNAS, encodeFrame, FrameParser, Rpc, ALLOWED, DATASET_PROPS };

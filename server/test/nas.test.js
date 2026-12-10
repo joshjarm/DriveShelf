@@ -191,6 +191,29 @@ test('scan: stubbed result is passed through with hostId; pin and lastSync are s
   });
 });
 
+test('space: asks the scan for datasets only, saves the pin but not lastSync', () => {
+  const calls = [];
+  let t = Date.parse('2031-02-03T04:05:06Z');
+  return withServer({ now: () => t, scan: async (o) => { calls.push(o); return { ok: true, pin: 'PIN1', only: o.only, pools: [], datasets: [] }; } }, async (s) => {
+    const { hosts: [h] } = await (await s.putNas({ hosts: [host()] })).json();
+    const r = await s.send('POST', '/api/nas/' + h.id + '/space');
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).only, 'space');
+    assert.equal(calls[0].only, 'space');
+    let cur = (await (await fetch(s.base + '/api/nas')).json()).hosts[0];
+    assert.equal(cur.pin, 'PIN1');
+    assert.equal(cur.lastSync, null);
+    await (await s.send('POST', '/api/nas/' + h.id + '/scan')).json();
+    assert.equal(calls[1].only, undefined);
+    cur = (await (await fetch(s.base + '/api/nas')).json()).hosts[0];
+    assert.equal(cur.lastSync, '2031-02-03T04:05:06.000Z');
+    t += 60000;
+    await (await s.send('POST', '/api/nas/' + h.id + '/space')).json();
+    assert.equal((await (await fetch(s.base + '/api/nas')).json()).hosts[0].lastSync, '2031-02-03T04:05:06.000Z');
+    assert.equal((await s.send('GET', '/api/nas/' + h.id + '/space')).status, 405);
+  });
+});
+
 test('scan: unknown id is 404, bad body is 400, wrong method is 405, a throwing scan still answers 200', () => withServer({
   scan: async () => { throw new Error('boom'); },
 }, async (s) => {

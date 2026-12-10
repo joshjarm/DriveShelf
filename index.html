@@ -520,6 +520,58 @@ html[data-invbars="0"] .cbar{display:none}
 .sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
 .sw.p{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--redund) 70%,#000) 0 3px,color-mix(in srgb,var(--redund) 45%,#000) 3px 6px);box-shadow:inset 0 0 0 1px var(--redund)}
 .sw.f{box-shadow:inset 0 0 0 1px var(--line2)}
+/* disk usage: treemap, tree table, lists */
+.us{display:grid;gap:12px;min-width:0}
+.us-top{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;min-width:0}
+.crumbs{display:flex;gap:2px;align-items:center;flex-wrap:wrap;font-size:13.5px;min-width:0}
+.crumbs button{background:transparent;border:0;padding:3px 7px;border-radius:6px;color:var(--muted)}
+.crumbs button:hover{color:var(--ink);background:var(--well)}
+.crumbs b{padding:3px 7px;font-weight:700}
+.crumbs i{color:var(--dim);font-style:normal}
+.us-stats{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.tm{position:relative;height:clamp(260px,44vh,540px);border-radius:10px;overflow:hidden;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);user-select:none;-webkit-user-select:none}
+.tm-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.tm-t{position:absolute;box-sizing:border-box;border:1px solid rgba(0,0,0,.45);border-radius:2px;overflow:hidden;color:#08111b;font-size:11px;line-height:1.3;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--tc),#fff 14%),color-mix(in srgb,var(--tc),#000 22%))}
+.tm-t.has{background:color-mix(in srgb,var(--tc),#000 52%)}
+.tm-t.has>.tm-l{color:#f3f6fa}
+.tm-t[data-tm]{cursor:pointer}
+.tm-t[data-tm]:hover{filter:brightness(1.15)}
+.tm-t.k-snap{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tc),#000 5%) 0 6px,color-mix(in srgb,var(--tc),#000 28%) 6px 12px)}
+.tm-t.k-res{background:repeating-linear-gradient(45deg,#5a6679 0 5px,#4a5567 5px 10px);color:#e8edf4}
+.tm-l{display:block;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-l b{font-weight:700}
+.sw.tm-self{background:#9fb0c6}.sw.tm-snap{background:repeating-linear-gradient(135deg,#d9963a 0 3px,#a86e22 3px 6px)}.sw.tm-res{background:repeating-linear-gradient(45deg,#5a6679 0 3px,#4a5567 3px 6px)}
+.ust{display:grid;gap:3px;font-size:13px;min-width:0}
+.ust-r{display:grid;grid-template-columns:minmax(0,2.2fr) 84px minmax(70px,1.2fr) 84px 84px 60px;gap:8px;align-items:center;padding:3px 8px;border-radius:7px;border-left:4px solid var(--sc,transparent);background:var(--row);min-width:0}
+.ust-r>span{min-width:0}
+.ust-h{background:transparent;border-left-color:transparent;color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em}
+.ust-h button{background:transparent;border:0;padding:0;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;text-align:left}
+.ust-h button[aria-sort]{color:var(--ink)}
+.ust-self{background:transparent;color:var(--muted)}
+.ust-n{display:flex;align-items:center;gap:2px}
+.ust-go{background:transparent;border:0;padding:2px 4px;color:var(--ink);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;display:inline-flex;gap:5px;align-items:center}
+button.ust-go:hover{text-decoration:underline}
+.ust-go small{color:var(--dim);font-size:11px}
+.ust-x{background:transparent;border:0;padding:0;width:20px;height:20px;display:grid;place-items:center;color:var(--muted);flex:none}
+.ust-x[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.ust-sp{width:20px;flex:none}
+.ust-bar{position:relative;height:15px;border-radius:4px;background:var(--well);overflow:hidden;display:flex;align-items:center}
+.ust-bar i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--sc,var(--accent)) 65%,transparent)}
+.ust-bar em{position:relative;font-style:normal;font-size:10.5px;padding-left:5px;font-family:var(--mono)}
+.us-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.usl{display:grid;gap:3px;font-size:12.5px}
+.usl-r{display:grid;grid-template-columns:12px minmax(0,1fr) 76px 64px;gap:8px;align-items:center;padding:2px 6px;border-radius:6px}
+.usl-r:nth-child(odd){background:var(--row)}
+.usl-r>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usl-r button{background:transparent;border:0;padding:0;color:var(--ink);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font:inherit}
+.usl-r button:hover{text-decoration:underline}
+.fs-run{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:9px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:color-mix(in srgb,var(--accent) 7%,transparent);font-size:13px;min-width:0}
+.fs-run>span:nth-child(2){flex:1;min-width:0;display:grid}
+.fs-run small{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@container (max-width:620px){.ust-r{grid-template-columns:minmax(0,1fr) 76px 70px}.ust-r>:nth-child(4),.ust-r>:nth-child(5),.ust-r>:nth-child(6){display:none}}
 .warns{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .warns li{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:start;font-size:13px;padding:7px 11px;border-radius:8px;background:color-mix(in srgb,var(--warn) 6%,transparent);border:1px solid color-mix(in srgb,var(--warn) 18%,transparent);color:color-mix(in srgb,var(--warn) 25%,var(--ink))}
 .warns li::before{content:"!";width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--warn);color:#1b1305;margin-top:1px}
@@ -772,6 +824,7 @@ s bypath; ls -l /dev/disk/by-path 2>&1
 s zpool-status; zpool status -P -L 2>&1
 s zpool-list; zpool list -H -p -o name,size,alloc,free,health 2>&1
 s zfs-list; for p in $(zpool list -H -o name 2>/dev/null); do zfs list -H -p -d 1 -o name,used,avail,encryption,type "$p" 2>&1; done
+s zfs-space; zfs list -H -p -t filesystem,volume -o name,type,used,avail,usedbydataset,usedbysnapshots,usedbychildren,usedbyrefreservation,compressratio,encryption 2>&1
 s end
 </script>
 <script id="ds-nas">
@@ -896,7 +949,14 @@ globalThis.NAS=(()=>{
       else if(parts.length===2&&!parts[1].startsWith('.')&&parts[1]!=='ix-applications')p.datasets.push({name:parts[1],usedB:+used,enc:e});
     });
     if(!pools.length&&!(sec['zpool-status']||[]).some(l=>/no pools available/i.test(l)))warnings.push('No ZFS pools were found in the output.');
-    return {source:'collector',host:meta.host||'',at:meta.at||'',disks,pools,warnings};
+    // the dataset view: every dataset with its space split up; older collector output only has the top level
+    const nb=x=>isNum(x)?+x:null,rows=[];
+    if(sec['zfs-space'])sec['zfs-space'].forEach(l=>{const c=cols(l,10);if(!c||!isNum(c[2]))return;
+      rows.push({name:c[0],type:c[1]==='volume'?'vol':'fs',used:+c[2],avail:nb(c[3]),self:nb(c[4]),snap:nb(c[5]),child:nb(c[6]),refres:nb(c[7]),ratio:ratioOf(c[8]),enc:!!c[9]&&c[9]!=='off'&&c[9]!=='-',mount:null})});
+    else (sec['zfs-list']||[]).forEach(l=>{const c=cols(l,5);if(!c||!isNum(c[1]))return;
+      rows.push({name:c[0],type:c[4]==='volume'?'vol':'fs',used:+c[1],avail:nb(c[2]),self:null,snap:null,child:null,refres:null,ratio:null,enc:!!c[3]&&c[3]!=='off'&&c[3]!=='-',mount:null})});
+    const space={source:'collector',host:meta.host||'',at:meta.at||'',pools:spaceTree(rows,new Map(pools.map(p=>[p.name,p.health]))),partial:!sec['zfs-space']};
+    return {source:'collector',host:meta.host||'',at:meta.at||'',disks,pools,warnings,space};
   }
 
   /* ---------- TrueNAS API answers ---------- */
@@ -933,7 +993,37 @@ globalThis.NAS=(()=>{
     /* disks tagged with a pool that pool.query leaves out (the boot pool): known members, unknown layout */
     const extra=new Map();(raw.disks||[]).forEach(d=>{if(d&&d.pool&&!pools.some(p=>p.name===d.pool))(extra.get(d.pool)||extra.set(d.pool,[]).get(d.pool)).push(d.name||d.devname)});
     extra.forEach((keys,name)=>pools.push({name,health:'',usedB:null,availB:null,enc:false,vdevs:[{cls:'data',layout:'unknown',members:keys.map(k=>({disk:k,path:'',state:'ONLINE',errors:0}))}],datasets:[]}));
-    return {source:'truenas',host:String(raw.system&&raw.system.hostname||''),at:String(raw.at||''),disks,pools,warnings};
+    const str=x=>typeof x==='string'?x:x&&typeof x==='object'&&typeof (x.value??x.rawvalue)==='string'?(x.value??x.rawvalue):null;
+    const rows=ds.map(d=>({name:String(d.id||d.name||''),type:String(d.type||'').toUpperCase()==='VOLUME'?'vol':'fs',used:num(d.used),avail:num(d.available),
+      self:num(d.usedbydataset),snap:num(d.usedbysnapshots),child:num(d.usedbychildren),refres:num(d.usedbyrefreservation),
+      ratio:ratioOf(d.compressratio),enc:!!d.encrypted,mount:str(d.mountpoint)}));
+    const space={source:'truenas',host:String(raw.system&&raw.system.hostname||''),at:String(raw.at||''),
+      pools:spaceTree(rows,new Map((raw.pools||[]).filter(p=>p&&p.name).map(p=>[p.name,String(p.status||'').toUpperCase()]))),partial:false};
+    return {source:'truenas',host:String(raw.system&&raw.system.hostname||''),at:String(raw.at||''),disks,pools,warnings,space};
+  }
+
+  /* ---------- space: the dataset tree for the disk usage view ----------
+     rows: {name,type:'fs'|'vol',used,avail,self,snap,child,refres,ratio,enc,mount}, sizes in bytes, null when unknown.
+     Returns pools [{name,health,used,avail,size,root}] where every node is a row plus leaf (last name part) and kids.
+     self (the dataset's own data) is worked out when the NAS didn't say. */
+  function ratioOf(x){if(x&&typeof x==='object')x=x.parsed??x.rawvalue??x.value;const n=parseFloat(x);return isFinite(n)&&n>0?n:null}
+  function spaceTree(rows,health){
+    const by=new Map();
+    rows.forEach(r=>{if(!r||!r.name||r.used==null||by.has(r.name))return;by.set(r.name,{...r,leaf:r.name.split('/').pop(),kids:[]})});
+    const roots=[];
+    for(const n of by.values()){
+      let p=n.name,par=null;
+      while(p.includes('/')&&!par){p=p.slice(0,p.lastIndexOf('/'));par=by.get(p)||null}
+      if(par)par.kids.push(n);else roots.push(n);
+      if(par&&n.name.split('/').length-par.name.split('/').length>1)n.leaf=n.name.slice(par.name.length+1);
+    }
+    const fill=n=>{n.kids.sort((a,b)=>b.used-a.used||natural(a.name,b.name));n.kids.forEach(fill);
+      const kidSum=n.kids.reduce((a,k)=>a+k.used,0);
+      if(n.child==null)n.child=kidSum;
+      if(n.self==null)n.self=Math.max(0,n.used-n.child-(n.snap||0)-(n.refres||0));};
+    roots.forEach(fill);
+    return roots.map(r=>{const name=r.name.split('/')[0];return {name,health:(health&&health.get(name))||'',used:r.used,avail:r.avail,size:r.avail==null?null:r.used+r.avail,root:r}})
+      .sort((a,b)=>BOOT_POOLS.has(a.name)-BOOT_POOLS.has(b.name)||b.used-a.used||natural(a.name,b.name));
   }
 
   /* ---------- plan ---------- */
@@ -1066,7 +1156,7 @@ globalThis.NAS=(()=>{
     return s;
   }
 
-  return {parse,fromTrueNAS,plan,apply,makeOf,normSerial};
+  return {parse,fromTrueNAS,plan,apply,makeOf,normSerial,spaceTree};
 })();
 </script>
 <script>
@@ -1101,22 +1191,23 @@ const IC={
   pools:sv(16,'<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 2v6h6" fill="none" stroke="currentColor" stroke-width="1.3"/>'),
   layouts:sv(16,'<rect x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 2.5v4h6v-4M5 13.5V10h6v3.5" fill="none" stroke="currentColor" stroke-width="1.3"/>'),
   notes:sv(16,'<path d="M3.5 1.8h6.2l3 3v9.4h-9.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 7.5h4.5M6 10.3h4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>'),
+  usage:sv(16,'<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8.5 2.5v11M8.5 7.5h6M11.5 7.5v6M1.5 9.5h7" stroke="currentColor" stroke-width="1.3"/>'),
   combos:sv(16,'<rect x="2" y="2" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/>'),
   rows:sv(14,'<path d="M2 3.5h12M2 8h12M2 12.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'),
   compact:sv(14,'<path d="M2 2.5h12M2 5.5h12M2 8.5h12M2 11.5h12M2 14h12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>'),
   tiles:sv(14,'<rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/>'),
   grouped:sv(14,'<path d="M2 3h5M4 6h10M4 9h10M2 12.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>')
 };
-const SEC={bays:'Servers & bays',inv:'Drive inventory',vdevs:'Vdevs',pools:'Pools',layouts:'Saved layouts',notes:'Notes',combos:'Bay combos'};
+const SEC={bays:'Servers & bays',inv:'Drive inventory',vdevs:'Vdevs',pools:'Pools',usage:'Disk usage',layouts:'Saved layouts',notes:'Notes',combos:'Bay combos'};
 const SEC_IDS=Object.keys(SEC);
 const NAS_ROLE={log:'SLOG',cache:'L2ARC',spare:'Spare',special:'Special',dedup:'Dedup'};
 const LAYOUT_PRESETS={
-  command:{name:'Command center',tag:'2 columns',desc:'Bays, pools and combos on the left; inventory, vdevs, layouts and notes on the right',cols:[[0,7,['bays','pools','combos']],[7,5,['inv','vdevs','layouts','notes']]]},
-  ultrawide:{name:'Ultrawide',tag:'3 columns',desc:'Three columns for 21:9 and wider screens',cols:[[0,5,['bays','pools']],[5,4,['inv','vdevs']],[9,3,['notes','layouts','combos']]]},
-  bands:{name:'Wide bands',desc:'Rows that run the full width of the page',bands:[[['bays',8],['vdevs',4]],[['inv',7],['notes',5]],[['pools',12]],[['layouts',6],['combos',6]]]},
-  stacked:{name:'Classic stack',tag:'1 column',desc:'Every section full width, one under another',order:['bays','inv','vdevs','pools','layouts','notes','combos'],span:{bays:12,inv:12,vdevs:12,pools:12,layouts:12,notes:12,combos:12}},
-  standard:{name:'Standard',desc:'Bays on top, inventory and vdevs right below',order:['bays','inv','vdevs','pools','notes','layouts','combos'],span:{bays:12,inv:7,vdevs:5,pools:12,notes:5,layouts:6,combos:6}},
-  beside:{name:'Inventory beside bays',desc:'Inventory next to the bays, pools below',order:['bays','inv','vdevs','pools','layouts','notes','combos'],span:{bays:7,inv:5,vdevs:4,pools:8,layouts:6,notes:6,combos:12}}
+  command:{name:'Command center',tag:'2 columns',desc:'Bays, pools and combos on the left; inventory, vdevs, layouts and notes on the right',cols:[[0,7,['bays','pools','usage','combos']],[7,5,['inv','vdevs','layouts','notes']]]},
+  ultrawide:{name:'Ultrawide',tag:'3 columns',desc:'Three columns for 21:9 and wider screens',cols:[[0,5,['bays','pools','usage']],[5,4,['inv','vdevs']],[9,3,['notes','layouts','combos']]]},
+  bands:{name:'Wide bands',desc:'Rows that run the full width of the page',bands:[[['bays',8],['vdevs',4]],[['inv',7],['notes',5]],[['pools',12]],[['usage',12]],[['layouts',6],['combos',6]]]},
+  stacked:{name:'Classic stack',tag:'1 column',desc:'Every section full width, one under another',order:['bays','inv','vdevs','pools','usage','layouts','notes','combos'],span:{bays:12,inv:12,vdevs:12,pools:12,usage:12,layouts:12,notes:12,combos:12}},
+  standard:{name:'Standard',desc:'Bays on top, inventory and vdevs right below',order:['bays','inv','vdevs','pools','usage','notes','layouts','combos'],span:{bays:12,inv:7,vdevs:5,pools:12,usage:12,notes:5,layouts:6,combos:6}},
+  beside:{name:'Inventory beside bays',desc:'Inventory next to the bays, pools below',order:['bays','inv','vdevs','pools','usage','layouts','notes','combos'],span:{bays:7,inv:5,vdevs:4,pools:8,usage:12,layouts:6,notes:6,combos:12}}
 };
 const presetLabel=p=>p.name+(p.tag?` (${p.tag})`:'');
 const THEMES={
@@ -1552,7 +1643,8 @@ const BODY={
     <div class="inv-head" id="invHead"></div>
     <div class="inv" id="inv"></div>`,
   vdevs:`<p class="note">A vdev is one RAID group. A pool stripes across its vdevs, so if any vdev fails the whole pool fails. Click a color swatch to pick any color.</p><div class="vlist" id="vdevs"></div>`,
-  pools:`<p class="note">Planning only, not live data from TrueNAS. Sizes are estimates (ZFS keeps back roughly 3–5%).</p><div class="pools" id="pools"></div>`,
+  pools:`<p class="note">Planning only, not live data from TrueNAS. Sizes are estimates (ZFS keeps back roughly 3–5%). What your NAS really uses is in Disk usage.</p><div class="pools" id="pools"></div>`,
+  usage:`<div class="us" id="usBody"></div>`,
   layouts:`<div class="tools"><input id="saveName" placeholder="Layout name" aria-label="Layout name" style="flex:1 1 10em"><button type="button" class="primary" id="saveBtn">Save current layout</button></div><div class="saved" id="saved"></div><p class="note" id="savedNote"></p>`,
   notes:`<div class="tools"><input id="notesSearch" type="search" placeholder="Search notes" aria-label="Search notes" style="flex:1 1 12em"><select id="noteAdd" aria-label="Add a note to a pool, vdev or drive"></select></div><div id="notesList"></div>`,
   combos:`<p class="note" id="comboNote"></p><div class="combos" id="combos"></div>`
@@ -1994,6 +2086,279 @@ function renderPools(){
   }).join('');
   el.querySelectorAll('[data-pn]').forEach(b=>{b.onclick=()=>openNote('pool',b.dataset.pn);if(b.tagName!=='BUTTON')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openNote('pool',b.dataset.pn)}}});
   el.querySelectorAll('[data-vn]').forEach(b=>b.onclick=()=>openNote('vdev',b.dataset.vn));
+}
+
+/* ================= disk usage: datasets from the NAS, files from a scan on the server =================
+   Datasets come from a TrueNAS sync or pasted collector output (NAS.*().space) and are kept per browser.
+   Files come from /api/files: the server walks folders mounted read-only under /scan. */
+const USKEY='driveshelf.usage',US_BOOT=new Set(['boot-pool','freenas-boot']);
+const fmtB=b=>{if(b==null||!isFinite(b))return '—';const u=['B','KB','MB','GB','TB','PB'];let i=0,x=+b;while(x>=1000&&i<5){x/=1000;i++}
+  return (i===0?String(Math.round(x)):x>=100?x.toFixed(0):x>=10?x.toFixed(1):x.toFixed(2))+' '+u[i]};
+const fmtN=n=>Number(n||0).toLocaleString();
+const pctTxt=(a,b)=>b>0?(a/b*100).toFixed(a/b<.1?1:0)+'%':'—';
+const fmtDur=ms=>{const s=Math.round((ms||0)/1000);return s<1?'under a second':s<60?s+' s':s<3600?`${Math.floor(s/60)} min ${s%60} s`:`${Math.floor(s/3600)} h ${Math.round(s%3600/60)} min`};
+function usLoadSaved(){const u=lsGet(USKEY);return u&&u.space&&Array.isArray(u.space.pools)?u:null}
+let US=usLoadSaved(),usTab='ds',usNode=null,usBusy=false,usErr=null,usOpen=new Set(),usSort={k:'used',d:-1},usIdx=null,usMapFn=null,usMapW=0,usMapH=0,usRO=null;
+let fsSt=null,fsRoot='',fsPath='/',fsTree=null,fsRep=null,fsPoll=0,fsErr=null,fsWas=null;
+
+/* squarified treemap: items [{v}] into the rectangle; returns [{it,x,y,w,h}] */
+function squarify(items,x,y,w,h){
+  const out=[],total=items.reduce((a,b)=>a+b.v,0);if(!(total>0)||w<=0||h<=0)return out;
+  let rest=items.map(it=>({it,a:it.v*w*h/total}));
+  const worst=(row,s,side)=>{let mx=0,mn=Infinity;for(const r of row){if(r.a>mx)mx=r.a;if(r.a<mn)mn=r.a}return Math.max(side*side*mx/(s*s),s*s/(side*side*mn))};
+  while(rest.length){
+    const side=Math.min(w,h);let n=1,s=rest[0].a,best=worst([rest[0]],s,side);
+    while(n<rest.length){const s2=s+rest[n].a,wv=worst(rest.slice(0,n+1),s2,side);if(wv>best)break;best=wv;s=s2;n++}
+    const row=rest.slice(0,n),thick=s/side;let off=0;
+    if(w>=h){row.forEach(r=>{const len=r.a/thick;out.push({it:r.it,x,y:y+off,w:thick,h:len});off+=len});x+=thick;w-=thick}
+    else{row.forEach(r=>{const len=r.a/thick;out.push({it:r.it,x:x+off,y,w:len,h:thick});off+=len});y+=thick;h-=thick}
+    rest=rest.slice(n);
+  }
+  return out;
+}
+/* items: [{v,label,sub,color,kind,key,kids()}]; nested up to maxDepth levels where there is room */
+function tmHtml(items,W,H,maxDepth){
+  const out=[];let budget=2500;
+  const lay=(its,x,y,w,h,d)=>{
+    for(const r of squarify(its.filter(i=>i.v>0),x,y,w,h)){
+      const it=r.it;if(r.w<1.5||r.h<1.5||budget--<=0)continue;
+      const kids=d<maxDepth&&it.kids&&r.w>=60&&r.h>=44?it.kids():null,nest=kids&&kids.some(k=>k.v>0);
+      out.push(`<div class="tm-t k-${it.kind}${nest?' has':''}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;width:${r.w.toFixed(1)}px;height:${r.h.toFixed(1)}px;--tc:${it.color}"${it.key!=null?` data-tm="${esc(it.key)}"`:''} title="${esc(it.label+' · '+fmtB(it.v)+(it.sub?' · '+it.sub:''))}">${r.w>=46&&r.h>=17?`<span class="tm-l"><b>${esc(it.label)}</b> ${fmtB(it.v)}</span>`:''}</div>`);
+      if(nest)lay(kids,r.x+3,r.y+18,r.w-6,r.h-21,d+1);
+    }
+  };
+  lay(items,0,0,W,H,0);
+  return out.join('');
+}
+function usDrawMap(force){
+  const m=$('#usMap');if(!m||!usMapFn)return;const W=m.clientWidth,H=m.clientHeight;if(!W||!H)return;
+  if(!force&&W===usMapW&&H===usMapH)return;usMapW=W;usMapH=H;
+  const items=usMapFn();m.innerHTML=items.some(i=>i.v>0)?tmHtml(items,W,H,2):'<div class="tm-empty">Nothing uses space here.</div>';
+}
+const shade=(c,i,d)=>d===0||!c?PALETTE[i%8]:mixc(c,i%2?'#ffffff':'#000000',.08+.06*(i%3));
+
+/* ---------- datasets ---------- */
+function usIndex(){
+  const sp=US&&US.space;if(usIdx&&usIdx.sp===sp)return usIdx.m;
+  const m=new Map();if(sp)sp.pools.forEach(p=>{const w=(n,par)=>{m.set(n.name,{n,par,pool:p});n.kids.forEach(k=>w(k,n))};w(p.root,null)});
+  usIdx={sp,m};return m;
+}
+function usSet(space,meta){
+  if(!space||!Array.isArray(space.pools))return;
+  US={space,label:meta.label||space.host||'',hostId:meta.hostId||null,at:Date.now()};usIdx=null;lsSet(USKEY,US);
+  if(usNode&&!usIndex().has(usNode))usNode=null;usErr=null;renderUsage();
+}
+/* the dataset being shown; null means all pools */
+function usCur(){
+  const m=usIndex();if(usNode&&m.has(usNode))return m.get(usNode);
+  if(usNode===null&&US){const ps=US.space.pools.filter(p=>!US_BOOT.has(p.name));if(ps.length===1)return m.get(ps[0].root.name)}
+  return null;
+}
+function usAgg(n){const a={self:0,snap:0,res:0,cnt:-1,snapKnown:n.snap!=null};const w=x=>{a.self+=x.self||0;a.snap+=x.snap||0;a.res+=x.refres||0;a.cnt++;x.kids.forEach(w)};w(n);return a}
+function dsItems(n,col,d){
+  const a=n.kids.map((k,i)=>{const c=shade(col,i,d);return {v:k.used,label:k.leaf,sub:k.type==='vol'?'volume':'',color:c,kind:'ds',key:k.name,kids:k.kids.length||k.snap>0||k.refres>0?()=>dsItems(k,c,d+1):null}});
+  if(n.self>0)a.push({v:n.self,label:n.type==='vol'?'Volume data':n.kids.length?'Files in '+n.leaf:'Files',color:col?mixc(col,'#ffffff',.38):'#9fb0c6',kind:'self'});
+  if(n.snap>0)a.push({v:n.snap,label:'Snapshots of '+n.leaf,color:'#d9963a',kind:'snap'});
+  if(n.refres>0)a.push({v:n.refres,label:'Reserved for '+n.leaf,color:'#5a6679',kind:'res'});
+  return a.sort((x,y)=>y.v-x.v);
+}
+function usPoolItems(){return US.space.pools.map((p,i)=>({v:p.used,label:p.name,color:PALETTE[i%8],kind:'ds',key:p.root.name,kids:()=>dsItems(p.root,PALETTE[i%8],1)}))}
+function usCmp(a,b){const k=usSort.k==='pct'?'used':usSort.k;
+  if(k==='name')return String(a.leaf).localeCompare(String(b.leaf),undefined,{numeric:true})*usSort.d;
+  return ((a[k]??-1)-(b[k]??-1))*usSort.d||String(a.leaf).localeCompare(String(b.leaf),undefined,{numeric:true})}
+function usRows(kids,depth,total,out,colors,col){
+  for(const k of kids.slice().sort(usCmp)){
+    const c=col||colors.get(k.name)||'var(--line2)',open=usOpen.has(k.name),pc=total>0?Math.min(100,k.used/total*100):0;
+    out.push(`<div class="ust-r" role="row" style="--sc:${c}"><span class="ust-n" role="cell" style="padding-left:${depth*16}px">${k.kids.length?`<button type="button" class="ust-x" data-usx="${esc(k.name)}" aria-expanded="${open}" aria-label="${open?'Collapse':'Expand'} ${esc(k.leaf)}">${CHEV}</button>`:'<i class="ust-sp"></i>'}<button type="button" class="ust-go" data-usnode="${esc(k.name)}" title="Show ${esc(k.name)}">${k.enc?LOCK:''}${esc(k.leaf)}${k.type==='vol'?'<small>volume</small>':''}</button></span>
+      <span class="mono" role="cell">${fmtB(k.used)}</span><span class="ust-bar" role="cell"><i style="width:${pc.toFixed(2)}%"></i><em>${pctTxt(k.used,total)}</em></span>
+      <span class="mono" role="cell">${fmtB(k.self)}</span><span class="mono${k.snap>0?'':' dim'}" role="cell">${k.snap==null?'—':fmtB(k.snap)}</span><span class="mono dim" role="cell">${k.ratio?k.ratio.toFixed(2)+'×':'—'}</span></div>`);
+    if(open)usRows(k.kids,depth+1,total,out,colors,c);
+  }
+}
+function usHead(cols,sortVar,attr){return `<div class="ust-r ust-h" role="row">${cols.map(([k,t])=>k?`<span role="columnheader"><button type="button" ${attr}="${k}"${sortVar.k===k?` aria-sort="${sortVar.d>0?'ascending':'descending'}"`:''}>${t}${sortVar.k===k?(sortVar.d>0?' ↑':' ↓'):''}</button></span>`:`<span role="columnheader">${t}</span>`).join('')}</div>`}
+/* where a dataset's files are under /scan, if that pool is mounted there */
+function usFilesLink(e){
+  if(!SERVER||!fsSt||!fsSt.roots||!e||e.n.type!=='fs')return null;
+  const pool=e.pool.name;if(!fsSt.roots.some(r=>r.name===pool))return null;
+  const mnt=e.n.mount||('/mnt/'+e.n.name),base='/mnt/'+pool;
+  return mnt===base?{root:pool,path:'/'}:mnt.startsWith(base+'/')?{root:pool,path:mnt.slice(base.length)}:null;
+}
+function usEmptyHtml(){
+  if(SERVER){const h=nasHosts&&nasHosts[0];
+    return `<div class="empty-state"><b>See what's using the space</b><span>${h?`Load the pools and datasets from ${esc(h.name)} to see how much each dataset and its snapshots use.`:'Connect your TrueNAS and DriveShelf maps every pool and dataset by the space it uses, snapshots included.'}</span>
+      <div class="tools">${h?`<button type="button" class="primary sm" id="usFetch">Load from ${esc(h.name)}</button>`:nasHosts?'<button type="button" class="primary sm" id="usConnect">Connect TrueNAS</button>':''}<button type="button" class="ghost sm" id="usPaste">Paste output instead…</button></div>
+      <span class="note">To see folders and files, open the Files tab.</span></div>`}
+  return `<div class="empty-state"><b>See what's using the space</b><span>Run one read-only command on your NAS and paste what it prints. DriveShelf maps every pool and dataset by the space it uses, snapshots included.</span><div class="tools"><button type="button" class="primary sm" id="usPaste">Import from NAS…</button></div></div>`;
+}
+function usDsHtml(){
+  const errHtml=usErr?`<ul class="warns"><li class="bad"><span>${nasErrText(usErr.r,usErr.h)}${usErr.r.error==='cert-changed'?' Sync it once from Settings ▸ Data to review the certificate. <button type="button" class="sm" id="usSettings">Open NAS sync</button>':''}</span></li></ul>`:'';
+  if(!US){usMapFn=null;return errHtml+usEmptyHtml()}
+  const sp=US.space,cur=usCur(),m=usIndex();
+  const chain=[];for(let e=cur;e;e=e.par?m.get(e.par.name):null)chain.unshift(e.n);
+  const crumbs=`<nav class="crumbs" aria-label="Where you are">${chain.length?'<button type="button" data-usnode="">All pools</button>':'<b>All pools</b>'}${chain.map((n,i)=>`<i>›</i>${i===chain.length-1?`<b>${esc(i?n.leaf:n.name)}</b>`:`<button type="button" data-usnode="${esc(n.name)}">${esc(i?n.leaf:n.name)}</button>`}`).join('')}</nav>`;
+  let used=0,avail=0,ag,ratio=null;
+  if(cur){used=cur.n.used;avail=cur.n.avail;ag=usAgg(cur.n);ratio=cur.n.ratio}
+  else{ag={self:0,snap:0,res:0,cnt:0,snapKnown:true};sp.pools.forEach(p=>{used+=p.used;avail+=p.avail||0;const a=usAgg(p.root);ag.self+=a.self;ag.snap+=a.snap;ag.res+=a.res;ag.cnt+=a.cnt+1;ag.snapKnown=ag.snapKnown&&a.snapKnown})}
+  const full=avail!=null&&used+avail>0?used/(used+avail):null;
+  const stats=`<div class="stats us-stats">
+    <div class="stat"><span>Used</span><b>${fmtB(used)}</b><small>${full!=null?Math.round(full*100)+'% of '+fmtB(used+avail):''}</small></div>
+    <div class="stat"><span>Free</span><b>${fmtB(avail)}</b><small>${!cur?'in all pools':cur.par?'for this dataset':'in the pool'}</small></div>
+    <div class="stat"><span>Data</span><b>${fmtB(ag.self)}</b><small>files and volumes</small></div>
+    <div class="stat"><span>Snapshots</span><b${ag.snapKnown&&used>0&&ag.snap>.2*used?' style="color:var(--warn)"':''}>${ag.snapKnown?fmtB(ag.snap):'—'}</b><small>${ag.snapKnown?pctTxt(ag.snap,used)+' of used':'not in this output'}</small></div>
+    ${ag.res>0?`<div class="stat"><span>Reserved</span><b>${fmtB(ag.res)}</b><small>refreservation</small></div>`:''}
+    <div class="stat"><span>Datasets</span><b>${ag.cnt}</b><small>${cur?'inside this one':'in all pools'}</small></div>
+    ${ratio?`<div class="stat"><span>Compression</span><b>${ratio.toFixed(2)}×</b><small>${ratio>1.01?'saves about '+fmtB(ag.self*(ratio-1)):'little or none'}</small></div>`:''}
+  </div>`;
+  const notes=[];
+  (cur?[cur.pool]:sp.pools).forEach(p=>{if(p.size>0&&(!cur||!cur.par)){const f=p.used/p.size;if(f>.8)notes.push([f>.9?'bad':'warn',`${p.name} is ${Math.round(f*100)}% full. ZFS slows down past about 80%, so free some space or add capacity.`])}});
+  if(ag.snapKnown&&used>0&&ag.snap>.15*used){
+    const all=[];const w=n=>{if(n.snap>0)all.push(n);n.kids.forEach(w)};(cur?[cur.n]:sp.pools.map(p=>p.root)).forEach(w);all.sort((a,b)=>b.snap-a.snap);
+    notes.push(['warn',`Snapshots hold ${fmtB(ag.snap)} (${pctTxt(ag.snap,used)}) of this. The most: ${all.slice(0,3).map(n=>`${n.name} (${fmtB(n.snap)})`).join(', ')}. Deleting old snapshots, or keeping fewer, frees it.`]);
+  }
+  if(sp.partial)notes.push(['warn',"This came from an older copy of the NAS command, so only top-level datasets are shown and snapshots aren't split out. Copy the command again from Import from NAS."]);
+  const hosts=SERVER&&nasHosts&&nasHosts.length>1?`<select id="usHost" aria-label="NAS to load from">${nasHosts.map(h=>`<option value="${esc(h.id)}" ${h.id===US.hostId?'selected':''}>${esc(h.name)}</option>`).join('')}</select>`:'';
+  const fl=usFilesLink(cur);
+  const top=`<div class="us-top">${crumbs}<span class="grow"></span>${fl?`<button type="button" class="ghost sm" data-usfiles="${esc(fl.path)}" data-usroot="${esc(fl.root)}">Browse files</button>`:''}${hosts}</div>`;
+  usMapFn=()=>cur?dsItems(cur.n,null,0):usPoolItems();
+  const colors=new Map();usMapFn().forEach(it=>{if(it.key)colors.set(it.key,it.color)});
+  const rows=[];usRows(cur?cur.n.kids:sp.pools.map(p=>p.root),0,used,rows,colors,null);
+  const n=cur&&cur.n,itself=n&&(n.self>0||n.snap>0||n.refres>0)?`<div class="ust-r ust-self" role="row"><span class="ust-n" role="cell"><i class="ust-sp"></i>${esc(n.leaf)} itself${n.refres>0?`, plus ${fmtB(n.refres)} reserved`:''}</span><span class="mono" role="cell">${fmtB(n.self+(n.snap||0)+(n.refres||0))}</span><span role="cell"></span><span class="mono" role="cell">${fmtB(n.self)}</span><span class="mono" role="cell">${n.snap==null?'—':fmtB(n.snap)}</span><span role="cell"></span></div>`:'';
+  const table=rows.length||itself?`<div class="ust" role="table" aria-label="Datasets by space used">${usHead([['name','Dataset'],['used','Used'],['pct','Share'],['self','Data'],['snap','Snapshots'],['ratio','Ratio']],usSort,'data-ussort')}${rows.join('')}${itself}</div>`:'';
+  return `${errHtml}${top}${stats}
+    <div class="tm" id="usMap" role="img" aria-label="Map of the space used${cur?' in '+esc(cur.n.name):''}"></div>
+    <div class="legend"><span><i class="sw" style="background:${PALETTE[0]}"></i>Datasets</span><span><i class="sw tm-self"></i>The dataset's own files</span><span><i class="sw tm-snap"></i>Snapshots</span><span><i class="sw tm-res"></i>Reserved</span><span class="dim">Click a dataset to go into it.</span></div>
+    ${notes.length?`<ul class="warns">${notes.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('')}</ul>`:''}${table}`;
+}
+async function usRefresh(auto,hostId){
+  if(!SERVER){openImport('paste');return}
+  if(nasHosts===null){try{nasHosts=(await nasApi('GET','api/nas')).hosts||[]}catch(e){nasHosts=[]}}
+  const h=nasHosts.find(x=>x.id===hostId)||nasHosts.find(x=>x.id===(US&&US.hostId))||nasHosts[0];
+  if(!h){if(!auto){nasEdit={};openSettings('data')}renderUsage();return}
+  if(usBusy)return;usBusy=true;usErr=null;renderUsage();
+  let r;try{r=await nasApi('POST',`api/nas/${encodeURIComponent(h.id)}/space`,{})}catch(e){r={ok:false,error:'server',detail:e.message}}
+  usBusy=false;
+  if(!r||!r.ok){usErr={r:r||{error:'server'},h};renderUsage();return}
+  if(r.pin)h.pin=r.pin;
+  usSet(NAS.fromTrueNAS(r).space,{label:h.name,hostId:h.id});
+}
+
+/* ---------- files ---------- */
+function extColor(ext){let h=7;for(const ch of ext||'?')h=(h*31+ch.charCodeAt(0))>>>0;return mixc(PALETTE[h%8],h&8?'#ffffff':'#000000',.12+((h>>4)%3)*.1)}
+const extName=n=>{const i=n.lastIndexOf('.'),j=n.lastIndexOf('/');return i>j+1&&i<n.length-1&&n.length-i<=12?n.slice(i+1).toLowerCase():''};
+function fItems(v,base,col,d){
+  const a=(v.dirs||[]).map((k,i)=>{const c=shade(col,i,d),p=base+'/'+k.name;return {v:k.a,label:k.name,sub:`${fmtN(k.f)} files`,color:c,kind:'dir',key:p,kids:k.dirs?()=>fItems(k,p,c,d+1):null}});
+  if(v.moreDirs)a.push({v:v.moreDirs.a,label:`${fmtN(v.moreDirs.n)} more folders`,color:'#5a6679',kind:'res'});
+  (v.files||[]).forEach(f=>a.push({v:f.a,label:f.name,color:extColor(extName(f.name)),kind:'file'}));
+  if(v.otherFiles)a.push({v:v.otherFiles.a,label:`${fmtN(v.otherFiles.f)} smaller files`,color:'#9fb0c6',kind:'file'});
+  return a.sort((x,y)=>y.v-x.v);
+}
+async function fsLoad(){
+  let st;try{st=await nasApi('GET','api/files')}catch(e){st={roots:[],job:null,err:e.message}}
+  const was=fsWas,j=st.job;fsSt=st;fsWas=j&&j.state;
+  if(!fsRoot||!st.roots.some(r=>r.name===fsRoot))fsRoot=(j&&j.state==='running'&&j.root)||(st.roots.find(r=>r.last)||st.roots[0]||{}).name||'';
+  clearTimeout(fsPoll);
+  if(j&&j.state==='running'){
+    fsPoll=setTimeout(fsLoad,1000);
+    const el=$('#fsRun');if(was==='running'&&el&&usTab==='files'){el.innerHTML=fsRunInner(j);return}
+  }else if(was==='running'&&j&&j.root===fsRoot){fsTree=null;fsRep=null;fsPath='/';if(j.state==='done')toast(`Finished scanning ${j.root}.`)}
+  const r=st.roots.find(x=>x.name===fsRoot);
+  if(usTab==='files'&&r&&r.last&&(!fsTree||fsTree.root!==fsRoot||fsTree.at!==r.last.at))await fsFetch();
+  renderUsage();
+}
+async function fsFetch(){
+  const r=fsSt&&fsSt.roots.find(x=>x.name===fsRoot);if(!r||!r.last){fsTree=null;fsRep=null;return}
+  const q='root='+encodeURIComponent(fsRoot);fsErr=null;
+  try{[fsTree,fsRep]=await Promise.all([nasApi('GET',`api/files/tree?${q}&path=${encodeURIComponent(fsPath)}&depth=2`),
+    fsRep&&fsRep.root===fsRoot&&fsRep.at===r.last.at?fsRep:nasApi('GET',`api/files/report?${q}`)])}
+  catch(e){if(e.status===404&&fsPath!=='/'){fsPath='/';return fsFetch()}fsErr=e.message;fsTree=null}
+}
+async function fsGo(p){fsPath=p||'/';await fsFetch();renderUsage()}
+async function fsScan(){
+  try{await nasApi('POST','api/files/scan',{root:fsRoot})}catch(e){toast(e.status===409?'A scan is already running.':`Couldn't start the scan (${e.message}).`)}
+  fsWas='running';fsLoad();
+}
+async function fsCancel(){try{await nasApi('POST','api/files/cancel',{})}catch(e){}fsLoad()}
+const fsRunInner=j=>`<span class="spin"></span><span>Scanning <b>${esc(j.root)}</b>: ${fmtN(j.files)} files in ${fmtN(j.dirs)} folders, ${fmtB(j.alloc)} so far<small class="mono">${esc(j.current||'')}</small></span><button type="button" class="ghost sm" id="fsCancel">Stop</button>`;
+function usFilesHtml(){
+  usMapFn=null;
+  if(!fsSt)return '<p class="note">Loading…</p>';
+  if(fsSt.err)return `<ul class="warns"><li class="bad"><span>Can't reach the DriveShelf server (${esc(fsSt.err)}).</span></li></ul>`;
+  if(!fsSt.roots.length)return `<div class="empty-state"><b>Give DriveShelf a pool to scan</b><span>The app only sees folders you mount into it. Add a read-only line like this under <span class="mono">volumes:</span> in the app's YAML, one per pool, then update the app:</span><pre class="nas-cmd">- /mnt/tank:/scan/tank:ro</pre><span class="note">Each folder under ${esc(fsSt.scanDir||'/scan')} shows up here to scan. DriveShelf only reads it.</span></div>`;
+  const j=fsSt.job,run=j&&j.state==='running',r=fsSt.roots.find(x=>x.name===fsRoot)||fsSt.roots[0],last=r.last;
+  const rootsHtml=fsSt.roots.length>1?`<div class="seg" role="group" aria-label="Folder">${fsSt.roots.map(x=>`<button type="button" data-fsroot="${esc(x.name)}" aria-pressed="${x.name===r.name}">${esc(x.name)}</button>`).join('')}</div>`:'';
+  const ended=j&&!run&&j.root===r.name&&(j.state==='failed'||j.state==='cancelled')?`<ul class="warns"><li class="${j.state==='failed'?'bad':''}">${j.state==='failed'?`The scan of ${esc(j.root)} stopped: ${esc(j.detail||'unknown error')}.`:`You stopped the scan of ${esc(j.root)}.${last?' The results below are from the scan before.':''}`}</li></ul>`:'';
+  const runHtml=run?`<div class="fs-run" id="fsRun" role="status">${fsRunInner(j)}</div>`:'';
+  const head=(crumbs)=>`<div class="us-top">${rootsHtml}${crumbs||''}<span class="grow"></span>${last?`<span class="note">Scanned ${nasAgo(last.at)}, took ${fmtDur(last.ms)}</span>`:''}<button type="button" class="${last?'ghost ':'primary '}sm" id="fsScan" ${run?'disabled':''}>${last?'Scan again':'Scan '+esc(r.name)}</button></div>`;
+  if(!last)return head()+runHtml+ended+`<div class="empty-state"><b>${esc(r.name)} hasn't been scanned yet</b><span>A scan reads every folder to add up sizes, and changes nothing. Big pools take a few minutes; you can keep using DriveShelf meanwhile.</span></div>`;
+  if(!fsTree)return head()+runHtml+ended+`<p class="note">${fsErr?`Couldn't load the scan: ${esc(fsErr)}`:'Loading…'}</p>`;
+  const t=fsTree,parts=t.path.split('/').filter(Boolean),base=parts.length?'/'+parts.join('/'):'';
+  const crumbs=`<nav class="crumbs" aria-label="Folder">${parts.length?`<button type="button" data-fsgo="/">${esc(r.name)}</button>`:`<b>${esc(r.name)}</b>`}${parts.map((p,i)=>`<i>›</i>${i===parts.length-1?`<b>${esc(p)}</b>`:`<button type="button" data-fsgo="/${esc(parts.slice(0,i+1).join('/'))}">${esc(p)}</button>`}`).join('')}</nav>`;
+  const saved=t.s>t.a*1.02?`compression saves ${fmtB(t.s-t.a)}`:'what the files take on disk';
+  const stats=`<div class="stats us-stats">
+    <div class="stat"><span>On disk</span><b>${fmtB(t.a)}</b><small>${saved}</small></div>
+    <div class="stat"><span>Size</span><b>${fmtB(t.s)}</b><small>the files' own size</small></div>
+    <div class="stat"><span>Files</span><b>${fmtN(t.f)}</b><small>in all folders below</small></div>
+    <div class="stat"><span>Folders</span><b>${fmtN(t.d)}</b><small>below this one</small></div></div>`;
+  const notes=[];
+  if(fsRep&&fsRep.errors)notes.push(['warn',`${fmtN(fsRep.errors)} files or folders couldn't be read, so these totals are low${fsRep.errSamples.length?`, for example ${fsRep.errSamples.slice(0,3).map(e=>e.path+' ('+e.error+')').join(', ')}`:''}. The app can only read what its user is allowed to.`]);
+  if(t.e)notes.push(['bad',"This folder couldn't be read."]);
+  usMapFn=()=>fItems(t,base,null,0);
+  const colors=new Map();usMapFn().forEach(it=>{if(it.key)colors.set(it.key,it.color)});
+  const tot=t.a,row=(name,c,a,s,f,d,go)=>`<div class="ust-r" role="row" style="--sc:${c}"><span class="ust-n" role="cell"><i class="ust-sp"></i>${go!=null?`<button type="button" class="ust-go" data-fsgo="${esc(go)}" title="Open ${esc(name)}">${esc(name)}</button>`:`<span class="ust-go">${esc(name)}</span>`}</span><span class="mono" role="cell">${fmtB(a)}</span><span class="ust-bar" role="cell"><i style="width:${(tot>0?Math.min(100,a/tot*100):0).toFixed(2)}%"></i><em>${pctTxt(a,tot)}</em></span><span class="mono" role="cell">${fmtB(s)}</span><span class="mono dim" role="cell">${f==null?'':fmtN(f)}</span><span class="mono dim" role="cell">${d==null?'':fmtN(d)}</span></div>`;
+  const items=[...(t.dirs||[]).map(k=>({a:k.a,h:row(k.name+'/',colors.get(base+'/'+k.name)||'var(--line2)',k.a,k.s,k.f,k.d,base+'/'+k.name)})),
+    ...(t.files||[]).map(f=>({a:f.a,h:row(f.name,extColor(extName(f.name)),f.a,f.s,null,null,null)})),
+    ...(t.moreDirs?[{a:t.moreDirs.a,h:row(`${fmtN(t.moreDirs.n)} more folders`,'#5a6679',t.moreDirs.a,t.moreDirs.s,null,null,null)}]:[]),
+    ...(t.otherFiles?[{a:t.otherFiles.a,h:row(`${fmtN(t.otherFiles.f)} smaller files`,'#9fb0c6',t.otherFiles.a,t.otherFiles.s,null,null,null)}]:[])].sort((x,y)=>y.a-x.a);
+  const table=items.length?`<div class="ust" role="table" aria-label="What is in this folder"><div class="ust-r ust-h" role="row"><span role="columnheader">Name</span><span role="columnheader">On disk</span><span role="columnheader">Share</span><span role="columnheader">Size</span><span role="columnheader">Files</span><span role="columnheader">Folders</span></div>${items.map(x=>x.h).join('')}</div>`:'<p class="note">This folder is empty.</p>';
+  const rep=fsRep,typeMax=rep&&rep.types.length?rep.types[0].a:0;
+  const lists=rep?`<div class="us-cols">
+    <section class="subsec"><div class="subsec-h"><h4>File types in ${esc(r.name)}</h4><span class="note">${fmtN(rep.typeCount)} kinds</span></div><div class="usl">${rep.types.slice(0,20).map(x=>`<div class="usl-r"><i class="sw" style="background:${extColor(x.ext)}"></i><span title="${esc(x.ext?'.'+x.ext:'No extension')}">${esc(x.ext?'.'+x.ext:'(no extension)')} <span class="dim">· ${fmtN(x.f)}</span></span><span class="mono">${fmtB(x.a)}</span><span class="ust-bar" style="--sc:${extColor(x.ext)}"><i style="width:${typeMax?(x.a/typeMax*100).toFixed(1):0}%"></i></span></div>`).join('')}</div></section>
+    <section class="subsec"><div class="subsec-h"><h4>Biggest files in ${esc(r.name)}</h4></div><div class="usl">${rep.top.slice(0,25).map(x=>{const dir=x.path.slice(0,x.path.lastIndexOf('/'))||'/';return `<div class="usl-r"><i class="sw" style="background:${extColor(extName(x.path))}"></i><span><button type="button" data-fsgo="${esc(dir)}" title="${esc(x.path)}: open its folder">${esc(x.path.slice(x.path.lastIndexOf('/')+1))}</button> <span class="dim">${esc(dir)}</span></span><span class="mono">${fmtB(x.a)}</span><span class="mono dim">${fmtB(x.s)}</span></div>`}).join('')}</div></section></div>`:'';
+  return `${head(crumbs)}${runHtml}${ended}${stats}<div class="tm" id="usMap" role="img" aria-label="Map of the space used in ${esc(r.name+t.path)}"></div>
+    <div class="legend"><span><i class="sw" style="background:${PALETTE[0]}"></i>Folders</span><span>Files are colored by type</span><span class="dim">Click a folder to go into it. Snapshots aren't files, so they don't show here: see Datasets.</span></div>
+    ${notes.length?`<ul class="warns">${notes.map(([k,x])=>`<li class="${k}">${esc(x)}</li>`).join('')}</ul>`:''}${table}${lists}`;
+}
+
+/* ---------- the section ---------- */
+function renderUsage(){
+  const body=$('#usBody');if(!body)return;
+  if(!SERVER)usTab='ds';
+  const showRefresh=usTab==='files'?!!(fsSt&&fsSt.roots&&fsSt.roots.length):!!US||!!(SERVER&&nasHosts&&nasHosts.length);
+  $('#tools-usage').innerHTML=(SERVER?`<div class="seg" role="group" aria-label="Show"><button type="button" data-ustab="ds" aria-pressed="${usTab==='ds'}">Datasets</button><button type="button" data-ustab="files" aria-pressed="${usTab==='files'}">Files</button></div>`:'')
+    +(showRefresh?`<button type="button" class="ghost sm" id="usRefresh" ${usBusy?'disabled':''}>${usBusy?'Loading…':usTab==='ds'&&!SERVER?'Paste new output…':'Refresh'}</button>`:'');
+  $('#meta-usage').textContent=usTab==='ds'&&US?`${US.label?US.label+' · ':''}${nasAgo(new Date(US.at).toISOString())}`:'';
+  body.innerHTML=usTab==='files'?usFilesHtml():usDsHtml();
+  usMapW=usMapH=0;usDrawMap(true);
+  if(usRO){usRO.disconnect();const m=$('#usMap');if(m)usRO.observe(m)}
+}
+function usClick(b){
+  const d=b.dataset;
+  if(d.ustab){usTab=d.ustab;if(usTab==='files')fsLoad();renderUsage();return}
+  if(b.id==='usRefresh'){if(usTab==='files')fsLoad();else usRefresh(false);return}
+  if(b.id==='usFetch'){usRefresh(false);return}
+  if(b.id==='usPaste'){openImport('paste');return}
+  if(b.id==='usConnect'){nasEdit={};openSettings('data');return}
+  if(b.id==='usSettings'){openSettings('data');return}
+  if(d.usnode!=null){usNode=d.usnode;renderUsage();return}
+  if(d.usx){if(usOpen.has(d.usx))usOpen.delete(d.usx);else usOpen.add(d.usx);renderUsage();$(`[data-usx="${CSS.escape(d.usx)}"]`)?.focus();return}
+  if(d.ussort){const k=d.ussort;usSort=usSort.k===k?{k,d:-usSort.d}:{k,d:k==='name'?1:-1};renderUsage();$(`[data-ussort="${k}"]`)?.focus();return}
+  if(d.usfiles!=null){usTab='files';fsRoot=d.usroot;fsPath=d.usfiles;fsTree=null;renderUsage();fsLoad();return}
+  if(d.fsroot){fsRoot=d.fsroot;fsPath='/';fsTree=null;fsRep=null;renderUsage();fsFetch().then(renderUsage);return}
+  if(b.id==='fsScan'){fsScan();return}
+  if(b.id==='fsCancel'){fsCancel();return}
+  if(d.fsgo!=null){fsGo(d.fsgo);return}
+  if(d.tm!=null){if(usTab==='files')fsGo(d.tm);else{usNode=d.tm;renderUsage()}}
+}
+function initUsage(){
+  if(window.ResizeObserver)usRO=new ResizeObserver(()=>usDrawMap(false));
+  const click=e=>{const b=e.target.closest('button,[data-tm]');if(b)usClick(b)};
+  $('#body-usage').addEventListener('click',click);$('#tools-usage').addEventListener('click',click);
+  $('#body-usage').addEventListener('change',e=>{if(e.target.id==='usHost')usRefresh(false,e.target.value)});
+  renderUsage();
+  if(!SERVER)return;
+  const ready=nasHosts?Promise.resolve():nasApi('GET','api/nas').then(j=>{nasHosts=j.hosts||[]},()=>{nasHosts=nasHosts||[]});
+  ready.then(()=>{renderUsage();if(nasHosts.length&&!U.hidden.usage&&(!US||Date.now()-US.at>5*60000))usRefresh(true)});
+  fsLoad();
 }
 
 /* ================= inventory ================= */
@@ -2667,7 +3032,8 @@ async function nasSync(id,trust){
   nasBusy=null;
   if(!r||!r.ok){nasErr[id]=r||{error:'server'};nasRefresh();return}
   h.lastSync=r.at||new Date().toISOString();h.pin=r.pin||h.pin;nasRefresh();
-  openReview(NAS.fromTrueNAS(r),{label:h.name,serverId:h.serverId||null});
+  const sc=NAS.fromTrueNAS(r);usSet(sc.space,{label:h.name,hostId:h.id});
+  openReview(sc,{label:h.name,serverId:h.serverId||null});
 }
 /* settings and import drawer share these buttons */
 function nasClick(b){
@@ -2707,6 +3073,7 @@ function nasReadPaste(){
   const t=$('#nasPaste').value;if(!t.trim()){toast('Paste the output first.');$('#nasPaste').focus();return}
   const sc=NAS.parse(t);
   if(!sc.disks.length&&!sc.pools.length){toast(sc.warnings[0]||'No drives found in that output.');return}
+  if(sc.space&&sc.space.pools.length)usSet(sc.space,{label:sc.host||'pasted output',hostId:null});
   $('#nasDrawer').hidden=true;openReview(sc,{label:sc.host||'your NAS',serverId:$('#nasSrv')?.value||null,back:true});
 }
 
@@ -2892,7 +3259,7 @@ function initSetup(){
   const localState=valid(dbState());
   if(DEFAULT_CFG&&Array.isArray(DEFAULT_CFG.layouts))cfgLayouts=DEFAULT_CFG.layouts.filter(l=>l&&typeof l.name==='string'&&valid(l.state));
   S=localState||sample();render();
-  initSetup();initNas();
+  initSetup();initNas();initUsage();
   if(!localState&&!dbSetup())openSetup(true);
 })();
 </script>

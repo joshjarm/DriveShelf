@@ -5,8 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { scanTrueNAS } = require('./truenas');
+const { createFiles } = require('./files');
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const MAX_BODY = 10 * 1024 * 1024;
 const HISTORY_KEEP = 30;
 const HISTORY_INTERVAL_MS = 10 * 60 * 1000;
@@ -31,6 +32,7 @@ function createServer(opts) {
   const historyDir = path.join(dataDir, 'history');
   const nasFile = path.join(dataDir, 'nas.json');
   fs.mkdirSync(historyDir, { recursive: true });
+  const files = createFiles({ scanDir: opts.scanDir || '/scan', now });
 
   // ---- storage ----
   function loadDoc() {
@@ -250,7 +252,8 @@ function createServer(opts) {
     });
   }
 
-  function scanNas(req, res, id) {
+  // only === 'space': datasets and pools for the dataset view; does not count as a sync.
+  function scanNas(req, res, id, only) {
     const h = nas.hosts.find((x) => x.id === id);
     if (!h) { req.resume(); return err(res, 404, 'not-found'); }
     readBody(req, res, (text) => {
@@ -263,19 +266,33 @@ function createServer(opts) {
       const reply = (r) => json(res, 200, { ...r, hostId: id });
       if (!h.apiKey) return reply({ ok: false, error: 'auth', detail: 'no API key is saved for this NAS' });
       Promise.resolve()
-        .then(() => scan({ host: h.host, port: h.port, apiKey: h.apiKey, pin: trust ? null : h.pin || null }))
+        .then(() => scan({ host: h.host, port: h.port, apiKey: h.apiKey, pin: trust ? null : h.pin || null, ...(only ? { only } : {}) }))
         .catch((e) => ({ ok: false, error: 'protocol', detail: String((e && e.message) || e) }))
         .then((r) => {
           if (r && r.ok === true) {
             // Save only if the entry is still there with the same address (a PUT may have run meanwhile).
             const cur = nas.hosts.find((x) => x.id === id);
             if (cur && cur.host === h.host && cur.port === h.port) {
-              const hosts = nas.hosts.map((x) => (x === cur ? { ...x, pin: r.pin || null, lastSync: new Date(now()).toISOString() } : x));
+              const upd = only ? { pin: r.pin || null } : { pin: r.pin || null, lastSync: new Date(now()).toISOString() };
+              const hosts = nas.hosts.map((x) => (x === cur ? { ...x, ...upd } : x));
               try { writeNas({ hosts }); nas = { hosts }; } catch (e) { console.warn('DriveShelf: saving nas.json failed: ' + e.message); }
             }
           }
           reply(r);
         });
+    });
+  }
+
+  // ---- /api/files: read-only folder scans of what is mounted under the scan folder ----
+  function postFilesScan(req, res) {
+    readBody(req, res, (text) => {
+      let b;
+      try { b = JSON.parse(text || '{}'); } catch (e) { return badRequest(res, 'body is not valid JSON'); }
+      if (!isObj(b) || typeof b.root !== 'string') return badRequest(res, 'root must be a string');
+      const r = files.start(b.root);
+      if (r.ok) return json(res, 202, { job: r.job });
+      if (r.error === 'busy') return json(res, 409, { error: 'busy', job: r.job });
+      return json(res, 404, { error: 'not-found', detail: 'no folder of that name is mounted under ' + files.scanDir });
     });
   }
 
@@ -329,12 +346,33 @@ function createServer(opts) {
       if (!read) return err(res, 405, 'method');
       return json(res, 200, nasView());
     }
-    const sm = /^\/api\/nas\/([^/]+)\/scan$/.exec(p);
+    if (p === '/api/files') {
+      if (!read) return err(res, 405, 'method');
+      return json(res, 200, files.status());
+    }
+    if (p === '/api/files/scan') {
+      if (req.method !== 'POST') return err(res, 405, 'method');
+      return postFilesScan(req, res);
+    }
+    if (p === '/api/files/cancel') {
+      if (req.method !== 'POST') return err(res, 405, 'method');
+      req.resume();
+      return json(res, 200, { job: files.cancel() });
+    }
+    if (p === '/api/files/tree' || p === '/api/files/report') {
+      if (!read) return err(res, 405, 'method');
+      const q = new URL(req.url, 'http://x').searchParams;
+      const root = q.get('root') || '';
+      const out = p === '/api/files/tree' ? files.tree(root, q.get('path') || '', Number(q.get('depth')) || 1) : files.report(root);
+      if (!out) return err(res, 404, 'not-found');
+      return json(res, 200, out);
+    }
+    const sm = /^\/api\/nas\/([^/]+)\/(scan|space)$/.exec(p);
     if (sm) {
       if (req.method !== 'POST') return err(res, 405, 'method');
       let id;
       try { id = decodeURIComponent(sm[1]); } catch (e) { return err(res, 404, 'not-found'); }
-      return scanNas(req, res, id);
+      return scanNas(req, res, id, sm[2] === 'space' ? 'space' : undefined);
     }
     err(res, 404, 'not-found');
   }
@@ -355,9 +393,10 @@ if (require.main === module) {
   const dataDir = process.env.DATA_DIR || '/data';
   const indexPath = process.env.INDEX_PATH || path.join(__dirname, '..', 'index.html');
   fs.mkdirSync(dataDir, { recursive: true });
-  const server = createServer({ dataDir, indexPath, password: process.env.DRIVESHELF_PASSWORD || '' });
+  const scanDir = process.env.SCAN_DIR || '/scan';
+  const server = createServer({ dataDir, indexPath, scanDir, password: process.env.DRIVESHELF_PASSWORD || '' });
   server.listen(port, '0.0.0.0', () => {
-    console.log(`DriveShelf ${VERSION} listening on :${port}, data in ${dataDir}, auth ${process.env.DRIVESHELF_PASSWORD ? 'on' : 'off'}`);
+    console.log(`DriveShelf ${VERSION} listening on :${port}, data in ${dataDir}, file scans from ${scanDir}, auth ${process.env.DRIVESHELF_PASSWORD ? 'on' : 'off'}`);
   });
   const stop = () => { server.close(() => process.exit(0)); server.closeAllConnections(); };
   process.on('SIGTERM', stop);

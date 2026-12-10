@@ -158,7 +158,7 @@ test('Basic auth', () => withServer({ password: 'sesame' }, async (s) => {
   assert.equal((await s.put({ baseRev: 0, state: {} }, cred('u', 'sesame'))).status, 200);
   r = await fetch(s.base + '/api/health');
   assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { ok: true, version: '0.1.0' });
+  assert.deepEqual(await r.json(), { ok: true, version: '0.2.0' });
 }));
 
 test('atomic write leaves no .tmp and persists across restarts', () => withServer({}, async (s) => {

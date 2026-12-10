@@ -10,5 +10,7 @@ services:
     volumes:
       # Change the left side to your own dataset path.
       - /mnt/tank/apps/driveshelf:/data
+      # Optional, for Disk usage ▸ Files: mount each pool read-only under /scan.
+      # - /mnt/tank:/scan/tank:ro
     # environment:
     #   DRIVESHELF_PASSWORD: change-me
