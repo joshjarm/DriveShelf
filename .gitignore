@@ -1,5 +1,6 @@
 # local server data (drives, NAS connections and API keys) must never be committed
 data/
+server/ds-scan
 *.corrupt-*
 node_modules/
 .DS_Store

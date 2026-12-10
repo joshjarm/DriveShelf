@@ -10,13 +10,16 @@ const fsp = fs.promises;
 const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
+const cp = require('node:child_process');
 
 const DIR_FILES = 24; // default biggest files returned per folder by legacy tree()
 const TOP_FILES = 200; // biggest files kept for the whole root
 const MAX_TYPES = 4000; // distinct file types tracked; any beyond go into "(other types)"
 const MAX_STORED_FILES = 1500000; // safety ceiling on individual file records kept per scan
-const WORKERS = 16; // folders read at once
-const STAT_BATCH = 64; // lstat calls in flight per folder
+const WORKERS = 32; // folders read at once in JS fallback
+const STAT_BATCH = 128; // lstat calls in flight per folder in JS fallback
+const SYSTEM_SKIP_DIRS = ['.ix-apps', 'ix-applications', '.system'];
+const SYSTEM_SKIP_SET = new Set(SYSTEM_SKIP_DIRS);
 const KIDS_MAX = 300; // default subfolders returned per folder by legacy tree()
 const KIDS_NESTED = 40; // subfolders of each subfolder when depth is 2
 const ERR_SAMPLES = 20;
@@ -355,6 +358,12 @@ function createFiles(opts) {
   const colorsFile = dataDir ? path.join(dataDir, 'file-colors.json') : null;
   const now = opts.now || Date.now;
   const maxStoredFiles = opts.maxStoredFiles || MAX_STORED_FILES;
+  const nativeBinOpt = opts.nativeBin !== undefined ? opts.nativeBin : path.join(__dirname, 'ds-scan');
+
+  function findNativeBin() {
+    if (!nativeBinOpt) return null;
+    try { fs.accessSync(nativeBinOpt, fs.constants.X_OK); return nativeBinOpt; } catch (e) { return null; }
+  }
 
   const results = new Map(); // root -> finished live scan
   const archiveCache = new Map(); // scanId -> loaded full archive (LRU order)
@@ -502,11 +511,13 @@ function createFiles(opts) {
   }
 
   const jobView = (j) => j && {
-    root: j.root, state: j.state, startedAt: j.startedAt, finishedAt: j.finishedAt || null,
+    root: j.root, state: j.state, engine: j.engine || 'js', skipSystem: j.skipSystem !== false,
+    startedAt: j.startedAt, finishedAt: j.finishedAt || null,
     files: j.files, dirs: j.dirs, alloc: j.alloc, size: j.size, errors: j.errors, current: j.current, detail: j.detail || null,
   };
   const summary = (r) => r && {
-    at: r.at, ms: r.ms, files: r.tree.f, dirs: r.tree.d, alloc: r.tree.a, size: r.tree.s, errors: r.errors,
+    at: r.at, ms: r.ms, engine: r.engine || 'js', skipSystem: r.skipSystem !== false,
+    files: r.tree.f, dirs: r.tree.d, alloc: r.tree.a, size: r.tree.s, errors: r.errors,
   };
 
   function listScans() {
@@ -516,6 +527,7 @@ function createFiles(opts) {
   function status() {
     return {
       scanDir,
+      nativeScanner: !!findNativeBin(),
       roots: roots().map((name) => ({ name, last: summary(results.get(name)) || null })),
       job: jobView(job),
       scans: listScans(),
@@ -523,29 +535,176 @@ function createFiles(opts) {
   }
 
   // Starts a scan of one root. Returns {ok:true, job} or {ok:false, error}.
-  function start(root) {
+  function start(root, scanOpts) {
     if (typeof root !== 'string' || !roots().includes(root)) return { ok: false, error: 'no-root' };
     if (job && job.state === 'running') return { ok: false, error: 'busy', job: jobView(job) };
+    const skipSystem = !isObj(scanOpts) || scanOpts.skipSystem !== false;
+    const bin = findNativeBin();
     const j = {
-      root, state: 'running', startedAt: new Date(now()).toISOString(), files: 0, dirs: 0, alloc: 0, size: 0,
-      errors: 0, current: '', cancel: false,
+      root, state: 'running', engine: bin ? 'native' : 'js', skipSystem,
+      startedAt: new Date(now()).toISOString(), files: 0, dirs: 0, alloc: 0, size: 0,
+      errors: 0, current: '', cancel: false, proc: null,
     };
     job = j;
-    walk(j).then((r) => {
+    const run = bin ? walkNative(j, bin, skipSystem) : walkJs(j, skipSystem);
+    run.then((r) => {
+      j.proc = null;
       if (j.cancel) { j.state = 'cancelled'; } else { results.set(root, r); j.state = 'done'; }
       j.finishedAt = new Date(now()).toISOString();
     }, (e) => {
-      j.state = 'failed'; j.detail = String((e && e.message) || e); j.finishedAt = new Date(now()).toISOString();
+      j.proc = null;
+      if (j.cancel) { j.state = 'cancelled'; } else { j.state = 'failed'; j.detail = String((e && e.message) || e); }
+      j.finishedAt = new Date(now()).toISOString();
     });
     return { ok: true, job: jobView(j) };
   }
 
   function cancel() {
-    if (job && job.state === 'running') job.cancel = true;
+    if (job && job.state === 'running') {
+      job.cancel = true;
+      if (job.proc) { try { job.proc.kill('SIGTERM'); } catch (e) { /* already exited */ } }
+    }
     return jobView(job);
   }
 
-  async function walk(j) {
+  // Native multi-threaded C scanner (openat/fstatat): streams compact binary records into Node.
+  function walkNative(j, binPath, skipSystem) {
+    const t0 = now();
+    const base = path.join(scanDir, j.root);
+    const tree = newDir(j.root);
+    const dirs = [tree];
+    const dirPaths = [''];
+    const top = []; // [rel path, a, s, m]
+    const types = new Map(); // ext -> {a, s, f}
+    const seen = new Set(); // dev:ino for nlink > 1
+    const errSamples = [];
+    let storedFiles = 0;
+    const fail = (rel, code) => {
+      j.errors++;
+      if (errSamples.length < ERR_SAMPLES) errSamples.push({ path: rel || '/', error: code || 'error' });
+    };
+
+    const args = [];
+    if (skipSystem) {
+      for (const s of SYSTEM_SKIP_DIRS) { args.push('-x', s); }
+    }
+    args.push(base);
+
+    return new Promise((resolve, reject) => {
+      const proc = cp.spawn(binPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+      j.proc = proc;
+      let rem = null;
+      let errText = '';
+
+      proc.stderr.on('data', (c) => { if (errText.length < 1000) errText += c.toString('utf8'); });
+      proc.on('error', (e) => reject(e));
+
+      proc.stdout.on('data', (chunk) => {
+        if (j.cancel) return;
+        const buf = rem ? Buffer.concat([rem, chunk]) : chunk;
+        const len = buf.length;
+        let off = 0;
+
+        while (off < len) {
+          const tag = buf[off];
+          if (tag === 0x46) { // 'F' file record
+            if (off + 26 > len) break;
+            const link = buf[off + 25];
+            const hdrEnd = off + 26 + (link ? 16 : 0);
+            if (hdrEnd + 2 > len) break;
+            const nlen = buf.readUInt16LE(hdrEnd);
+            const recEnd = hdrEnd + 2 + nlen;
+            if (recEnd > len) break;
+
+            const dirId = buf.readUInt32LE(off + 1);
+            let a = buf.readDoubleLE(off + 5);
+            let s = buf.readDoubleLE(off + 13);
+            const m = buf.readUInt32LE(off + 21);
+            if (link) {
+              const key = buf.readBigUInt64LE(off + 26) + ':' + buf.readBigUInt64LE(off + 34);
+              if (seen.has(key)) { a = 0; s = 0; } else seen.add(key);
+            }
+            const name = buf.toString('utf8', hdrEnd + 2, recEnd);
+            const dir = dirs[dirId];
+            if (dir) {
+              j.files++; j.alloc += a; j.size += s;
+              if (m > dir.m) dir.m = m;
+              if (storedFiles < maxStoredFiles) {
+                dir.t.push([name, a, s, m]);
+                storedFiles++;
+              } else {
+                dir.o.a += a; dir.o.s += s; dir.o.f++;
+              }
+              if (top.length < TOP_FILES || a > top[top.length - 1][1]) {
+                keepTop(top, [(dirPaths[dirId] || '') + '/' + name, a, s, m], 1, TOP_FILES);
+              }
+              let ext = extOf(name);
+              if (!types.has(ext) && types.size >= MAX_TYPES) ext = '(other types)';
+              const ty = types.get(ext) || types.set(ext, { a: 0, s: 0, f: 0 }).get(ext);
+              ty.a += a; ty.s += s; ty.f++;
+            }
+            off = recEnd;
+          } else if (tag === 0x44) { // 'D' directory record
+            if (off + 11 > len) break;
+            const nlen = buf.readUInt16LE(off + 9);
+            const recEnd = off + 11 + nlen;
+            if (recEnd > len) break;
+
+            const parentId = buf.readUInt32LE(off + 1);
+            const dirId = buf.readUInt32LE(off + 5);
+            const name = buf.toString('utf8', off + 11, recEnd);
+            const parent = dirs[parentId];
+            if (parent) {
+              const kid = newDir(name);
+              parent.k.push(kid);
+              dirs[dirId] = kid;
+              const rel = (dirPaths[parentId] || '') + '/' + name;
+              dirPaths[dirId] = rel;
+              j.dirs++;
+              j.current = rel;
+            }
+            off = recEnd;
+          } else if (tag === 0x45) { // 'E' error record
+            if (off + 6 > len) break;
+            const clen = buf[off + 5];
+            const nameOff = off + 6 + clen;
+            if (nameOff + 2 > len) break;
+            const nlen = buf.readUInt16LE(nameOff);
+            const recEnd = nameOff + 2 + nlen;
+            if (recEnd > len) break;
+
+            const dirId = buf.readUInt32LE(off + 1);
+            const code = buf.toString('ascii', off + 6, nameOff);
+            const name = nlen ? buf.toString('utf8', nameOff + 2, recEnd) : '';
+            const rel = dirPaths[dirId] || '';
+            if (!nlen) {
+              if (dirs[dirId]) dirs[dirId].e = 1;
+              fail(rel || '/', code);
+            } else {
+              fail(rel + '/' + name, code);
+            }
+            off = recEnd;
+          } else {
+            off++;
+          }
+        }
+        rem = off < len ? buf.subarray(off) : null;
+      });
+
+      proc.on('close', (code) => {
+        if (j.cancel) { resolve(null); return; }
+        if (code !== 0) { reject(new Error(errText.trim() || ('ds-scan exited with code ' + code))); return; }
+        finalizeTree(tree);
+        resolve({
+          root: j.root, engine: 'native', skipSystem,
+          at: new Date(now()).toISOString(), ms: now() - t0, tree, top, errors: j.errors, errSamples,
+          types: [...types.entries()].map(([ext, v]) => ({ ext, ...v })).sort((x, y) => y.a - x.a),
+        });
+      });
+    });
+  }
+
+  async function walkJs(j, skipSystem) {
     const t0 = now();
     const base = path.join(scanDir, j.root);
     const tree = newDir(j.root);
@@ -553,35 +712,34 @@ function createFiles(opts) {
     const types = new Map(); // ext -> {a, s, f}
     const seen = new Set(); // dev:ino of files with more than one link, counted once
     const errSamples = [];
-    const queue = [[tree, base, '']];
+    const queue = [[tree, base, '', 0]];
     let storedFiles = 0;
     const fail = (rel, e) => {
       j.errors++;
       if (errSamples.length < ERR_SAMPLES) errSamples.push({ path: rel || '/', error: (e && e.code) || 'error' });
     };
 
-    async function readDir(dir, abs, rel) {
+    async function readDir(dir, abs, rel, depth) {
       j.current = rel || '/';
-      let h;
-      try { h = await fsp.opendir(abs, { bufferSize: 256 }); } catch (e) { dir.e = 1; fail(rel, e); return; }
+      let ents;
+      try { ents = await fsp.readdir(abs, { withFileTypes: true }); } catch (e) { dir.e = 1; fail(rel, e); return; }
       const files = [];
-      try {
-        for await (const ent of h) {
-          if (j.cancel) break;
-          if (ent.isDirectory()) {
-            if (ent.name === '.zfs') continue; // snapshot folder, when snapdir=visible: would count every snapshot
-            const kid = newDir(ent.name);
-            dir.k.push(kid);
-            j.dirs++;
-            queue.push([kid, path.join(abs, ent.name), rel + '/' + ent.name]);
-          } else {
-            files.push(ent.name);
-          }
+      for (const ent of ents) {
+        if (j.cancel) break;
+        if (ent.isDirectory()) {
+          if (ent.name === '.zfs') continue;
+          if (skipSystem && depth === 0 && SYSTEM_SKIP_SET.has(ent.name)) continue;
+          const kid = newDir(ent.name);
+          dir.k.push(kid);
+          j.dirs++;
+          queue.push([kid, abs + '/' + ent.name, rel + '/' + ent.name, depth + 1]);
+        } else {
+          files.push(ent.name);
         }
-      } catch (e) { dir.e = 1; fail(rel, e); }
+      }
       for (let i = 0; i < files.length && !j.cancel; i += STAT_BATCH) {
         const batch = files.slice(i, i + STAT_BATCH);
-        const stats = await Promise.all(batch.map((n) => fsp.lstat(path.join(abs, n), { bigint: false }).catch((e) => e)));
+        const stats = await Promise.all(batch.map((n) => fsp.lstat(abs + '/' + n, { bigint: false }).catch((e) => e)));
         stats.forEach((st, x) => {
           const name = batch[x];
           if (st instanceof Error) { fail(rel + '/' + name, st); return; }
@@ -600,7 +758,9 @@ function createFiles(opts) {
           } else {
             dir.o.a += a; dir.o.s += s; dir.o.f++;
           }
-          keepTop(top, [rel + '/' + name, a, s, m], 1, TOP_FILES);
+          if (top.length < TOP_FILES || a > top[top.length - 1][1]) {
+            keepTop(top, [rel + '/' + name, a, s, m], 1, TOP_FILES);
+          }
           let ext = extOf(name);
           if (!types.has(ext) && types.size >= MAX_TYPES) ext = '(other types)';
           const ty = types.get(ext) || types.set(ext, { a: 0, s: 0, f: 0 }).get(ext);
@@ -614,9 +774,9 @@ function createFiles(opts) {
       const pump = () => {
         if (j.cancel) { queue.length = 0; }
         while (active < WORKERS && queue.length) {
-          const [dir, abs, rel] = queue.pop();
+          const [dir, abs, rel, depth] = queue.pop();
           active++;
-          readDir(dir, abs, rel).catch((e) => fail(rel, e)).finally(() => { active--; pump(); });
+          readDir(dir, abs, rel, depth).catch((e) => fail(rel, e)).finally(() => { active--; pump(); });
         }
         if (!active && !queue.length) resolve();
       };
@@ -625,7 +785,8 @@ function createFiles(opts) {
 
     finalizeTree(tree);
     return {
-      root: j.root, at: new Date(now()).toISOString(), ms: now() - t0, tree, top, errors: j.errors, errSamples,
+      root: j.root, engine: 'js', skipSystem,
+      at: new Date(now()).toISOString(), ms: now() - t0, tree, top, errors: j.errors, errSamples,
       types: [...types.entries()].map(([ext, v]) => ({ ext, ...v })).sort((x, y) => y.a - x.a),
     };
   }

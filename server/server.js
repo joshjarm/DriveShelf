@@ -299,7 +299,7 @@ function createServer(opts) {
       let b;
       try { b = JSON.parse(text || '{}'); } catch (e) { return badRequest(res, 'body is not valid JSON'); }
       if (!isObj(b) || typeof b.root !== 'string') return badRequest(res, 'root must be a string');
-      const r = files.start(b.root);
+      const r = files.start(b.root, { skipSystem: b.skipSystem !== false });
       if (r.ok) return json(res, 202, { job: r.job });
       if (r.error === 'busy') return json(res, 409, { error: 'busy', job: r.job });
       return json(res, 404, { error: 'not-found', detail: 'no folder of that name is mounted under ' + files.scanDir });

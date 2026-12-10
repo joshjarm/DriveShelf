@@ -348,3 +348,64 @@ test('Verbose scan archives survive disconnected RAID & server restart, export/i
     fs.rmSync(scan, { recursive: true, force: true });
   }
 });
+
+test('Native C scanner (ds-scan) matches JS fallback, handles skipSystem and unreadable folders', async (t) => {
+  const cp = require('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-native-'));
+  const bin = path.join(tmp, 'ds-scan');
+  const src = path.join(__dirname, '..', 'ds-scan.c');
+  const comp = cp.spawnSync('gcc', ['-O2', '-Wall', '-Wextra', '-pthread', src, '-o', bin], { encoding: 'utf8' });
+  if (comp.status !== 0) {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    t.skip('gcc not available in test environment');
+    return;
+  }
+  const scan = makeScanDir();
+  // Add root-level TrueNAS app/system dirs + a file with spaces/unicode
+  fs.mkdirSync(path.join(scan, 'tank', '.ix-apps', 'docker'), { recursive: true });
+  fs.writeFileSync(path.join(scan, 'tank', '.ix-apps', 'docker', 'layer.bin'), Buffer.alloc(123456, 3));
+  fs.mkdirSync(path.join(scan, 'tank', '.system', 'rrd'), { recursive: true });
+  fs.writeFileSync(path.join(scan, 'tank', '.system', 'rrd', 'stat.db'), Buffer.alloc(23456, 4));
+  fs.writeFileSync(path.join(scan, 'tank', 'media', 'café clip 01.mp4'), Buffer.alloc(12000, 5));
+  const locked = path.join(scan, 'tank', 'photos', 'locked-dir');
+  fs.mkdirSync(locked, { recursive: true });
+  fs.writeFileSync(path.join(locked, 'secret.bin'), Buffer.alloc(999, 6));
+  const nonRoot = !(process.getuid && process.getuid() === 0);
+  if (nonRoot) fs.chmodSync(locked, 0o000);
+
+  try {
+    const fNative = createFiles({ scanDir: scan, nativeBin: bin });
+    const fJs = createFiles({ scanDir: scan, nativeBin: null });
+    assert.equal(fNative.status().nativeScanner, true);
+    assert.equal(fJs.status().nativeScanner, false);
+
+    // 1. Default skipSystem: true skips .ix-apps and .system on both engines
+    fNative.start('tank');
+    fJs.start('tank');
+    const jN = await waitDone(fNative);
+    const jJ = await waitDone(fJs);
+    assert.equal(jN.state, 'done');
+    assert.equal(jN.engine, 'native');
+    assert.equal(jJ.engine, 'js');
+    const rN = fNative.report('tank', { allTypes: true });
+    const rJ = fJs.report('tank', { allTypes: true });
+    assert.deepEqual(rN.totals, rJ.totals);
+    assert.equal(rN.errors, rJ.errors);
+    if (nonRoot) assert.deepEqual(rN.errSamples, [{ path: '/photos/locked-dir', error: 'EACCES' }]);
+    assert.deepEqual(rN.types, rJ.types);
+    assert.equal(fNative.search('tank', { q: 'café' }).totalMatches, 1);
+    assert.equal(fNative.search('tank', { q: 'layer.bin' }).totalMatches, 0, '.ix-apps skipped by default');
+
+    // 2. skipSystem: false includes .ix-apps and .system
+    fNative.start('tank', { skipSystem: false });
+    assert.equal((await waitDone(fNative)).state, 'done');
+    const rAll = fNative.report('tank');
+    assert.equal(rAll.totals.files, rN.totals.files + 2);
+    assert.equal(rAll.totals.size, rN.totals.size + 123456 + 23456);
+    assert.equal(fNative.search('tank', { q: 'layer.bin' }).totalMatches, 1);
+  } finally {
+    if (nonRoot) fs.chmodSync(locked, 0o755);
+    fs.rmSync(scan, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

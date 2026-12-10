@@ -1,3 +1,8 @@
+FROM node:24-alpine AS builder
+RUN apk add --no-cache gcc musl-dev
+COPY server/ds-scan.c /tmp/ds-scan.c
+RUN gcc -O2 -Wall -Wextra -pthread /tmp/ds-scan.c -o /tmp/ds-scan
+
 FROM node:24-alpine
 
 LABEL org.opencontainers.image.source="https://github.com/joshjarm/DriveShelf" \
@@ -7,11 +12,13 @@ LABEL org.opencontainers.image.source="https://github.com/joshjarm/DriveShelf" \
 WORKDIR /app
 COPY index.html ./
 COPY server/ ./server/
+COPY --from=builder /tmp/ds-scan ./server/ds-scan
+RUN rm -f ./server/ds-scan.c
 
 ENV PORT=8484 \
     DATA_DIR=/data \
     SCAN_DIR=/scan \
-    UV_THREADPOOL_SIZE=16 \
+    UV_THREADPOOL_SIZE=32 \
     NODE_ENV=production
 
 RUN mkdir -p /data && chown node:node /data

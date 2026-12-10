@@ -1,7 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>DriveShelf</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 /* Layout: side menu + 12-column snap grid of movable, resizable section cards. Rack-hardware dark UI; themes swap the tokens below. */
 :root{
@@ -2519,7 +2517,7 @@ async function fsGo(p){fsPath=p||'/';await fsFetch();renderUsage()}
 async function fsScan(rootName){
   const target=rootName||fsRoot;
   if(!target){toast('Pick a mounted folder to scan first.');return}
-  try{await nasApi('POST','api/files/scan',{root:target})}catch(e){toast(e.status===409?'A scan is already running.':`Couldn't start the scan (${e.message}).`)}
+  try{await nasApi('POST','api/files/scan',{root:target,skipSystem:wz.prefs.skipSystem!==false})}catch(e){toast(e.status===409?'A scan is already running.':`Couldn't start the scan (${e.message}).`)}
   fsWas='running';fsLoad();
 }
 async function fsCancel(){try{await nasApi('POST','api/files/cancel',{})}catch(e){}fsLoad()}
@@ -2590,7 +2588,7 @@ function usClick(b){
 }
 
 /* ================= FULL-PAGE WIZTREE DISK USAGE ANALYZER ================= */
-const wzLoadPrefs=()=>{const p=lsGet(WZPKEY);return Object.assign({showTm:true,metric:'a',tmStyle:'cushion',tmColor:'ext',tmLabels:true,tmBorders:true,tmPct:38,extPct:30},p&&typeof p==='object'?p:{})};
+const wzLoadPrefs=()=>{const p=lsGet(WZPKEY);return Object.assign({showTm:true,metric:'a',tmStyle:'cushion',tmColor:'ext',tmLabels:true,tmBorders:true,tmPct:38,extPct:30,skipSystem:true},p&&typeof p==='object'?p:{})};
 const wz={
   prefs:wzLoadPrefs(),
   source:'', // 'root:<name>' | 'scan:<id>' | 'local:<id>'
@@ -2849,6 +2847,7 @@ function wzBuildShell(){
       <span class="wz-bar-title">${IC.usage}<span>Disk Usage</span></span>
       <select class="wz-src" id="wzSrc" aria-label="Select pool or saved scan"></select>
       <button type="button" class="primary sm" id="wzScanBtn">Scan</button>
+      <label class="note" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap" title="Skip TrueNAS pool-level .ix-apps, ix-applications and .system folders (often hundreds of thousands of container files)"><input type="checkbox" id="wzSkipSys"> Skip app/sys</label>
       <button type="button" class="sm" id="wzSaveBtn" title="Save verbose permanent report (keeps data even after disconnecting this RAID)">Save Report…</button>
       <button type="button" class="ghost sm" id="wzImportBtn" title="Import a DriveShelf .dsscan.json/.gz archive or WizTree .csv">Import…</button>
       <button type="button" class="ghost sm" id="wzExportBtn" aria-haspopup="menu" aria-expanded="false">Export ▾</button>
@@ -2926,6 +2925,7 @@ function wzBuildShell(){
     else toast('Mount a pool under /scan on the server to run live scans, or use Import… to load a saved report / WizTree CSV.');
   };
   $('#wzSaveBtn').onclick=wzOpenSaveModal;
+  $('#wzSkipSys').onchange=e=>{wz.prefs.skipSystem=e.target.checked;wzSavePrefs()};
   $('#wzImportBtn').onclick=()=>$('#wzImportFile').click();
   $('#wzExportBtn').onclick=e=>wzOpenExportMenu(e.currentTarget);
   $('#wzColorsBtn').onclick=wzOpenColorModal;
@@ -2994,6 +2994,7 @@ function wzSyncToolbar(){
   $('#wzTmColor').value=wz.prefs.tmColor;
   $('#wzTmLabels').checked=!!wz.prefs.tmLabels;
   $('#wzTmBorders').checked=!!wz.prefs.tmBorders;
+  $('#wzSkipSys').checked=wz.prefs.skipSystem!==false;
   $('#wzPage').querySelectorAll('[data-wzmet]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wzmet===wz.prefs.metric)));
   $('#wzTabs').querySelectorAll('[data-wztab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.wztab===wz.tab)));
   wzUpdateRunBar(run?j:null);
@@ -3005,7 +3006,7 @@ function wzUpdateRunBar(j){
   w.hidden=false;
   const elapsed=Math.max(0.5,(Date.now()-Date.parse(j.startedAt))/1000);
   const fps=Math.round((j.files||0)/elapsed);
-  w.innerHTML=`<div class="wz-runbar"><span class="spin"></span><b>Scanning ${esc(j.root)}</b><span class="mono">${fmtN(j.files)} files (${fmtN(fps)}/s) · ${fmtN(j.dirs)} dirs · ${fmtB(j.alloc)}</span><span class="wz-cur">${esc(j.current||'')}</span><button type="button" class="ghost sm" id="wzStopBtn">Stop</button></div>`;
+  w.innerHTML=`<div class="wz-runbar"><span class="spin"></span><b>Scanning ${esc(j.root)}</b>${j.engine==='native'?'<span class="wz-pill">Fast Native</span>':''}<span class="mono">${fmtN(j.files)} files (${fmtN(fps)}/s) · ${fmtN(j.dirs)} dirs · ${fmtB(j.alloc)}</span><span class="wz-cur">${esc(j.current||'')}</span><button type="button" class="ghost sm" id="wzStopBtn">Stop</button></div>`;
   $('#wzStopBtn').onclick=fsCancel;
 }
 function wzApplyTmVis(){
