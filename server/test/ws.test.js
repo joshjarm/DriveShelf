@@ -325,7 +325,44 @@ test('the server closing the connection mid-scan gives protocol', () => withWs({
   const r = await s.scan({ timeoutMs: 3000 });
   assert.equal(r.ok, false);
   assert.equal(r.error, 'protocol');
+  assert.match(r.detail, /code 1000/);
+  assert.match(r.detail, /disk\.query/);
 }));
+
+test('closing during pool.dataset.query retries per-pool with slim select', async () => {
+  let attempts = 0;
+  await withWs({
+    override: {
+      'pool.query': (msg, sock) => {
+        sock.write(serverFrame(0x1, JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: [{ name: 'tank' }, { name: 'backup' }] })));
+        return true;
+      },
+      'pool.dataset.query': (msg, sock) => {
+        attempts++;
+        if (attempts === 1) {
+          // Simulate TrueNAS closing WS with code 1009 (message too big) on combined query
+          const reason = Buffer.from('message too big');
+          const p = Buffer.alloc(2 + reason.length);
+          p.writeUInt16BE(1009, 0);
+          reason.copy(p, 2);
+          sock.write(serverFrame(0x8, p));
+          return true;
+        }
+        const [[filter, opts]] = [msg.params];
+        assert.ok(Array.isArray(opts.select) && opts.select.includes('used'));
+        assert.equal(opts.extra.flat, true);
+        const poolName = filter[0][2];
+        sock.write(serverFrame(0x1, JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: [{ id: poolName, name: poolName }] })));
+        return true;
+      },
+    },
+  }, async (s) => {
+    const r = await s.scan({ only: 'space', timeoutMs: 5000 });
+    assert.equal(r.ok, true, r.detail);
+    assert.equal(attempts, 3); // 1 failed combined + 2 per-pool retries
+    assert.deepEqual(r.datasets.map((d) => d.name), ['tank', 'backup']);
+  });
+});
 
 test('garbage frames give protocol', () => withWs({
   override: { 'system.info': (msg, sock) => { sock.write(Buffer.from([0xf1, 0x00])); return true; } },

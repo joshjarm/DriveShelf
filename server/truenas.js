@@ -167,13 +167,28 @@ const normFp = (s) => String(s || '').toUpperCase();
 const UNREACHABLE = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH',
   'ETIMEDOUT', 'ECONNRESET', 'ECONNABORTED', 'EPIPE', 'EADDRNOTAVAIL']);
 
-function scanTrueNAS(o) {
+const DATASET_SELECT = ['id', 'name', 'type', 'pool', 'encrypted', 'used', 'available', 'encryption',
+  'usedbydataset', 'usedbysnapshots', 'usedbychildren', 'usedbyrefreservation', 'compressratio', 'mountpoint'];
+
+function closeDetail(payload, method) {
+  let msg = 'connection closed by server';
+  if (Buffer.isBuffer(payload) && payload.length >= 2) {
+    const code = payload.readUInt16BE(0);
+    const reason = payload.subarray(2).toString('utf8').replace(/[\r\n]+/g, ' ').trim();
+    msg += ` (code ${code}${reason ? ': ' + reason : ''})`;
+  }
+  if (method) msg += ` during ${method}`;
+  return msg;
+}
+
+function scanOnce(o, opts) {
   return new Promise((resolve) => {
-    let settled = false, req = null, socket = null, ready = false, timer = null;
+    let settled = false, req = null, socket = null, ready = false, timer = null, pingTimer = null;
     const finish = (r) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearInterval(pingTimer);
       try {
         if (socket && !socket.destroyed) {
           if (ready) {
@@ -193,7 +208,7 @@ function scanTrueNAS(o) {
       const { host, apiKey } = o || {};
       const port = (o && o.port) || 443;
       const pin = (o && o.pin) || null;
-      const timeoutMs = (o && o.timeoutMs) || 30000;
+      const timeoutMs = (o && o.timeoutMs) || 60000;
       if (typeof host !== 'string' || !host) return fail('unreachable', 'no host given');
       if (typeof apiKey !== 'string' || !apiKey) return fail('auth', 'no API key given');
       timer = setTimeout(() => fail('timeout', 'no complete answer within ' + timeoutMs + ' ms'), timeoutMs);
@@ -224,6 +239,7 @@ function scanTrueNAS(o) {
       });
       req.on('upgrade', (res, sock, head) => {
         socket = sock;
+        sock.setNoDelay(true);
         sock.on('error', (e) => fail('protocol', e.message));
         if (res.headers['sec-websocket-accept'] !== expectAccept) {
           return fail('not-truenas', 'bad Sec-WebSocket-Accept');
@@ -236,8 +252,13 @@ function scanTrueNAS(o) {
           return fail('cert-changed', 'the TLS certificate fingerprint differs from the saved pin', { pin: fp });
         }
         ready = true;
+        const ctx = { phase: '' };
         const rpc = new Rpc((buf) => { if (!settled) sock.write(buf); });
         const parser = new FrameParser();
+        pingTimer = setInterval(() => {
+          if (!settled && !sock.destroyed) { try { sock.write(encodeFrame(0x9, 'ds')); } catch (e) { /* gone */ } }
+        }, 15000);
+        pingTimer.unref();
         const onChunk = (chunk) => {
           let events;
           try { events = parser.push(chunk); } catch (e) { return fail('protocol', e.message); }
@@ -246,22 +267,28 @@ function scanTrueNAS(o) {
             if (ev.type === 'message') rpc.handle(ev.text);
             else if (ev.type === 'ping') sock.write(encodeFrame(0xa, ev.payload));
             else if (ev.type === 'close') {
-              rpc.rejectAll(new Error('connection closed by server'));
+              const err = new Error(closeDetail(ev.payload, ctx.phase));
+              err.phase = ctx.phase;
+              rpc.rejectAll(err);
               try { sock.end(encodeFrame(0x8, ev.payload.subarray(0, 2))); } catch (e) { /* gone */ }
               return;
             }
           }
         };
         sock.on('data', onChunk);
-        const gone = () => rpc.rejectAll(new Error('connection closed'));
+        const gone = () => {
+          const err = new Error(ctx.phase ? 'connection closed during ' + ctx.phase : 'connection closed');
+          err.phase = ctx.phase;
+          rpc.rejectAll(err);
+        };
         sock.on('close', gone);
         sock.on('end', gone);
         if (head && head.length) onChunk(head);
 
-        session(rpc, apiKey, o.only).then((data) => {
+        session(rpc, apiKey, o.only, ctx, opts).then((data) => {
           if (data.error) return fail(data.error, data.detail);
           finish({ ok: true, kind: 'truenas', at: new Date().toISOString(), pin: fp, ...(o.only ? { only: o.only } : {}), ...data });
-        }, (e) => fail('protocol', e && e.message ? e.message : String(e)));
+        }, (e) => fail('protocol', e && e.message ? e.message : String(e), { phase: e && e.phase || ctx.phase }));
       });
       req.end();
     } catch (e) {
@@ -270,32 +297,68 @@ function scanTrueNAS(o) {
   });
 }
 
+async function scanTrueNAS(o) {
+  const first = await scanOnce(o, { perPool: false });
+  if (first.ok || first.error !== 'protocol' || first.phase !== 'pool.dataset.query') {
+    if (first && 'phase' in first) delete first.phase;
+    return first;
+  }
+  // TrueNAS can close the WS (e.g. code 1009 frame too big) when returning all datasets across all pools at once.
+  // Retry once on a fresh connection, querying one pool at a time with `select` to shrink the payload ~10x.
+  const retry = await scanOnce(o, { perPool: true });
+  if (retry && 'phase' in retry) delete retry.phase;
+  return retry;
+}
+
 // ZFS properties asked for on every dataset: what the dataset view needs to split up the space.
 const DATASET_PROPS = ['used', 'available', 'encryption', 'usedbydataset', 'usedbysnapshots', 'usedbychildren',
   'usedbyrefreservation', 'compressratio', 'mountpoint'];
 
 // only === 'space': skip the disks, for the dataset view's refresh.
-async function session(rpc, apiKey, only) {
+async function session(rpc, apiKey, only, ctx, opts) {
+  const perPool = !!(opts && opts.perPool);
   let ok;
+  ctx.phase = 'auth.login_with_api_key';
   try { ok = await rpc.call('auth.login_with_api_key', [apiKey]); } catch (e) {
     if (e instanceof Error) throw e; // connection trouble, not a rejection by the server
     return { error: 'auth', detail: 'login failed: ' + e.message };
   }
   if (!ok) return { error: 'auth', detail: 'the API key was rejected' };
+  ctx.phase = 'system.info';
   const system = await rpc.call('system.info', []);
+  ctx.phase = 'disk.query';
   const disks = only === 'space' ? [] : await rpc.call('disk.query', [[], { extra: { pools: true } }]);
+  ctx.phase = 'pool.query';
   const pools = await rpc.call('pool.query', []);
   const names = (Array.isArray(pools) ? pools : []).map((p) => p && p.name).filter(Boolean);
   let datasets = [];
   if (names.length) {
-    const filter = [['pool', 'in', names]];
-    try {
-      datasets = await rpc.call('pool.dataset.query', [filter, {
-        extra: { retrieve_children: false, properties: DATASET_PROPS },
-      }]);
-    } catch (e) {
-      if (e instanceof Error) throw e;
-      datasets = await rpc.call('pool.dataset.query', [filter]);
+    ctx.phase = 'pool.dataset.query';
+    if (perPool) {
+      for (const name of names) {
+        const filter = [['pool', '=', name]];
+        let rows;
+        try {
+          rows = await rpc.call('pool.dataset.query', [filter, {
+            select: DATASET_SELECT,
+            extra: { flat: true, retrieve_children: false, properties: DATASET_PROPS },
+          }]);
+        } catch (e) {
+          if (e instanceof Error) throw e;
+          rows = await rpc.call('pool.dataset.query', [filter]);
+        }
+        if (Array.isArray(rows)) datasets.push(...rows);
+      }
+    } else {
+      const filter = [['pool', 'in', names]];
+      try {
+        datasets = await rpc.call('pool.dataset.query', [filter, {
+          extra: { retrieve_children: false, properties: DATASET_PROPS },
+        }]);
+      } catch (e) {
+        if (e instanceof Error) throw e;
+        datasets = await rpc.call('pool.dataset.query', [filter]);
+      }
     }
   }
   return { system, disks, pools, datasets };

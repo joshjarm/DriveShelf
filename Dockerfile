@@ -1,7 +1,9 @@
 FROM node:24-alpine AS builder
 RUN apk add --no-cache gcc musl-dev
 COPY server/ds-scan.c /tmp/ds-scan.c
-RUN gcc -O2 -Wall -Wextra -pthread /tmp/ds-scan.c -o /tmp/ds-scan
+COPY server/ds-hash.c /tmp/ds-hash.c
+RUN gcc -O2 -Wall -Wextra -pthread /tmp/ds-scan.c -o /tmp/ds-scan && \
+    gcc -O3 -Wall -Wextra -pthread /tmp/ds-hash.c -o /tmp/ds-hash
 
 FROM node:24-alpine
 
@@ -13,7 +15,8 @@ WORKDIR /app
 COPY index.html ./
 COPY server/ ./server/
 COPY --from=builder /tmp/ds-scan ./server/ds-scan
-RUN rm -f ./server/ds-scan.c
+COPY --from=builder /tmp/ds-hash ./server/ds-hash
+RUN rm -f ./server/ds-scan.c ./server/ds-hash.c
 
 ENV PORT=8484 \
     DATA_DIR=/data \

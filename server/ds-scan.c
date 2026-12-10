@@ -232,8 +232,52 @@ static void queue_push_batch(const WorkList *wl) {
     pthread_mutex_unlock(&q_mu);
 }
 
-static void scan_one_dir(OutBuf *b, WorkList *pending, const WorkItem *w) {
+typedef struct {
+    uint64_t ino;
+    uint32_t name_off;
+    uint16_t nlen;
+    uint8_t  d_type;
+} DirEnt;
+
+typedef struct {
+    DirEnt *ents;
+    size_t len, cap;
+    char *names;
+    size_t nlen, ncap;
+} DirSnap;
+
+static int cmp_dirent_ino(const void *a, const void *b) {
+    uint64_t ia = ((const DirEnt *)a)->ino;
+    uint64_t ib = ((const DirEnt *)b)->ino;
+    return (ia > ib) - (ia < ib);
+}
+
+static void dirsnap_push(DirSnap *ds, uint64_t ino, uint8_t d_type, const char *name, size_t len) {
+    if (ds->len == ds->cap) {
+        size_t nc = ds->cap ? ds->cap * 2 : 128;
+        DirEnt *p = (DirEnt *)realloc(ds->ents, nc * sizeof(DirEnt));
+        if (!p) _exit(2);
+        ds->ents = p;
+        ds->cap = nc;
+    }
+    if (ds->nlen + len + 1 > ds->ncap) {
+        size_t nc = ds->ncap ? ds->ncap * 2 : 4096;
+        while (nc < ds->nlen + len + 1) nc *= 2;
+        char *p = (char *)realloc(ds->names, nc);
+        if (!p) _exit(2);
+        ds->names = p;
+        ds->ncap = nc;
+    }
+    uint32_t off = (uint32_t)ds->nlen;
+    memcpy(ds->names + off, name, len + 1);
+    ds->nlen += len + 1;
+    ds->ents[ds->len++] = (DirEnt){ .ino = ino, .name_off = off, .nlen = (uint16_t)(len > 65535 ? 65535 : len), .d_type = d_type };
+}
+
+static void scan_one_dir(OutBuf *b, WorkList *pending, DirSnap *snap, const WorkItem *w) {
     pending->len = 0;
+    snap->len = 0;
+    snap->nlen = 0;
     int fd = open(w->path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (fd < 0) {
         emit_err(b, w->id, errno, "", 0);
@@ -247,7 +291,7 @@ static void scan_one_dir(OutBuf *b, WorkList *pending, const WorkItem *w) {
         return;
     }
 
-    size_t base_len = strlen(w->path);
+    /* Phase 1: read all entries quickly, then sort by d_ino so ZFS reads dnode blocks sequentially. */
     struct dirent *ent;
     for (;;) {
         errno = 0;
@@ -258,15 +302,27 @@ static void scan_one_dir(OutBuf *b, WorkList *pending, const WorkItem *w) {
         }
         const char *name = ent->d_name;
         if (should_skip(name, w->depth)) continue;
-        size_t nlen = strlen(name);
+        dirsnap_push(snap, (uint64_t)ent->d_ino, (uint8_t)ent->d_type, name, strlen(name));
+    }
+
+    if (snap->len > 16) {
+        qsort(snap->ents, snap->len, sizeof(DirEnt), cmp_dirent_ino);
+    }
+
+    /* Phase 2: stat files in ascending inode order and queue subdirectories. */
+    size_t base_len = strlen(w->path);
+    for (size_t i = 0; i < snap->len; i++) {
+        const DirEnt *de = &snap->ents[i];
+        const char *name = snap->names + de->name_off;
+        size_t nlen = de->nlen;
 
         int is_dir = 0;
         struct stat st;
         int have_st = 0;
 
-        if (ent->d_type == DT_DIR) {
+        if (de->d_type == DT_DIR) {
             is_dir = 1;
-        } else if (ent->d_type == DT_UNKNOWN) {
+        } else if (de->d_type == DT_UNKNOWN) {
             if (fstatat(fd, name, &st, AT_SYMLINK_NOFOLLOW) != 0) {
                 emit_err(b, w->id, errno, name, nlen);
                 continue;
@@ -309,6 +365,7 @@ static void *worker_main(void *arg) {
     OutBuf ob = { .data = (uint8_t *)malloc(OUT_BUF_CAP), .len = 0, .cap = OUT_BUF_CAP };
     if (!ob.data) _exit(2);
     WorkList pending = { 0 };
+    DirSnap snap = { 0 };
 
     for (;;) {
         pthread_mutex_lock(&q_mu);
@@ -324,7 +381,7 @@ static void *worker_main(void *arg) {
         q_active++;
         pthread_mutex_unlock(&q_mu);
 
-        scan_one_dir(&ob, &pending, &w);
+        scan_one_dir(&ob, &pending, &snap, &w);
         free(w.path);
 
         pthread_mutex_lock(&q_mu);
@@ -336,15 +393,17 @@ static void *worker_main(void *arg) {
     out_flush(&ob);
     free(ob.data);
     free(pending.items);
+    free(snap.ents);
+    free(snap.names);
     return NULL;
 }
 
 int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_IGN);
     long cpus = sysconf(_SC_NPROCESSORS_ONLN);
-    int threads = (int)(cpus > 0 ? cpus * 2 : 8);
+    int threads = (int)(cpus > 0 ? cpus : 8);
     if (threads < 4) threads = 4;
-    if (threads > 16) threads = 16;
+    if (threads > 8) threads = 8;
 
     const char *root_path = NULL;
     for (int i = 1; i < argc; i++) {

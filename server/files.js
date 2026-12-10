@@ -11,6 +11,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const cp = require('node:child_process');
+const blake3 = require('./blake3');
 
 const DIR_FILES = 24; // default biggest files returned per folder by legacy tree()
 const TOP_FILES = 200; // biggest files kept for the whole root
@@ -18,7 +19,7 @@ const MAX_TYPES = 4000; // distinct file types tracked; any beyond go into "(oth
 const MAX_STORED_FILES = 1500000; // safety ceiling on individual file records kept per scan
 const WORKERS = 32; // folders read at once in JS fallback
 const STAT_BATCH = 128; // lstat calls in flight per folder in JS fallback
-const SYSTEM_SKIP_DIRS = ['.ix-apps', 'ix-applications', '.system'];
+const SYSTEM_SKIP_DIRS = ['.ix-apps', 'ix-apps', 'ix-applications', '.system'];
 const SYSTEM_SKIP_SET = new Set(SYSTEM_SKIP_DIRS);
 const KIDS_MAX = 300; // default subfolders returned per folder by legacy tree()
 const KIDS_NESTED = 40; // subfolders of each subfolder when depth is 2
@@ -359,15 +360,21 @@ function createFiles(opts) {
   const now = opts.now || Date.now;
   const maxStoredFiles = opts.maxStoredFiles || MAX_STORED_FILES;
   const nativeBinOpt = opts.nativeBin !== undefined ? opts.nativeBin : path.join(__dirname, 'ds-scan');
+  const hashBinOpt = opts.hashBin !== undefined ? opts.hashBin : path.join(__dirname, 'ds-hash');
 
   function findNativeBin() {
     if (!nativeBinOpt) return null;
     try { fs.accessSync(nativeBinOpt, fs.constants.X_OK); return nativeBinOpt; } catch (e) { return null; }
   }
+  function findHashBin() {
+    if (!hashBinOpt) return null;
+    try { fs.accessSync(hashBinOpt, fs.constants.X_OK); return hashBinOpt; } catch (e) { return null; }
+  }
 
   const results = new Map(); // root -> finished live scan
   const archiveCache = new Map(); // scanId -> loaded full archive (LRU order)
   let job = null; // the running or last scan
+  let dupJob = null; // the running or last BLAKE3 duplicate verification job
 
   if (scansDir) {
     try { fs.mkdirSync(scansDir, { recursive: true }); } catch (e) { /* best effort */ }
@@ -426,10 +433,25 @@ function createFiles(opts) {
         if (typeof v === 'string' && HEX_RE.test(v)) { out.groups[gk] = v.toLowerCase(); n++; }
       }
     }
+    if (Array.isArray(d.rules)) {
+      const rules = [];
+      for (const r of d.rules.slice(0, 64)) {
+        if (!isObj(r) || typeof r.color !== 'string' || !HEX_RE.test(r.color)) continue;
+        const exts = Array.isArray(r.exts)
+          ? [...new Set(r.exts.map((e) => String(e || '').trim().toLowerCase().replace(/^\./, '').slice(0, 24)).filter(Boolean))].slice(0, 200)
+          : [];
+        rules.push({ color: r.color.toLowerCase(), exts });
+      }
+      out.rules = rules;
+    }
     return out;
   }
   let fileColors = loadColors();
-  function getColors() { return { ext: { ...fileColors.ext }, groups: { ...fileColors.groups } }; }
+  function getColors() {
+    const c = { ext: { ...fileColors.ext }, groups: { ...fileColors.groups } };
+    if (Array.isArray(fileColors.rules)) c.rules = fileColors.rules.map((r) => ({ color: r.color, exts: [...r.exts] }));
+    return c;
+  }
   function setColors(raw) {
     fileColors = cleanColors(raw);
     if (colorsFile) {
@@ -475,6 +497,7 @@ function createFiles(opts) {
         poolInfo: doc.poolInfo || null,
         datasets: doc.datasets || null,
         colors: doc.colors || null,
+        verifiedDups: isObj(doc.verifiedDups) ? doc.verifiedDups : null,
         errors: Number(doc.errors) || 0,
         errSamples: Array.isArray(doc.errSamples) ? doc.errSamples : [],
         tree,
@@ -892,26 +915,25 @@ function createFiles(opts) {
     const { dir: startDir, parts } = found;
     const o = isObj(opts) ? opts : {};
     const metric = o.metric === 's' ? 's' : 'a';
-    const maxNodes = Math.max(100, Math.min(15000, (o.maxNodes | 0) || 5000));
+    const maxNodes = Math.max(100, Math.min(60000, (o.maxNodes | 0) || 30000));
     const foldersOnly = !!o.foldersOnly;
     const valDir = (d) => (metric === 's' ? d.s : d.a);
     const valFile = (f) => (metric === 's' ? f[2] : f[1]);
 
-    const makeOut = (d) => ({ n: d.n, a: d.a, s: d.s, f: d.f, d: d.d, m: d.m || 0, k: [], t: [], o: null });
+    const makeOut = (d) => ({ n: d.n, a: d.a, s: d.s, f: d.f, d: d.d, m: d.m || 0, k: [], t: [] });
     const rootOut = makeOut(startDir);
-    const allOut = [[startDir, rootOut]];
+    const allOut = [];
     const heap = [];
 
     const pushDir = (d, outNode) => {
       const kArr = metric === 'a' ? d.k : d.k.slice().sort((x, y) => y.s - x.s);
       const tArr = foldersOnly ? [] : (metric === 'a' ? d.t : d.t.slice().sort((x, y) => y[2] - x[2]));
-      const nextPri = (ki, ti) => {
-        const kv = ki < kArr.length ? valDir(kArr[ki]) : -1;
-        const tv = ti < tArr.length ? valFile(tArr[ti]) : -1;
-        return kv >= tv ? kv : tv;
-      };
-      const pri = nextPri(0, 0);
-      if (pri > 0) heapPush(heap, { pri, kArr, tArr, ki: 0, ti: 0, outNode });
+      const st = { pri: 0, kArr, tArr, ki: 0, ti: 0, outNode };
+      allOut.push([d, outNode, st]);
+      const kv = kArr.length ? valDir(kArr[0]) : -1;
+      const tv = tArr.length ? valFile(tArr[0]) : -1;
+      const pri = kv >= tv ? kv : tv;
+      if (pri > 0) { st.pri = pri; heapPush(heap, st); }
     };
 
     pushDir(startDir, rootOut);
@@ -925,7 +947,6 @@ function createFiles(opts) {
         const child = st.kArr[st.ki++];
         const childOut = makeOut(child);
         st.outNode.k.push(childOut);
-        allOut.push([child, childOut]);
         emitted++;
         pushDir(child, childOut);
       } else {
@@ -939,20 +960,52 @@ function createFiles(opts) {
       if (nextPri > 0) { st.pri = nextPri; heapPush(heap, st); }
     }
 
-    // Compute unexpanded remainder per folder so treemap areas are 100% proportional.
-    for (const [src, out] of allOut) {
-      let sumA = 0, sumS = 0, sumF = 0;
-      for (const k of out.k) { sumA += k.a; sumS += k.s; sumF += k.f; }
-      for (const t of out.t) { sumA += t[1]; sumS += t[2]; sumF++; }
-      const remA = Math.max(0, src.a - sumA);
-      const remS = Math.max(0, src.s - sumS);
-      const remF = Math.max(0, src.f - sumF);
-      if ((metric === 's' ? remS : remA) > 0 && (out.k.length || out.t.length)) {
-        out.o = [remA, remS, remF];
+    // Aggregate any unexpanded remainder by file extension so the treemap NEVER draws giant gray "smaller files" blobs!
+    const sumByExt = (kSlice, tSlice, overflow) => {
+      const byExt = new Map();
+      const add = (ext, a, s, f) => {
+        if (!(a > 0 || s > 0)) return;
+        const cur = byExt.get(ext);
+        if (cur) { cur[1] += a; cur[2] += s; cur[3] += f; }
+        else byExt.set(ext, [ext, a, s, f]);
+      };
+      for (const f of tSlice) add(extOf(f[0]), f[1], f[2], 1);
+      if (overflow && overflow.f > 0) add('', overflow.a, overflow.s, overflow.f);
+      if (kSlice.length) {
+        const stack = kSlice.slice();
+        while (stack.length) {
+          const d = stack.pop();
+          for (const f of d.t) add(extOf(f[0]), f[1], f[2], 1);
+          if (d.o.f > 0) add('', d.o.a, d.o.s, d.o.f);
+          for (const k of d.k) stack.push(k);
+        }
+      }
+      const list = [...byExt.values()].sort((x, y) => (metric === 's' ? y[2] - x[2] : y[1] - x[1]));
+      if (list.length > 16) {
+        let ra = 0, rs = 0, rf = 0;
+        for (let i = 15; i < list.length; i++) { ra += list[i][1]; rs += list[i][2]; rf += list[i][3]; }
+        list.length = 15;
+        list.push(['', ra, rs, rf]);
+      }
+      return list;
+    };
+
+    for (const [src, out, st] of allOut) {
+      const remK = st.kArr.slice(st.ki);
+      const remT = st.tArr.slice(st.ti);
+      const hasRem = remK.length > 0 || remT.length > 0 || src.o.f > 0;
+      if (hasRem) {
+        if (out.k.length || out.t.length) {
+          const oe = sumByExt(remK, remT, src.o);
+          if (oe.length) out.oe = oe;
+        } else if (!foldersOnly) {
+          // Unexpanded leaf folder: attach dominant extension so it renders in its real file-type color!
+          const oe = sumByExt(remK, remT, src.o);
+          if (oe.length) out.oe = oe;
+        }
       }
       if (!out.k.length) delete out.k;
       if (!out.t.length) delete out.t;
-      if (!out.o) delete out.o;
     }
 
     return {
@@ -1173,6 +1226,39 @@ function createFiles(opts) {
       .sort((x, y) => y.saved - x.saved)
       .slice(0, 40);
 
+    let verifiedDuplicates = null;
+    if (isObj(r.verifiedDups) && Array.isArray(r.verifiedDups.groups)) {
+      const vd = r.verifiedDups;
+      const vp = vd.path || '/';
+      const curPath = basePath || '/';
+      const matchesScope = vp === curPath || vp === '/' || (curPath.startsWith(vp + '/'));
+      if (matchesScope) {
+        if (vp === curPath) {
+          verifiedDuplicates = vd;
+        } else {
+          const pref = curPath + '/';
+          const subGroups = [];
+          let subWaste = 0;
+          for (const g of vd.groups) {
+            const subFiles = (g.files || []).filter((f) => f.path === curPath || f.path.startsWith(pref));
+            if (subFiles.length < 2) continue;
+            const allocAvg = subFiles.reduce((acc, x) => acc + x.a, 0) / subFiles.length;
+            const waste = Math.round((subFiles.length - 1) * allocAvg);
+            subWaste += waste;
+            subGroups.push({
+              ...g,
+              count: subFiles.length,
+              waste,
+              sameName: new Set(subFiles.map((x) => x.name.toLowerCase())).size === 1,
+              files: subFiles,
+            });
+          }
+          subGroups.sort((x, y) => y.waste - x.waste);
+          verifiedDuplicates = { ...vd, path: curPath, totalGroups: subGroups.length, totalWaste: subWaste, groups: subGroups };
+        }
+      }
+    }
+
     return {
       root: r.root,
       ...(r.scanId ? { scanId: r.scanId } : {}),
@@ -1181,10 +1267,351 @@ function createFiles(opts) {
       topFiles,
       topOwnDirs,
       duplicates: { groups: dupGroups, totalWaste: totalDupWaste },
+      verifiedDuplicates,
       ageBuckets: ageDefs.map(({ key, label, a, s, f }) => ({ key, label, a, s, f })),
       compression: { dirs: compDirs, types: compTypes },
       types: allTypes,
     };
+  }
+
+  // ---- 3-Stage BLAKE3 Duplicate Verifier ----
+  // Stage 1: Exact logical size match (already in memory, 0 disk I/O)
+  // Stage 2: Partial BLAKE3 pre-hash (first 16 KiB + middle 16 KiB + last 16 KiB) for files > 64 KiB
+  // Stage 3: Full-file 256-bit BLAKE3 confirmation on Stage 2 survivors (+ small files <= 64 KiB)
+  function dupVerifyStatus() {
+    if (!dupJob) return { running: false, job: null };
+    const elapsedMs = Math.max(1, (dupJob.finishedAt || now()) - dupJob.startedAt);
+    return {
+      running: dupJob.state === 'running',
+      job: {
+        root: dupJob.root,
+        path: dupJob.path,
+        algo: 'blake3',
+        engine: dupJob.engine,
+        state: dupJob.state, // 'running' | 'done' | 'cancelled' | 'error'
+        stage: dupJob.stage, // 1 | 2 | 3
+        startedAt: new Date(dupJob.startedAt).toISOString(),
+        ms: elapsedMs,
+        candidateGroups: dupJob.candidateGroups,
+        candidateFiles: dupJob.candidateFiles,
+        stage2Done: dupJob.stage2Done,
+        stage2Total: dupJob.stage2Total,
+        stage2Eliminated: dupJob.stage2Eliminated,
+        stage3Done: dupJob.stage3Done,
+        stage3Total: dupJob.stage3Total,
+        confirmedGroups: dupJob.confirmedGroups,
+        confirmedWaste: dupJob.confirmedWaste,
+        bytesRead: dupJob.bytesRead,
+        bytesPerSec: Math.round(dupJob.bytesRead / (elapsedMs / 1000)),
+        errors: dupJob.errors,
+        error: dupJob.error || null,
+      },
+    };
+  }
+
+  function cancelDupVerify() {
+    if (!dupJob || dupJob.state !== 'running') return { ok: true, running: false };
+    dupJob.cancel = true;
+    if (dupJob.ac) { try { dupJob.ac.abort(); } catch (e) { /* ignore */ } }
+    if (dupJob.proc) { try { dupJob.proc.kill('SIGTERM'); } catch (e) { /* ignore */ } }
+    return { ok: true, running: true };
+  }
+
+  function runHashBatch(dj, items, mode, onProgress) {
+    if (!items.length) return Promise.resolve(new Map());
+    const bin = findHashBin();
+    const canNative = !!bin && items.every((it) => !/[\r\n\t]/.test(it.abs));
+    if (canNative) {
+      return new Promise((resolve, reject) => {
+        const out = new Map();
+        const proc = cp.spawn(bin, [], { stdio: ['pipe', 'pipe', 'pipe'] });
+        dj.proc = proc;
+        let rem = '';
+        let errText = '';
+
+        const handleLine = (line) => {
+          if (!line) return;
+          const parts = line.split('\t');
+          const tag = parts[0];
+          const idx = Number(parts[1]);
+          if (tag === 'OK') {
+            const hash = parts[2];
+            const bytesRead = Number(parts[3]) || 0;
+            const actualSize = Number(parts[4]) || 0;
+            out.set(idx, { ok: true, hash, bytesRead, actualSize });
+            dj.bytesRead += bytesRead;
+          } else if (tag === 'CHG') {
+            out.set(idx, { ok: false, sizeChanged: true });
+          } else {
+            out.set(idx, { ok: false, error: parts[2] || 'err' });
+            dj.errors++;
+          }
+          onProgress();
+        };
+
+        proc.stdout.setEncoding('utf8');
+        proc.stdout.on('data', (chunk) => {
+          rem += chunk;
+          let nl;
+          while ((nl = rem.indexOf('\n')) >= 0) {
+            handleLine(rem.slice(0, nl).trim());
+            rem = rem.slice(nl + 1);
+          }
+        });
+        proc.stderr.setEncoding('utf8');
+        proc.stderr.on('data', (c) => { if (errText.length < 4000) errText += c; });
+        proc.on('error', (e) => { dj.proc = null; reject(e); });
+        proc.on('close', (code) => {
+          dj.proc = null;
+          if (rem.trim()) handleLine(rem.trim());
+          if (dj.cancel) return resolve(out);
+          if (code !== 0) return reject(new Error(errText.trim() || ('ds-hash exited with code ' + code)));
+          resolve(out);
+        });
+
+        proc.stdin.on('error', () => { /* child exited or killed */ });
+        const lines = items.map((it) => `${it.idx}\t${mode}\t${it.size}\t${it.abs}\n`).join('');
+        proc.stdin.end(lines);
+      });
+    }
+
+    // Pure-JS BLAKE3 fallback (4 concurrent file readers)
+    return new Promise((resolve) => {
+      const out = new Map();
+      let cursor = 0;
+      let active = 0;
+      const CONC = 4;
+      const pump = () => {
+        if (dj.cancel) {
+          if (active === 0) resolve(out);
+          return;
+        }
+        while (active < CONC && cursor < items.length) {
+          const it = items[cursor++];
+          active++;
+          const p = mode === 'P'
+            ? blake3.hashFilePartial(it.abs, it.size)
+            : blake3.hashFileFull(it.abs, { signal: dj.ac && dj.ac.signal });
+          p.then((res) => {
+            if (res.sizeChanged) {
+              out.set(it.idx, { ok: false, sizeChanged: true });
+            } else {
+              out.set(it.idx, { ok: true, hash: res.hash, bytesRead: res.bytesRead, actualSize: res.actualSize != null ? res.actualSize : res.bytesRead });
+              dj.bytesRead += res.bytesRead;
+            }
+          }).catch(() => {
+            if (!dj.cancel) {
+              out.set(it.idx, { ok: false, error: 'io' });
+              dj.errors++;
+            }
+          }).finally(() => {
+            active--;
+            if (!dj.cancel) onProgress();
+            if (active === 0 && (dj.cancel || cursor >= items.length)) resolve(out);
+            else pump();
+          });
+        }
+        if (active === 0 && cursor >= items.length) resolve(out);
+      };
+      pump();
+    });
+  }
+
+  function startDupVerify(root, opts) {
+    if (dupJob && dupJob.state === 'running') {
+      return { ok: false, error: 'busy', status: dupVerifyStatus() };
+    }
+    const r = results.get(root);
+    if (!r) return { ok: false, error: 'not-found', detail: 'no live scan found for that root' };
+    const o = isObj(opts) ? opts : {};
+    const found = findDir(r.tree, o.path || '');
+    if (!found) return { ok: false, error: 'not-found', detail: 'folder not found in scan' };
+    const { dir: startDir, parts } = found;
+    const basePath = parts.length ? '/' + parts.join('/') : '';
+    const scopePath = basePath || '/';
+    const minSize = Math.max(1, Math.min(1024 * 1024 * 1024, Number(o.minSize) || 1024));
+    const rootAbs = path.join(scanDir, r.root);
+
+    // Stage 1: Group all candidate files by exact logical size
+    const bySize = new Map();
+    const stack = [[startDir, basePath]];
+    while (stack.length) {
+      const [d, p] = stack.pop();
+      for (const f of d.t) {
+        const [name, a, s, m] = f;
+        if (s < minSize || a <= 0) continue;
+        const full = p + '/' + name;
+        let arr = bySize.get(s);
+        const rec = { path: full, name, dir: p || '/', a, s, m: m || 0, ext: extOf(name), abs: path.join(rootAbs, full.slice(1)) };
+        if (!arr) {
+          if (bySize.size < 300000) bySize.set(s, [rec]);
+        } else if (arr.length < 200) {
+          arr.push(rec);
+        }
+      }
+      for (const k of d.k) stack.push([k, p + '/' + k.n]);
+    }
+
+    const sizeGroups = [];
+    let candidateFiles = 0;
+    for (const [s, files] of bySize.entries()) {
+      if (files.length < 2) continue;
+      sizeGroups.push({ s, files, potWaste: (files.length - 1) * s });
+      candidateFiles += files.length;
+    }
+    sizeGroups.sort((x, y) => y.potWaste - x.potWaste);
+
+    const engine = findHashBin() ? 'native' : 'js';
+    const dj = {
+      root: r.root,
+      path: scopePath,
+      minSize,
+      engine,
+      state: 'running',
+      stage: 1,
+      startedAt: now(),
+      finishedAt: 0,
+      candidateGroups: sizeGroups.length,
+      candidateFiles,
+      stage2Done: 0,
+      stage2Total: 0,
+      stage2Eliminated: 0,
+      stage3Done: 0,
+      stage3Total: 0,
+      confirmedGroups: 0,
+      confirmedWaste: 0,
+      bytesRead: 0,
+      errors: 0,
+      error: null,
+      cancel: false,
+      proc: null,
+      ac: typeof AbortController === 'function' ? new AbortController() : null,
+    };
+    dupJob = dj;
+
+    (async () => {
+      try {
+        const stage2Items = [];
+        const stage3Direct = []; // files <= PARTIAL_THRESHOLD skip Stage 2
+        let nextIdx = 0;
+        for (const g of sizeGroups) {
+          if (g.s > blake3.PARTIAL_THRESHOLD) {
+            for (const f of g.files) stage2Items.push({ idx: nextIdx++, abs: f.abs, size: g.s, file: f, groupSize: g.s });
+          } else {
+            for (const f of g.files) stage3Direct.push({ idx: nextIdx++, abs: f.abs, size: g.s, file: f, groupSize: g.s });
+          }
+        }
+
+        dj.stage = 2;
+        dj.stage2Total = stage2Items.length;
+        const stage3Items = [...stage3Direct];
+
+        if (stage2Items.length && !dj.cancel) {
+          const pRes = await runHashBatch(dj, stage2Items, 'P', () => { dj.stage2Done++; });
+          if (!dj.cancel) {
+            // Sub-group Stage 2 items by exact size + partial BLAKE3 hash
+            const byPartial = new Map();
+            for (const it of stage2Items) {
+              const res = pRes.get(it.idx);
+              if (!res || !res.ok) continue;
+              const k = it.groupSize + ':' + res.hash;
+              const arr = byPartial.get(k);
+              if (arr) arr.push(it); else byPartial.set(k, [it]);
+            }
+            for (const arr of byPartial.values()) {
+              if (arr.length < 2) {
+                dj.stage2Eliminated += arr.length;
+              } else {
+                for (const it of arr) stage3Items.push(it);
+              }
+            }
+          }
+        }
+
+        if (dj.cancel) {
+          dj.state = 'cancelled';
+          dj.finishedAt = now();
+          return;
+        }
+
+        dj.stage = 3;
+        dj.stage3Total = stage3Items.length;
+        const confirmed = [];
+        let totalWaste = 0;
+
+        if (stage3Items.length) {
+          const fRes = await runHashBatch(dj, stage3Items, 'F', () => { dj.stage3Done++; });
+          if (!dj.cancel) {
+            // Group confirmed duplicates by exact live bytesRead + full 256-bit BLAKE3 digest
+            const byFull = new Map();
+            for (const it of stage3Items) {
+              const res = fRes.get(it.idx);
+              if (!res || !res.ok || !res.hash) continue;
+              const k = res.bytesRead + ':' + res.hash;
+              let entry = byFull.get(k);
+              if (!entry) { entry = { hash: res.hash, s: res.bytesRead, files: [] }; byFull.set(k, entry); }
+              const f = it.file;
+              entry.files.push({ path: f.path, name: f.name, dir: f.dir, a: f.a, s: res.bytesRead, m: f.m, ext: f.ext });
+            }
+            for (const entry of byFull.values()) {
+              if (entry.files.length < 2) continue;
+              const files = entry.files;
+              const sameName = new Set(files.map((x) => x.name.toLowerCase())).size === 1;
+              const allocAvg = files.reduce((acc, x) => acc + x.a, 0) / files.length;
+              const waste = Math.round((files.length - 1) * allocAvg);
+              totalWaste += waste;
+              confirmed.push({
+                hash: entry.hash,
+                algo: 'blake3',
+                s: entry.s,
+                a: files[0].a,
+                count: files.length,
+                waste,
+                sameName,
+                ext: files[0].ext,
+                files,
+              });
+            }
+            confirmed.sort((x, y) => y.waste - x.waste || y.s - x.s);
+          }
+        }
+
+        if (dj.cancel) {
+          dj.state = 'cancelled';
+          dj.finishedAt = now();
+          return;
+        }
+
+        dj.confirmedGroups = confirmed.length;
+        dj.confirmedWaste = totalWaste;
+        dj.state = 'done';
+        dj.finishedAt = now();
+
+        r.verifiedDups = {
+          algo: 'blake3',
+          engine: dj.engine,
+          path: scopePath,
+          minSize,
+          at: new Date(dj.finishedAt).toISOString(),
+          ms: dj.finishedAt - dj.startedAt,
+          candidateGroups: dj.candidateGroups,
+          candidateFiles: dj.candidateFiles,
+          stage2Eliminated: dj.stage2Eliminated,
+          fullHashedFiles: dj.stage3Done,
+          bytesRead: dj.bytesRead,
+          errors: dj.errors,
+          totalGroups: confirmed.length,
+          totalWaste,
+          groups: confirmed.slice(0, 500),
+        };
+      } catch (e) {
+        dj.state = dj.cancel ? 'cancelled' : 'error';
+        dj.error = e && e.message ? e.message : String(e);
+        dj.finishedAt = now();
+      }
+    })();
+
+    return { ok: true, status: dupVerifyStatus() };
   }
 
   // Compare two scans (live or saved) and return per-folder & per-extension deltas.
@@ -1285,6 +1712,8 @@ function createFiles(opts) {
       typeCount: Array.isArray(doc.types) ? doc.types.length : 0,
       hasDatasets: !!doc.datasets,
       hasPoolInfo: !!doc.poolInfo,
+      hasVerifiedDups: !!(isObj(doc.verifiedDups) && Array.isArray(doc.verifiedDups.groups)),
+      verifiedDupGroups: isObj(doc.verifiedDups) ? (doc.verifiedDups.totalGroups || 0) : 0,
       poolDrives: doc.poolInfo && Array.isArray(doc.poolInfo.drives) ? doc.poolInfo.drives.length : 0,
       archiveBytes: gz.length,
     };
@@ -1364,6 +1793,7 @@ function createFiles(opts) {
         poolInfo: isObj(a.poolInfo) ? a.poolInfo : (isObj(opts.poolInfo) ? opts.poolInfo : null),
         datasets: isObj(a.datasets) ? a.datasets : (isObj(opts.datasets) ? opts.datasets : null),
         colors: isObj(a.colors) ? cleanColors(a.colors) : null,
+        verifiedDups: isObj(a.verifiedDups) ? a.verifiedDups : null,
         types: idx.types,
         top: idx.top,
         tree,
@@ -1400,6 +1830,7 @@ function createFiles(opts) {
       poolInfo: isObj(opts.poolInfo) ? opts.poolInfo : (src.poolInfo || null),
       datasets: isObj(opts.datasets) ? opts.datasets : (src.datasets || null),
       colors: includeColors ? (isObj(opts.colors) ? cleanColors(opts.colors) : getColors()) : null,
+      verifiedDups: src.verifiedDups || null,
       types: src.types,
       top: src.top,
       tree: src.tree,
@@ -1418,6 +1849,7 @@ function createFiles(opts) {
       poolInfo: loaded.poolInfo || null,
       datasets: loaded.datasets || null,
       colors: loaded.colors || null,
+      verifiedDups: loaded.verifiedDups || null,
     };
   }
 
@@ -1445,6 +1877,7 @@ function createFiles(opts) {
         poolInfo: loaded.poolInfo,
         datasets: loaded.datasets,
         colors: loaded.colors,
+        verifiedDups: loaded.verifiedDups || null,
         types: loaded.types,
         top: loaded.top,
         tree: loaded.tree,
@@ -1472,12 +1905,36 @@ function createFiles(opts) {
     return true;
   }
 
-  function exportScan(ref, format) {
+  function exportScan(ref, format, relPath) {
     const r = resolveScan(ref);
     if (!r) return null;
     const baseName = String((r.meta && r.meta.name) || r.root || 'scan')
       .replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'scan';
+    if (format === 'types-csv') {
+      const totA = r.tree.a || 1;
+      const lines = ['Extension,Percent,Size,Allocated,Files'];
+      for (const t of r.types) {
+        const pct = (t.a / totA * 100).toFixed(2) + '%';
+        lines.push([csvEsc(t.ext ? '.' + t.ext : '(no extension)'), pct, t.s, t.a, t.f].join(','));
+      }
+      return {
+        contentType: 'text/csv; charset=utf-8',
+        filename: baseName + '-file-types.csv',
+        body: Buffer.from(lines.join('\r\n') + '\r\n', 'utf8'),
+      };
+    }
     if (format === 'csv') {
+      if (relPath && relPath !== '/') {
+        const found = findDir(r.tree, relPath);
+        if (!found) return null;
+        const sub = { root: r.root + '/' + found.parts.join('/'), tree: found.dir };
+        const subName = found.parts[found.parts.length - 1].replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 40) || 'folder';
+        return {
+          contentType: 'text/csv; charset=utf-8',
+          filename: baseName + '-' + subName + '-wiztree.csv',
+          body: Buffer.from(serializeCsv(sub), 'utf8'),
+        };
+      }
       return {
         contentType: 'text/csv; charset=utf-8',
         filename: baseName + '-wiztree.csv',
@@ -1497,6 +1954,7 @@ function createFiles(opts) {
       poolInfo: r.poolInfo || null,
       datasets: r.datasets || null,
       colors: r.colors || getColors(),
+      verifiedDups: r.verifiedDups || null,
       types: r.types,
       top: r.top,
       tree: r.tree,
@@ -1518,6 +1976,7 @@ function createFiles(opts) {
 
   return {
     roots, status, start, cancel, tree, report, treemap, search, insights, compareScans,
+    startDupVerify, dupVerifyStatus, cancelDupVerify,
     listScans, saveScan, getScanDetail, updateScanMeta, deleteScan, exportScan,
     getColors, setColors, scanDir,
   };

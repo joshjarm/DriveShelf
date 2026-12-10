@@ -842,8 +842,17 @@ button.ust-go:hover{text-decoration:underline}
 .wz-delta-pos{color:var(--warn)}.wz-delta-neg{color:var(--ok)}
 .wz-age-row{display:grid;grid-template-columns:100px minmax(0,1fr) 90px 80px;gap:10px;align-items:center;font-size:12.5px}
 .wz-dup-grp{border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:var(--row);display:grid;gap:5px}
+.wz-dup-grp.verified{border-color:color-mix(in srgb,var(--ok) 38%,var(--line))}
 .wz-dup-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
 .wz-dup-files{display:grid;gap:2px;padding-left:10px;border-left:2px solid var(--line2);font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.wz-pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.wz-hash{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:6px;border:1px solid var(--line2);background:var(--bg2);color:var(--muted);cursor:pointer}
+.wz-hash:hover{color:var(--ink);border-color:var(--accent)}
+.wz-dup-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--row)}
+.wz-dup-bar.verified{border-color:color-mix(in srgb,var(--ok) 42%,var(--line));background:color-mix(in srgb,var(--ok) 7%,var(--row))}
+.wz-dup-prog{width:100%;display:grid;gap:5px}
+.wz-dup-progbar{height:7px;border-radius:999px;background:var(--bg2);overflow:hidden;border:1px solid var(--line)}
+.wz-dup-progbar>i{display:block;height:100%;background:var(--accent);transition:width .25s ease}
 
 /* Status bar */
 .wz-status{display:flex;align-items:center;gap:12px;padding:4px 12px;border-top:1px solid var(--line);background:var(--panel2);font-size:11.5px;font-family:var(--mono);color:var(--muted);flex:none;min-width:0}
@@ -865,6 +874,19 @@ button.ust-go:hover{text-decoration:underline}
 .wz-crow .wz-cmeta{flex:1;min-width:0;display:grid;gap:1px}
 .wz-crow small{font-family:var(--mono);font-size:10.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wz-cform{display:grid;gap:10px}
+.wz-rule-list{display:grid;gap:6px;max-height:46vh;overflow:auto;padding-right:4px}
+.wz-rule-row{display:grid;grid-template-columns:46px minmax(0,1fr) 28px;gap:8px;align-items:center}
+.wz-rule-sw{position:relative;height:28px;border-radius:6px;border:1px solid var(--line2);cursor:pointer;overflow:hidden;display:block}
+.wz-rule-sw input[type=color]{position:absolute;inset:-6px;width:60px;height:44px;opacity:0;cursor:pointer;border:0;padding:0}
+.wz-rule-row input[type=text]{font-family:var(--mono);font-size:12.5px;padding:5px 8px;width:100%}
+.wz-radio-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px}
+.wz-radio-row label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink)}
+.wz-prop-grid{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;font-size:13px;padding:10px 12px;border-radius:10px;background:var(--well);border:1px solid var(--line)}
+.wz-prop-grid dt{color:var(--dim)}.wz-prop-grid dd{margin:0;overflow-wrap:anywhere}
+.wz-menu-btn{display:inline-flex;align-items:center;gap:4px;font-weight:500}
+.wz-menu-k{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+.menu-i.wz-mi{display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:12.5px}
+.menu-i.wz-mi .wz-ck{width:14px;text-align:center;color:var(--accent);font-weight:700;flex:none}
 .wz-cform label{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
 .wz-cform .wz-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:560px){.wz-cform .wz-row2{grid-template-columns:1fr}}
@@ -2268,8 +2290,19 @@ function renderPools(){
    Datasets come from TrueNAS sync or pasted collector output (NAS.*().space).
    Files come from /api/files (live scans + verbose persistent archives) or browser-imported archives/CSVs. */
 const USKEY='driveshelf.usage',US_BOOT=new Set(['boot-pool','freenas-boot']),FCKEY='driveshelf.fileColors',WZPKEY='driveshelf.wzPrefs';
-const fmtB=b=>{if(b==null||!isFinite(b))return '—';const neg=b<0;const u=['B','KB','MB','GB','TB','PB'];let i=0,x=Math.abs(+b);while(x>=1000&&i<5){x/=1000;i++}
-  return (neg?'-':'')+(i===0?String(Math.round(x)):x>=100?x.toFixed(0):x>=10?x.toFixed(1):x.toFixed(2))+' '+u[i]};
+const fmtB=(b,mode)=>{
+  if(b==null||!isFinite(b))return '—';
+  const m=mode||(typeof wz!=='undefined'&&wz.prefs&&wz.prefs.unitMode)||'bin';
+  const neg=b<0,abs=Math.abs(+b),sgn=neg?'-':'';
+  if(m==='B')return sgn+Math.round(abs).toLocaleString()+' B';
+  if(m==='KB')return sgn+(abs/1024).toLocaleString(undefined,{maximumFractionDigits:1})+' KiB';
+  if(m==='MB')return sgn+(abs/1048576).toLocaleString(undefined,{maximumFractionDigits:2})+' MiB';
+  if(m==='GB')return sgn+(abs/1073741824).toLocaleString(undefined,{maximumFractionDigits:2})+' GiB';
+  if(m==='TB')return sgn+(abs/1099511627776).toLocaleString(undefined,{maximumFractionDigits:3})+' TiB';
+  const bin=m==='bin',base=bin?1024:1000,u=bin?['B','KiB','MiB','GiB','TiB','PiB']:['B','KB','MB','GB','TB','PB'];
+  let i=0,x=abs;while(x>=base&&i<5){x/=base;i++}
+  return sgn+(i===0?String(Math.round(x)):x>=100?x.toFixed(0):x>=10?x.toFixed(1):x.toFixed(2))+' '+u[i];
+};
 const fmtSignedB=b=>(b>0?'+':'')+fmtB(b);
 const fmtN=n=>Number(n||0).toLocaleString();
 const pctTxt=(a,b)=>b>0?(a/b*100).toFixed(a/b<.1?1:0)+'%':'—';
@@ -2280,39 +2313,68 @@ function usLoadSaved(){const u=lsGet(USKEY);return u&&u.space&&Array.isArray(u.s
 let US=usLoadSaved(),usTab='ds',usNode=null,usBusy=false,usErr=null,usOpen=new Set(),usSort={k:'used',d:-1},usIdx=null,usMapFn=null,usMapW=0,usMapH=0,usRO=null;
 let fsSt=null,fsRoot='',fsPath='/',fsTree=null,fsRep=null,fsPoll=0,fsErr=null,fsWas=null;
 
-/* ---------- customizable WizTree file-type colors ---------- */
-const WZ_GROUPS=[
-  {id:'video',label:'Video',color:'#e05a5a',exts:['mkv','mp4','avi','mov','wmv','m4v','webm','ts','m2ts','flv','vob','mpg','mpeg','ogv','3gp']},
-  {id:'audio',label:'Audio',color:'#f29e38',exts:['mp3','flac','wav','m4a','ogg','opus','aac','wma','alac','aiff','mid']},
-  {id:'image',label:'Images & RAW',color:'#4ec970',exts:['jpg','jpeg','png','gif','webp','heic','heif','tif','tiff','bmp','svg','raw','cr2','cr3','nef','arw','dng','psd','avif']},
-  {id:'vm',label:'Disk Images & VMs',color:'#a86bf5',exts:['iso','img','vmdk','qcow2','vdi','vhdx','vhd','dmg','ova','ovf','bin','cue','nrg']},
-  {id:'archive',label:'Archives',color:'#e8c547',exts:['zip','7z','rar','tar','gz','tgz','bz2','xz','zst','lz4','cab','lzh']},
-  {id:'doc',label:'Documents',color:'#4ea1f3',exts:['pdf','doc','docx','xls','xlsx','ppt','pptx','odt','ods','txt','md','rtf','epub','csv','mobi']},
-  {id:'code',label:'Code & Config',color:'#36cfc9',exts:['js','ts','jsx','tsx','py','c','cpp','h','rs','go','java','kt','html','css','scss','json','yaml','yml','xml','sh','ps1','toml','ini','cfg','conf','log']},
-  {id:'exec',label:'Executables & Apps',color:'#f06595',exts:['exe','msi','dll','deb','rpm','apk','appimage','pkg','so','dylib','bat','cmd']},
-  {id:'db',label:'Databases & Backups',color:'#ff875e',exts:['db','sqlite','sqlite3','bak','dump','sql','vbk','vib','mdf','ldf']}
+/* ---------- WizTree file-type colors & descriptions ---------- */
+const WZ_DEFAULT_RULES=[
+  {color:'#cc0000',exts:['mp3','ogg','oga','wav','wma','m4a','aac','flac','opus','aif','aiff','alac','mid']},
+  {color:'#7b1fa2',exts:['mkv','mp4','mpeg','mpg','mov','ogm','ogv','swf','webm','avi','wmv','m4v','ts','m2ts','flv','vob','3gp']},
+  {color:'#ff0088',exts:['bmp','gif','jpeg','jpg','pcx','png','tga','tif','tiff','heic','heif','webp','svg','raw','cr2','cr3','nef','arw','dng','psd','avif']},
+  {color:'#0033ff',exts:['7z','ace','arj','cab','gz','gzip','jar','rar','tar','tgz','z','zip','bz2','xz','zst','lz4']},
+  {color:'#9e9e44',exts:['exe','appimage','bat','cmd']},
+  {color:'#3c424b',exts:['dll','so','dylib']},
+  {color:'#343a42',exts:['sys','ko']},
+  {color:'#00b800',exts:['txt','log','rtf','md','csv','json','yaml','yml','xml','ini','cfg','conf','sh','py','js','ts','c','cpp','h','rs','go','html','css']},
+  {color:'#d96b00',exts:['vdi','vhd','vhdx','qcow','qcow2','vmdk','hdd','ova','ovf']},
+  {color:'#0055ff',exts:['iso','nrg','bin','img','cdr','dmg','rvz','ciso','cue']},
+  {color:'#00b4ff',exts:['doc','dot','wbk','docx','xls','xlsx','ppt','pptx','pub','odt','ods','pdf','epub','mobi']},
+  {color:'#3e444d',exts:['msi','pkg','deb','rpm','snap','apk']},
+  {color:'#565e6b',exts:[]}
 ];
-const WZ_EXT_GRP=new Map();WZ_GROUPS.forEach(g=>g.exts.forEach(e=>WZ_EXT_GRP.set(e,g)));
-let FC=(()=>{const s=lsGet(FCKEY);return s&&typeof s==='object'?{ext:s.ext&&typeof s.ext==='object'?s.ext:{},groups:s.groups&&typeof s.groups==='object'?s.groups:{}}:{ext:{},groups:{}}})();
+const WZ_CB_COLORS=['#0072b2','#e69f00','#cc79a7','#009e73','#f0e442','#56b4e9','#d55e00','#7a7a7a','#44aa99','#882255','#332288','#667080','#565e6b'];
+const WZ_TYPE_DESC={
+  mkv:'Matroska video',mp4:'MP4 video',mov:'QuickTime movie',avi:'AVI video',wmv:'Windows Media video',webm:'WebM video',m4v:'MPEG-4 video',ts:'MPEG transport stream',m2ts:'Blu-ray video stream',flv:'Flash video',vob:'DVD video',mpg:'MPEG video',mpeg:'MPEG video','3gp':'3GPP video',
+  mp3:'MP3 audio',flac:'FLAC lossless audio',wav:'WAVE audio',m4a:'MPEG-4 audio',ogg:'Ogg Vorbis audio',opus:'Opus audio',aac:'AAC audio',wma:'Windows Media audio',aif:'AIFF/Amiga/Mac audio',aiff:'AIFF audio',alac:'Apple Lossless audio',mid:'MIDI audio',
+  jpg:'JPEG image',jpeg:'JPEG image',png:'PNG image',gif:'GIF image',webp:'WebP image',heic:'HEIC image',heif:'HEIF image',bmp:'Bitmap image',tif:'TIFF image',tiff:'TIFF image',svg:'SVG vector image',psd:'Photoshop image',dng:'Adobe DNG negative',cr2:'Canon RAW image',cr3:'Canon RAW image',nef:'Nikon RAW image',arw:'Sony RAW image',raw:'RAW image',avif:'AVIF image',
+  iso:'Optical disc image',img:'Raw disk image',rvz:'GameCube/Wii disc image',ciso:'Compressed disc image',bin:'Binary disc image',cue:'Cue sheet',dmg:'macOS disk image',vmdk:'VMware virtual disk',qcow2:'QEMU virtual disk',qcow:'QEMU virtual disk',vdi:'VirtualBox disk image',vhd:'Virtual hard disk',vhdx:'Hyper-V virtual disk',ova:'Open Virtual Appliance',nrg:'Nero disc image',
+  zip:'ZIP archive','7z':'7-Zip archive',rar:'RAR archive',tar:'TAR archive',gz:'Gzip archive',tgz:'Gzipped TAR archive',bz2:'Bzip2 archive',xz:'XZ archive',zst:'Zstandard archive',lz4:'LZ4 archive',cab:'Windows cabinet archive',jar:'Java archive',
+  pdf:'PDF document',doc:'Word document',docx:'Word document',xls:'Excel spreadsheet',xlsx:'Excel spreadsheet',ppt:'PowerPoint presentation',pptx:'PowerPoint presentation',odt:'OpenDocument text',ods:'OpenDocument sheet',txt:'Plain text',md:'Markdown document',rtf:'Rich Text document',csv:'CSV spreadsheet',epub:'EPUB e-book',mobi:'Kindle e-book',
+  exe:'Windows executable',msi:'Windows Installer package',dll:'Windows library',so:'Shared library',dylib:'macOS library',deb:'Debian package',rpm:'RPM package',apk:'Android package',appimage:'Linux AppImage',pkg:'Installer package',sys:'System driver',ko:'Linux kernel module',
+  part:'Partially downloaded file',partial:'Partial download',tmp:'Temporary file',bak:'Backup file',log:'Log file',db:'Database file',sqlite:'SQLite database',sqlite3:'SQLite database',sql:'SQL script',
+  js:'JavaScript',ts:'TypeScript',py:'Python script',c:'C source',cpp:'C++ source',h:'C/C++ header',rs:'Rust source',go:'Go source',java:'Java source',html:'HTML page',css:'CSS stylesheet',json:'JSON data',yaml:'YAML config',yml:'YAML config',xml:'XML document',sh:'Shell script',ini:'Configuration file',cfg:'Configuration file',conf:'Configuration file'
+};
+const extDesc=ext=>{const e=String(ext||'').toLowerCase().replace(/^\./,'');return !e?'No extension':WZ_TYPE_DESC[e]||(e.toUpperCase()+' file')};
+
+let FC=(()=>{const s=lsGet(FCKEY);return s&&typeof s==='object'?{ext:s.ext&&typeof s.ext==='object'?s.ext:{},groups:s.groups&&typeof s.groups==='object'?s.groups:{},rules:Array.isArray(s.rules)?s.rules:null}:{ext:{},groups:{},rules:null}})();
+let fcRuleMap=null,fcFallback='#565e6b';
+function wzRebuildColorMap(){
+  const rules=Array.isArray(FC.rules)&&FC.rules.length?FC.rules:WZ_DEFAULT_RULES;
+  fcRuleMap=new Map();fcFallback='#565e6b';
+  for(const r of rules){
+    if(!r||!r.color)continue;
+    if(!r.exts||!r.exts.length){fcFallback=r.color;continue}
+    for(const e of r.exts){const k=String(e).toLowerCase().replace(/^\./,'');if(k&&!fcRuleMap.has(k))fcRuleMap.set(k,r.color)}
+  }
+}
+wzRebuildColorMap();
 function extColor(ext){
   const e=String(ext||'').toLowerCase().replace(/^\./,'');
-  if(!e)return FC.ext['']||'#7b8ca2';
   if(FC.ext[e])return FC.ext[e];
-  const g=WZ_EXT_GRP.get(e);
-  if(g)return FC.groups[g.id]||g.color;
-  let h=7;for(const ch of e)h=(h*31+ch.charCodeAt(0))>>>0;
-  return mixc(PALETTE[h%8],h&8?'#ffffff':'#000000',.12+((h>>4)%3)*.09);
+  if(!e)return fcFallback;
+  return fcRuleMap.get(e)||fcFallback;
 }
 const extName=n=>{const i=n.lastIndexOf('.'),j=n.lastIndexOf('/');return i>j+1&&i<n.length-1&&n.length-i<=12?n.slice(i+1).toLowerCase():''};
 let fcSaveTimer=0;
 function saveFileColors(){
+  wzRebuildColorMap();
   lsSet(FCKEY,FC);
   if(SERVER){clearTimeout(fcSaveTimer);fcSaveTimer=setTimeout(()=>{nasApi('PUT','api/files/colors',FC).catch(()=>{})},250)}
 }
 async function loadFileColors(){
   if(!SERVER)return;
   try{const srv=await nasApi('GET','api/files/colors');
-    if(srv&&(Object.keys(srv.ext||{}).length||Object.keys(srv.groups||{}).length)){FC={ext:srv.ext||{},groups:srv.groups||{}};lsSet(FCKEY,FC)}
+    if(srv&&(Object.keys(srv.ext||{}).length||Object.keys(srv.groups||{}).length||Array.isArray(srv.rules))){
+      FC={ext:srv.ext||{},groups:srv.groups||{},rules:Array.isArray(srv.rules)?srv.rules:null};
+      wzRebuildColorMap();lsSet(FCKEY,FC);
+    }
   }catch(e){}
 }
 
@@ -2415,15 +2477,16 @@ function usFilesLink(e){
   const mnt=e.n.mount||('/mnt/'+e.n.name),base='/mnt/'+pool;
   return mnt===base?{root:pool,path:'/'}:mnt.startsWith(base+'/')?{root:pool,path:mnt.slice(base.length)}:null;
 }
-function usEmptyHtml(){
+function usEmptyHtml(fullPage){
+  const openBtn=fullPage?'':'<button type="button" class="sm" data-openwz="1">Open Full WizTree Page ↗</button>';
   if(SERVER){const h=nasHosts&&nasHosts[0];
     return `<div class="empty-state"><b>See what's using the space</b><span>${h?`Load the pools and datasets from ${esc(h.name)} to see how much each dataset and its snapshots use.`:'Connect your TrueNAS and DriveShelf maps every pool and dataset by the space it uses, snapshots included.'}</span>
-      <div class="tools">${h?`<button type="button" class="primary sm" id="usFetch">Load from ${esc(h.name)}</button>`:nasHosts?'<button type="button" class="primary sm" id="usConnect">Connect TrueNAS</button>':''}<button type="button" class="ghost sm" id="usPaste">Paste output instead…</button><button type="button" class="sm" data-openwz="1">Open Full WizTree Page ↗</button></div></div>`}
-  return `<div class="empty-state"><b>See what's using the space</b><span>Run one read-only command on your NAS and paste what it prints, or open the full Disk Usage Analyzer to import a saved scan or WizTree CSV.</span><div class="tools"><button type="button" class="primary sm" id="usPaste">Import from NAS…</button><button type="button" class="sm" data-openwz="1">Open Full WizTree Page ↗</button></div></div>`;
+      <div class="tools">${h?`<button type="button" class="primary sm" id="usFetch">Load from ${esc(h.name)}</button>`:nasHosts?'<button type="button" class="primary sm" id="usConnect">Connect TrueNAS</button>':''}<button type="button" class="ghost sm" id="usPaste">Paste output instead…</button>${openBtn}</div></div>`}
+  return `<div class="empty-state"><b>See what's using the space</b><span>Run one read-only command on your NAS and paste what it prints, or open the full Disk Usage Analyzer to import a saved scan or WizTree CSV.</span><div class="tools"><button type="button" class="primary sm" id="usPaste">Import from NAS…</button>${openBtn}</div></div>`;
 }
 function usDsHtml(fullPage){
   const errHtml=usErr?`<ul class="warns"><li class="bad"><span>${nasErrText(usErr.r,usErr.h)}${usErr.r.error==='cert-changed'?' Sync it once from Settings ▸ Data to review the certificate. <button type="button" class="sm" id="usSettings">Open NAS sync</button>':''}</span></li></ul>`:'';
-  if(!US){if(!fullPage)usMapFn=null;return errHtml+usEmptyHtml()}
+  if(!US){if(!fullPage)usMapFn=null;return errHtml+usEmptyHtml(fullPage)}
   const sp=US.space,cur=usCur(),m=usIndex();
   const chain=[];for(let e=cur;e;e=e.par?m.get(e.par.name):null)chain.unshift(e.n);
   const crumbs=`<nav class="crumbs" aria-label="Where you are">${chain.length?'<button type="button" data-usnode="">All pools</button>':'<b>All pools</b>'}${chain.map((n,i)=>`<i>›</i>${i===chain.length-1?`<b>${esc(i?n.leaf:n.name)}</b>`:`<button type="button" data-usnode="${esc(n.name)}">${esc(i?n.leaf:n.name)}</button>`}`).join('')}</nav>`;
@@ -2588,7 +2651,7 @@ function usClick(b){
 }
 
 /* ================= FULL-PAGE WIZTREE DISK USAGE ANALYZER ================= */
-const wzLoadPrefs=()=>{const p=lsGet(WZPKEY);return Object.assign({showTm:true,metric:'a',tmStyle:'cushion',tmColor:'ext',tmLabels:true,tmBorders:true,tmPct:38,extPct:30,skipSystem:true},p&&typeof p==='object'?p:{})};
+const wzLoadPrefs=()=>{const p=lsGet(WZPKEY);return Object.assign({showTm:true,showTypes:true,metric:'a',unitMode:'bin',tmStyle:'cushion',tmColor:'ext',tmLabels:true,tmBorders:true,tmPct:42,extPct:33,skipSystem:true,textSize:100},p&&typeof p==='object'?p:{})};
 const wz={
   prefs:wzLoadPrefs(),
   source:'', // 'root:<name>' | 'scan:<id>' | 'local:<id>'
@@ -2614,7 +2677,7 @@ const wz={
   fq:'',fexc:'',fregex:false,fmatchPath:true,fkind:'files',fext:'',fminSize:0,fageDays:0,fsort:'a',forder:'desc',foffset:0,
   fres:null,fbusy:false,ftimer:0,
   // Insights
-  insights:null,insSub:'dups',
+  insights:null,insSub:'dups',dupJob:null,dupTimer:0,dupView:'auto',
   // Compare
   cmpA:'',cmpB:'',cmpRes:null,cmpBusy:false,
   // Context menu
@@ -2709,18 +2772,32 @@ function wzLocalTreemap(doc,rel,metric,maxNodes,foldersOnly){
   const found=wzFindLocalDir(doc.tree,rel);if(!found)return null;
   const {dir:startDir,parts}=found,vD=d=>metric==='s'?d.s:d.a,vF=f=>metric==='s'?f[2]:f[1];
   const mk=d=>({n:d.n,a:d.a,s:d.s,f:d.f,d:d.d,m:d.m||0,k:[],t:[]});
-  const rootOut=mk(startDir),all=[[startDir,rootOut]],q=[];
-  const pushD=(d,out)=>{const kA=metric==='a'?d.k:d.k.slice().sort((x,y)=>y.s-x.s),tA=foldersOnly?[]:(metric==='a'?d.t:d.t.slice().sort((x,y)=>y[2]-x[2]));const p=Math.max(kA.length?vD(kA[0]):-1,tA.length?vF(tA[0]):-1);if(p>0)q.push({pri:p,kA,tA,ki:0,ti:0,out})};
+  const rootOut=mk(startDir),all=[],q=[];
+  const pushD=(d,out)=>{
+    const kA=metric==='a'?d.k:d.k.slice().sort((x,y)=>y.s-x.s),tA=foldersOnly?[]:(metric==='a'?d.t:d.t.slice().sort((x,y)=>y[2]-x[2]));
+    const st={pri:0,kA,tA,ki:0,ti:0,out};all.push([d,out,st]);
+    const p=Math.max(kA.length?vD(kA[0]):-1,tA.length?vF(tA[0]):-1);if(p>0){st.pri=p;q.push(st)}
+  };
   pushD(startDir,rootOut);let em=1;
   while(q.length&&em<maxNodes){
     let bi=0;for(let i=1;i<q.length;i++)if(q[i].pri>q[bi].pri)bi=i;
     const st=q.splice(bi,1)[0],kv=st.ki<st.kA.length?vD(st.kA[st.ki]):-1,tv=st.ti<st.tA.length?vF(st.tA[st.ti]):-1;
-    if(kv>=tv&&kv>0){const ch=st.kA[st.ki++],co=mk(ch);st.out.k.push(co);all.push([ch,co]);em++;pushD(ch,co)}
+    if(kv>=tv&&kv>0){const ch=st.kA[st.ki++],co=mk(ch);st.out.k.push(co);em++;pushD(ch,co)}
     else if(tv>0){const fl=st.tA[st.ti++];st.out.t.push([fl[0],fl[1],fl[2],fl[3]||0,extName(fl[0])]);em++}
     const np=Math.max(st.ki<st.kA.length?vD(st.kA[st.ki]):-1,st.ti<st.tA.length?vF(st.tA[st.ti]):-1);
     if(np>0){st.pri=np;q.push(st)}
   }
-  for(const [src,out] of all){let sa=0,ss=0,sf=0;out.k.forEach(k=>{sa+=k.a;ss+=k.s;sf+=k.f});out.t.forEach(t=>{sa+=t[1];ss+=t[2];sf++});const ra=Math.max(0,src.a-sa),rs=Math.max(0,src.s-ss),rf=Math.max(0,src.f-sf);if((metric==='s'?rs:ra)>0&&(out.k.length||out.t.length))out.o=[ra,rs,rf]}
+  const sumExt=(ks,ts,ov)=>{
+    const m=new Map(),add=(e,a,s,f)=>{if(!(a>0||s>0))return;const c=m.get(e);if(c){c[1]+=a;c[2]+=s;c[3]+=f}else m.set(e,[e,a,s,f])};
+    ts.forEach(f=>add(extName(f[0]),f[1],f[2],1));if(ov&&ov.f>0)add('',ov.a,ov.s,ov.f);
+    const stk=ks.slice();while(stk.length){const d=stk.pop();(d.t||[]).forEach(f=>add(extName(f[0]),f[1],f[2],1));if(d.o&&d.o.f>0)add('',d.o.a,d.o.s,d.o.f);(d.k||[]).forEach(k=>stk.push(k))}
+    return [...m.values()].sort((x,y)=>(metric==='s'?y[2]-x[2]:y[1]-x[1])).slice(0,16);
+  };
+  for(const [src,out,st] of all){
+    const rK=st.kA.slice(st.ki),rT=st.tA.slice(st.ti);
+    if(rK.length||rT.length||(src.o&&src.o.f>0)){const oe=sumExt(rK,rT,src.o);if(oe.length)out.oe=oe}
+    if(!out.k.length)delete out.k;if(!out.t.length)delete out.t;
+  }
   return {root:doc.meta.root,path:parts.length?'/'+parts.join('/'):'/',at:doc.meta.scannedAt,metric,total:vD(startDir),rootTotalA:doc.tree.a,rootTotalS:doc.tree.s,node:rootOut};
 }
 function wzLocalSearch(doc,o){
@@ -2765,8 +2842,22 @@ function wzLocalInsights(doc,rel){
   for(const [s,files] of byS){if(files.length<2)continue;const sn=new Set(files.map(x=>x.name.toLowerCase())).size===1,w=Math.round((files.length-1)*files[0].a);totalDupWaste+=w;dupGroups.push({s,a:files[0].a,count:files.length,waste:w,sameName:sn,ext:files[0].ext,files})}
   dupGroups.sort((x,y)=>y.waste-x.waste);
   const allTypes=[...types.values()].sort((x,y)=>y.a-x.a);
+  let verifiedDuplicates=null;
+  if(doc.verifiedDups&&Array.isArray(doc.verifiedDups.groups)){
+    const vd=doc.verifiedDups,vp=vd.path||'/',cp=base||'/';
+    if(vp===cp)verifiedDuplicates=vd;
+    else if(vp==='/'||cp.startsWith(vp+'/')){
+      const pref=cp+'/',sg=[];let sw=0;
+      for(const g of vd.groups){
+        const sf=(g.files||[]).filter(f=>f.path===cp||f.path.startsWith(pref));if(sf.length<2)continue;
+        const w=Math.round((sf.length-1)*(sf.reduce((a,x)=>a+x.a,0)/sf.length));sw+=w;
+        sg.push({...g,count:sf.length,waste:w,sameName:new Set(sf.map(x=>x.name.toLowerCase())).size===1,files:sf});
+      }
+      verifiedDuplicates={...vd,path:cp,totalGroups:sg.length,totalWaste:sw,groups:sg.sort((x,y)=>y.waste-x.waste)};
+    }
+  }
   return {root:doc.meta.root,path:base||'/',totals:{a:startDir.a,s:startDir.s,f:startDir.f,d:startDir.d,saved:Math.max(0,startDir.s-startDir.a),ratio:startDir.a>0?+(startDir.s/startDir.a).toFixed(2):1},
-    topFiles:topFiles.slice(0,150),topOwnDirs:topOwnDirs.slice(0,80),duplicates:{groups:dupGroups.slice(0,120),totalWaste:totalDupWaste},
+    topFiles:topFiles.slice(0,150),topOwnDirs:topOwnDirs.slice(0,80),duplicates:{groups:dupGroups.slice(0,120),totalWaste:totalDupWaste},verifiedDuplicates,
     ageBuckets:ages,compression:{dirs:compDirs.slice(0,60),types:allTypes.filter(t=>t.s>t.a+1048576).map(t=>({...t,saved:t.s-t.a,ratio:t.a>0?+(t.s/t.a).toFixed(2):0})).sort((x,y)=>y.saved-x.saved).slice(0,40)},types:allTypes};
 }
 function wzLocalCompare(docA,docB){
@@ -2796,9 +2887,9 @@ async function wzFetchReport(){
 async function wzFetchTreemap(rel){
   const loc=wzGetLocalDoc(wz.source);
   const fo=wz.prefs.tmStyle==='folders';
-  if(loc)return wzLocalTreemap(loc,rel,wz.prefs.metric,5500,fo);
+  if(loc)return wzLocalTreemap(loc,rel,wz.prefs.metric,35000,fo);
   const sq=wzSourceQuery(wz.source);if(!sq)return null;
-  return nasApi('GET',`api/files/treemap?${sq}&path=${encodeURIComponent(rel||'/')}&metric=${wz.prefs.metric}&maxNodes=5500${fo?'&foldersOnly=1':''}`);
+  return nasApi('GET',`api/files/treemap?${sq}&path=${encodeURIComponent(rel||'/')}&metric=${wz.prefs.metric}&maxNodes=35000${fo?'&foldersOnly=1':''}`);
 }
 async function wzFetchSearch(){
   const o={path:wz.focusPath,q:wz.fq,exclude:wz.fexc,matchPath:wz.fmatchPath,regex:wz.fregex,ext:wz.fext,kind:wz.fkind,minSize:wz.fminSize||'',maxMtime:wz.fageDays?Date.now()-wz.fageDays*86400000:'',sort:wz.fsort,order:wz.forder,limit:250,offset:wz.foffset};
@@ -2844,20 +2935,22 @@ function wzBuildShell(){
   el.innerHTML=`
     <div class="wz-bar" id="wzBar">
       <button type="button" class="ghost sm" id="wzBack" title="Return to DriveShelf Dashboard">← Dashboard</button>
-      <span class="wz-bar-title">${IC.usage}<span>Disk Usage</span></span>
+      <button type="button" class="ghost sm wz-menu-btn" id="wzFileMenu" aria-haspopup="menu" aria-expanded="false">File ▾</button>
+      <button type="button" class="ghost sm wz-menu-btn" id="wzOptMenu" aria-haspopup="menu" aria-expanded="false">Options ▾</button>
+      <span class="wz-sep"></span>
       <select class="wz-src" id="wzSrc" aria-label="Select pool or saved scan"></select>
       <button type="button" class="primary sm" id="wzScanBtn">Scan</button>
-      <label class="note" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap" title="Skip TrueNAS pool-level .ix-apps, ix-applications and .system folders (often hundreds of thousands of container files)"><input type="checkbox" id="wzSkipSys"> Skip app/sys</label>
+      <label class="note" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap" title="Skip TrueNAS pool-level .ix-apps, ix-apps, ix-applications and .system folders"><input type="checkbox" id="wzSkipSys"> Skip app/sys</label>
       <button type="button" class="sm" id="wzSaveBtn" title="Save verbose permanent report (keeps data even after disconnecting this RAID)">Save Report…</button>
-      <button type="button" class="ghost sm" id="wzImportBtn" title="Import a DriveShelf .dsscan.json/.gz archive or WizTree .csv">Import…</button>
+      <button type="button" class="ghost sm" id="wzImportBtn" title="Import a DriveShelf .dsscan.json/.gz archive or WizTree .csv (Shift+F3)">Import…</button>
       <button type="button" class="ghost sm" id="wzExportBtn" aria-haspopup="menu" aria-expanded="false">Export ▾</button>
       <span class="wz-sep"></span>
-      <button type="button" class="ghost sm" id="wzColorsBtn" title="Configure colors per file type &amp; category">Type Colors</button>
+      <button type="button" class="ghost sm" id="wzColorsBtn" title="Configure WizTree colors &amp; extension rules">Colors…</button>
       <div class="seg" role="group" aria-label="Size metric">
         <button type="button" data-wzmet="a" aria-pressed="${wz.prefs.metric==='a'}" title="Space actually allocated on disk (after compression)">Allocated</button>
         <button type="button" data-wzmet="s" aria-pressed="${wz.prefs.metric==='s'}" title="Apparent logical file size">Logical</button>
       </div>
-      <button type="button" class="tog" id="wzTmTog" aria-pressed="${wz.prefs.showTm}" title="Toggle WizTree visual treemap">Treemap</button>
+      <button type="button" class="tog" id="wzTmTog" aria-pressed="${wz.prefs.showTm}" title="Toggle WizTree visual treemap (F9)">Treemap</button>
       <span class="grow"></span>
       <button type="button" class="icon-btn ghost" id="wzThemeBtn" title="Change theme"><svg viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button>
       <button type="button" class="icon-btn ghost" id="wzSetBtn" title="Settings"><svg viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="2.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
@@ -2886,18 +2979,20 @@ function wzBuildShell(){
             <option value="folders">Folders Only</option>
           </select>
           <select id="wzTmColor" aria-label="Color blocks by">
-            <option value="ext">Color by File Type</option>
+            <option value="ext">Color by Extension</option>
+            <option value="size">Color by Size</option>
             <option value="folder">Color by Folder</option>
             <option value="age">Color by Modified Age</option>
           </select>
-          <label><input type="checkbox" id="wzTmLabels"> Labels</label>
+          <label><input type="checkbox" id="wzTmLabels"> Folder &amp; file names</label>
           <label><input type="checkbox" id="wzTmBorders"> Borders</label>
           <span class="wz-sep"></span>
           <span class="mono note" id="wzTmPath">/</span>
           <button type="button" class="ghost sm" id="wzTmUp" hidden>↑ Up</button>
-          <button type="button" class="ghost sm" id="wzTmReset" hidden>Reset zoom</button>
+          <button type="button" class="ghost sm" id="wzTmReset" hidden>Unzoom</button>
           <span id="wzTmHl" hidden></span>
           <span class="grow"></span>
+          <button type="button" class="ghost sm" id="wzTmPng" title="Save Treemap Image as .png File… (Ctrl+S)">Save PNG</button>
           <span class="note mono" id="wzTmInfo"></span>
         </div>
         <div class="wz-tm-wrap" id="wzTmWrap">
@@ -2914,6 +3009,8 @@ function wzBuildShell(){
 
   // Wire static handlers for #wzPage
   $('#wzBack').onclick=()=>goPage('dash');
+  $('#wzFileMenu').onclick=e=>wzOpenFileMenu(e.currentTarget);
+  $('#wzOptMenu').onclick=e=>wzOpenOptionsMenu(e.currentTarget);
   $('#wzThemeBtn').onclick=e=>openThemeMenu(e.currentTarget);
   $('#wzSetBtn').onclick=()=>openSettings();
   $('#wzSrc').onchange=e=>{wzLoadSource(e.target.value,true)};
@@ -2928,8 +3025,10 @@ function wzBuildShell(){
   $('#wzSkipSys').onchange=e=>{wz.prefs.skipSystem=e.target.checked;wzSavePrefs()};
   $('#wzImportBtn').onclick=()=>$('#wzImportFile').click();
   $('#wzExportBtn').onclick=e=>wzOpenExportMenu(e.currentTarget);
-  $('#wzColorsBtn').onclick=wzOpenColorModal;
+  $('#wzColorsBtn').onclick=()=>wzOpenColorModal();
   $('#wzTmTog').onclick=()=>{wz.prefs.showTm=!wz.prefs.showTm;wzSavePrefs();wzApplyTmVis()};
+  $('#wzTmPng').onclick=wzSaveTreemapPng;
+  document.addEventListener('keydown',wzKeyHandler);
   el.querySelectorAll('[data-wzmet]').forEach(b=>b.onclick=()=>{
     wz.prefs.metric=b.dataset.wzmet;wzSavePrefs();wzSyncToolbar();
     wz.tmData=null;wzRenderTop();wzLoadTreemap();
@@ -2995,6 +3094,7 @@ function wzSyncToolbar(){
   $('#wzTmLabels').checked=!!wz.prefs.tmLabels;
   $('#wzTmBorders').checked=!!wz.prefs.tmBorders;
   $('#wzSkipSys').checked=wz.prefs.skipSystem!==false;
+  $('#wzPage').style.fontSize=(wz.prefs.textSize||100)+'%';
   $('#wzPage').querySelectorAll('[data-wzmet]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wzmet===wz.prefs.metric)));
   $('#wzTabs').querySelectorAll('[data-wztab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.wztab===wz.tab)));
   wzUpdateRunBar(run?j:null);
@@ -3133,14 +3233,15 @@ function wzRenderTreeView(pane){
   const rowsHtml=rootNode?wzBuildTreeRows(rootNode,wz.focusPath,0,wz.prefs.metric==='s'?rootNode.s:rootNode.a,wz.prefs.metric==='s'?rep.totals.size:rep.totals.alloc):'<tr><td colspan="8" class="note">Loading folder…</td></tr>';
   const extRowsHtml=wzBuildExtRows();
 
+  const showTypes=wz.prefs.showTypes!==false;
   pane.innerHTML=`<div class="wz-hwrap">
     <div class="wz-tree-col">
       <div class="wz-subbar">
-        ${parts.length?'<button type="button" class="ghost sm" id="wzTreeUp" title="Go up one folder">↑</button>':''}
+        ${parts.length?'<button type="button" class="ghost sm" id="wzTreeUp" title="Select Parent / Go up (F6)">↑</button>':''}
         ${crumbs}
         <span class="grow"></span>
         <input type="search" id="wzTreeFilter" value="${esc(wz.treeFilter)}" placeholder="Filter shown…" style="width:135px" aria-label="Filter visible tree items">
-        <button type="button" class="ghost sm" id="wzCollapseAll" title="Collapse expanded subfolders">Collapse all</button>
+        <button type="button" class="ghost sm" id="wzCollapseAll" title="Reset Tree Expansion (F4)">Reset tree</button>
       </div>
       <div class="wz-scroll" id="wzTreeScroll">
         <table class="wz-tbl" aria-label="Folder and file tree">
@@ -3150,30 +3251,30 @@ function wzRenderTreeView(pane){
         </table>
       </div>
     </div>
-    <div class="wz-hsplit" id="wzHSplit" title="Drag to resize extensions panel"></div>
+    ${showTypes?`<div class="wz-hsplit" id="wzHSplit" title="Drag to resize File Types panel"></div>
     <div class="wz-ext-col" id="wzExtCol" style="flex-basis:${wz.prefs.extPct}%">
       <div class="wz-subbar">
         <b>File Types</b><span class="note">(${fmtN(rep.typeCount)})</span>
         <span class="grow"></span>
         ${wz.hlExt!==null?'<button type="button" class="ghost sm" id="wzClrHl">Clear</button>':''}
-        <input type="search" id="wzExtFilter" value="${esc(wz.extFilter)}" placeholder="Filter .ext" style="width:95px" aria-label="Filter file extensions">
+        <input type="search" id="wzExtFilter" value="${esc(wz.extFilter)}" placeholder="Filter .ext" style="width:92px" aria-label="Filter file extensions">
       </div>
       <div class="wz-scroll">
         <table class="wz-tbl" aria-label="File types by space">
-          <colgroup><col style="width:28px"><col style="width:32%"><col style="width:20%"><col style="width:24%"><col style="width:16%"></colgroup>
-          <thead><tr><th></th><th><button type="button" data-wzesort="ext" class="${wz.extSort.k==='ext'?'on':''}">Ext${wz.extSort.k==='ext'?(wz.extSort.d>0?' ↑':' ↓'):''}</button></th><th>%</th><th class="num"><button type="button" data-wzesort="a" class="${wz.extSort.k==='a'?'on':''}">${wz.prefs.metric==='s'?'Size':'Alloc'}${wz.extSort.k==='a'?(wz.extSort.d>0?' ↑':' ↓'):''}</button></th><th class="num"><button type="button" data-wzesort="f" class="${wz.extSort.k==='f'?'on':''}">Files${wz.extSort.k==='f'?(wz.extSort.d>0?' ↑':' ↓'):''}</button></th></tr></thead>
+          <colgroup><col style="width:26px"><col style="width:18%"><col style="width:24%"><col style="width:13%"><col style="width:14%"><col style="width:14%"><col style="width:11%"></colgroup>
+          <thead><tr><th></th><th><button type="button" data-wzesort="ext" class="${wz.extSort.k==='ext'?'on':''}">Ext${wz.extSort.k==='ext'?(wz.extSort.d>0?' ↑':' ↓'):''}</button></th><th>File Type</th><th>%</th><th class="num"><button type="button" data-wzesort="s" class="${wz.extSort.k==='s'?'on':''}">Size${wz.extSort.k==='s'?(wz.extSort.d>0?' ↑':' ↓'):''}</button></th><th class="num"><button type="button" data-wzesort="a" class="${wz.extSort.k==='a'?'on':''}">Alloc${wz.extSort.k==='a'?(wz.extSort.d>0?' ↑':' ↓'):''}</button></th><th class="num"><button type="button" data-wzesort="f" class="${wz.extSort.k==='f'?'on':''}">Files${wz.extSort.k==='f'?(wz.extSort.d>0?' ↑':' ↓'):''}</button></th></tr></thead>
           <tbody id="wzExtBody">${extRowsHtml}</tbody>
         </table>
       </div>
-    </div>
+    </div>`:''}
   </div>`;
 
   // Horizontal splitter
   const hs=$('#wzHSplit');
-  hs.addEventListener('pointerdown',e=>{
+  if(hs)hs.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;e.preventDefault();hs.classList.add('drag');
     const wrap=pane.querySelector('.wz-hwrap').getBoundingClientRect();
-    const mv=ev=>{const pct=clamp((wrap.right-ev.clientX)/wrap.width*100,18,55);wz.prefs.extPct=Math.round(pct);$('#wzExtCol').style.flexBasis=wz.prefs.extPct+'%'};
+    const mv=ev=>{const pct=clamp((wrap.right-ev.clientX)/wrap.width*100,18,58);wz.prefs.extPct=Math.round(pct);$('#wzExtCol').style.flexBasis=wz.prefs.extPct+'%'};
     const up=()=>{hs.classList.remove('drag');window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);wzSavePrefs()};
     window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);
   });
@@ -3182,7 +3283,7 @@ function wzRenderTreeView(pane){
   const upBtn=$('#wzTreeUp');if(upBtn)upBtn.onclick=()=>{const ps=wz.focusPath.split('/').filter(Boolean);ps.pop();wzFocusDir(ps.length?'/'+ps.join('/'):'/')};
   $('#wzCollapseAll').onclick=()=>{wz.expanded=new Set([wz.focusPath]);wzRenderTreeRowsOnly()};
   $('#wzTreeFilter').oninput=e=>{wz.treeFilter=e.target.value;wzRenderTreeRowsOnly()};
-  $('#wzExtFilter').oninput=e=>{wz.extFilter=e.target.value;$('#wzExtBody').innerHTML=wzBuildExtRows()};
+  const ef=$('#wzExtFilter');if(ef)ef.oninput=e=>{wz.extFilter=e.target.value;$('#wzExtBody').innerHTML=wzBuildExtRows()};
   const clr=$('#wzClrHl');if(clr)clr.onclick=()=>{wz.hlExt=null;wzRenderTop();wzDrawTreemap(true)};
 
   pane.querySelectorAll('[data-wzfocus]').forEach(b=>b.onclick=()=>wzFocusDir(b.dataset.wzfocus));
@@ -3223,27 +3324,34 @@ function wzRenderTreeView(pane){
     wzShowCtx(e.clientX,e.clientY,{kind:k,path:p,dir,ext});
   };
 
-  // Extensions table: inline color picker + click to highlight in treemap
+  // Extensions table: inline color picker + click to highlight + right-click menu
   const eb=$('#wzExtBody');
-  eb.addEventListener('input',e=>{
-    if(!e.target.matches('input[type=color][data-extc]'))return;
-    const ext=e.target.dataset.extc,col=e.target.value.toLowerCase();
-    FC.ext[ext]=col;
-    e.target.parentElement.style.background=col;
-    const bar=e.target.closest('tr').querySelector('.wz-pbar i');if(bar)bar.style.background=col;
-    saveFileColors();
-    wzDrawTreemap(true);
-    wzRenderTreeRowsOnly();
-  });
-  eb.addEventListener('click',e=>{
-    if(e.target.closest('.wz-swpick'))return;
-    const flt=e.target.closest('[data-wzextf]');
-    if(flt){wz.fext=flt.dataset.wzextf||'(none)';wz.fq='';wz.foffset=0;wzSetTab('files');wzRunSearch();return}
-    const tr=e.target.closest('tr[data-wzext]');if(!tr)return;
-    const ext=tr.dataset.wzext;
-    wz.hlExt=wz.hlExt===ext?null:ext;
-    wzRenderTop();wzDrawTreemap(true);
-  });
+  if(eb){
+    eb.addEventListener('input',e=>{
+      if(!e.target.matches('input[type=color][data-extc]'))return;
+      const ext=e.target.dataset.extc,col=e.target.value.toLowerCase();
+      FC.ext[ext]=col;
+      e.target.parentElement.style.background=col;
+      const bar=e.target.closest('tr').querySelector('.wz-pbar i');if(bar)bar.style.background=col;
+      saveFileColors();
+      wzDrawTreemap(true);
+      wzRenderTreeRowsOnly();
+    });
+    eb.addEventListener('click',e=>{
+      if(e.target.closest('.wz-swpick'))return;
+      const flt=e.target.closest('[data-wzextf]');
+      if(flt){wz.fext=flt.dataset.wzextf||'(none)';wz.fq='';wz.foffset=0;wzSetTab('files');wzRunSearch();return}
+      const tr=e.target.closest('tr[data-wzext]');if(!tr)return;
+      const ext=tr.dataset.wzext;
+      wz.hlExt=wz.hlExt===ext?null:ext;
+      wzRenderTop();wzDrawTreemap(true);
+    });
+    eb.addEventListener('contextmenu',e=>{
+      const tr=e.target.closest('tr[data-wzext]');if(!tr)return;
+      e.preventDefault();
+      wzShowExtCtx(e.clientX,e.clientY,tr.dataset.wzext);
+    });
+  }
 }
 
 function wzRenderTreeRowsOnly(){
@@ -3352,20 +3460,22 @@ function wzBuildExtRows(){
   const met=wz.prefs.metric==='s'?'s':'a';
   const tot=met==='s'?rep.totals.size:rep.totals.alloc;
   const q=wz.extFilter.trim().toLowerCase().replace(/^\./,'');
-  let list=rep.types.filter(x=>!q||(x.ext||'(no ext)').includes(q));
+  let list=rep.types.filter(x=>!q||(x.ext||'(no ext)').includes(q)||extDesc(x.ext).toLowerCase().includes(q));
   const sk=wz.extSort.k,sd=wz.extSort.d;
-  list=list.slice().sort((x,y)=>(sk==='ext'?(x.ext||'~').localeCompare(y.ext||'~'):sk==='f'?x.f-y.f:x[met]-y[met])*sd);
+  list=list.slice().sort((x,y)=>(sk==='ext'?(x.ext||'~').localeCompare(y.ext||'~'):sk==='f'?x.f-y.f:sk==='s'?x.s-y.s:x.a-y.a)*sd);
   return list.slice(0,300).map(x=>{
-    const col=extColor(x.ext),pc=tot>0?(x[met]/tot*100):0,lbl=x.ext?'.'+x.ext:'(no ext)';
+    const col=extColor(x.ext),pc=tot>0?(x[met]/tot*100):0,lbl=x.ext?'.'+x.ext:'(no ext)',desc=extDesc(x.ext);
     const active=wz.hlExt===x.ext;
-    return `<tr class="wz-ext-row${active?' active-ext':''}" data-wzext="${esc(x.ext)}" title="Click to highlight ${esc(lbl)} in treemap">
+    return `<tr class="wz-ext-row${active?' active-ext':''}" data-wzext="${esc(x.ext)}" title="${esc(lbl+' — '+desc)} (click to highlight in treemap, right-click for menu)">
       <td><label class="wz-swpick" style="background:${col}" title="Pick color for ${esc(lbl)}"><input type="color" value="${col}" data-extc="${esc(x.ext)}" aria-label="Color for ${esc(lbl)}"></label></td>
-      <td class="mono"><b>${esc(lbl)}</b> <button type="button" class="link" data-wzextf="${esc(x.ext)}" title="Search all ${esc(lbl)} files" style="font-size:10.5px;margin-left:3px">↗</button></td>
-      <td><div class="wz-pbar"><i style="width:${Math.min(100,pc).toFixed(1)}%;background:${col}"></i><em>${pc.toFixed(pc<10?1:0)}%</em></div></td>
-      <td class="num">${fmtB(x[met])}</td>
+      <td class="mono"><b>${esc(lbl)}</b></td>
+      <td class="muted" title="${esc(desc)}">${esc(desc)}</td>
+      <td class="num dim">${pc.toFixed(1)}%</td>
+      <td class="num muted">${fmtB(x.s)}</td>
+      <td class="num">${fmtB(x.a)}</td>
       <td class="num dim">${fmtN(x.f)}</td>
     </tr>`;
-  }).join('')||'<tr><td colspan="5" class="note" style="padding:10px">No matching file types.</td></tr>';
+  }).join('')||'<tr><td colspan="7" class="note" style="padding:10px">No matching file types.</td></tr>';
 }
 
 /* ---------- TAB 2: WIZTREE FILE VIEW (FULL SEARCH ACROSS ALL FILES) ---------- */
@@ -3480,21 +3590,114 @@ function wzPaintSearch(){
 /* ---------- TAB 3: INSIGHTS & DUPLICATE FINDER ---------- */
 async function wzLoadInsights(){
   const pane=$('#wzTopPane');if(!wz.report)return;
-  if(pane&&wz.tab==='insights')pane.innerHTML='<div class="wz-pad"><p class="note">Analyzing files, duplicates, age distribution and compression…</p></div>';
+  if(pane&&wz.tab==='insights'&&!wz.insights)pane.innerHTML='<div class="wz-pad"><p class="note">Analyzing files, duplicates, age distribution and compression…</p></div>';
   try{wz.insights=await wzFetchInsights()}catch(e){toast(`Insights failed (${e.message}).`)}
+  if(SERVER&&wz.source.startsWith('root:'))wzPollDupVerify(true);
   if(wz.tab==='insights')wzRenderTop();
+}
+async function wzPollDupVerify(once){
+  if(!SERVER)return;
+  try{
+    const st=await nasApi('GET','api/files/dups/status');
+    const prevRunning=wz.dupJob&&wz.dupJob.state==='running';
+    wz.dupJob=st&&st.job?st.job:null;
+    clearTimeout(wz.dupTimer);
+    if(st&&st.running){
+      wz.dupTimer=setTimeout(()=>wzPollDupVerify(false),450);
+    }else if(prevRunning&&wz.dupJob){
+      if(wz.dupJob.state==='done'){
+        toast(`BLAKE3 verified ${fmtN(wz.dupJob.confirmedGroups)} duplicate group${wz.dupJob.confirmedGroups===1?'':'s'} (${fmtB(wz.dupJob.confirmedWaste)} reclaimable).`);
+        wz.dupView='verified';
+        wz.insights=await wzFetchInsights();
+      }else if(wz.dupJob.state==='cancelled'){
+        toast('Duplicate verification stopped.');
+      }else if(wz.dupJob.state==='error'){
+        toast(`Duplicate verification failed: ${wz.dupJob.error||'error'}`);
+      }
+    }
+    if(wz.tab==='insights'&&activePage==='usage'&&!once)wzRenderTop();
+    else if(wz.tab==='insights'&&activePage==='usage'&&once&&st&&st.running)wzRenderTop();
+  }catch(e){/* ignore transient poll error */}
+}
+async function wzStartDupVerify(){
+  if(!SERVER||!wz.source.startsWith('root:')){toast('BLAKE3 hash verification requires a live mounted scan.');return}
+  const root=wz.source.slice(5);
+  try{
+    const r=await nasApi('POST','api/files/dups/verify',{root,path:wz.focusPath||'/'});
+    wz.dupJob=r&&r.status&&r.status.job?r.status.job:null;
+    wzRenderTop();
+    clearTimeout(wz.dupTimer);
+    wz.dupTimer=setTimeout(()=>wzPollDupVerify(false),350);
+  }catch(e){toast(`Could not start BLAKE3 verification (${e.message}).`)}
+}
+async function wzCancelDupVerify(){
+  try{await nasApi('POST','api/files/dups/cancel',{});wzPollDupVerify(false)}catch(e){toast(`Cancel failed (${e.message}).`)}
 }
 function wzRenderInsightsView(pane){
   const ins=wz.insights;
   if(!ins){pane.innerHTML='<div class="wz-pad"><p class="note">Loading insights…</p></div>';return}
-  const t=ins.totals,dups=ins.duplicates;
+  const t=ins.totals,dups=ins.duplicates,vd=ins.verifiedDuplicates;
+  const isLive=SERVER&&wz.source.startsWith('root:');
+  const curRoot=isLive?wz.source.slice(5):'';
+  const dj=wz.dupJob&&wz.dupJob.state==='running'&&wz.dupJob.root===curRoot?wz.dupJob:null;
+  const showVerified=vd&&(wz.dupView==='verified'||wz.dupView==='auto');
+  const activeDups=showVerified?vd:dups;
+
   let body='';
   if(wz.insSub==='dups'){
-    body=dups.groups.length?`<p class="note">Files with identical byte size (&ge; 1 KB) across <b>${esc(ins.path)}</b>. Exact filename matches are flagged first — review before deleting.</p>`
-      +dups.groups.map(g=>`<div class="wz-dup-grp">
-        <div class="wz-dup-h"><i class="wz-dot" style="background:${extColor(g.ext)}"></i><b>${fmtB(g.s)}</b><span>× ${g.count} copies</span>${g.sameName?'<span class="wz-pill">Same filename</span>':'<span class="wz-tag">Same size</span>'}<span class="grow"></span><span class="mono" style="color:var(--warn)">Reclaimable: ${fmtB(g.waste)}</span></div>
-        <div class="wz-dup-files">${g.files.map(f=>`<div><button type="button" class="wz-pathbtn" data-wzinsgo="${esc(f.dir)}">${esc(f.path)}</button> <span class="dim">(${fmtMod(f.m)})</span></div>`).join('')}</div>
-      </div>`).join(''):'<div class="empty-state"><b>No duplicate candidates found</b><span>No two files (&ge; 1 KB) share the exact same byte size here.</span></div>';
+    let barHtml='';
+    if(dj){
+      const stg=dj.stage===2?'Stage 2/3: 48 KiB BLAKE3 pre-hash (head + mid + tail)':dj.stage===3?'Stage 3/3: Full-file BLAKE3-256 verification':'Stage 1/3: Grouping candidates by exact size';
+      const done=dj.stage===2?dj.stage2Done:dj.stage3Done;
+      const total=Math.max(1,dj.stage===2?dj.stage2Total:dj.stage3Total);
+      const pct=Math.min(100,Math.round(done/total*100));
+      barHtml=`<div class="wz-dup-bar"><div class="wz-dup-prog">
+        <div class="wz-dup-h"><span class="spin"></span><b>${esc(stg)}</b>${dj.engine==='native'?'<span class="wz-pill">Native C BLAKE3</span>':'<span class="wz-tag">JS BLAKE3</span>'}<span class="grow"></span><span class="mono">${fmtN(done)} / ${fmtN(total)} files · ${fmtB(dj.bytesRead)} read (${fmtB(dj.bytesPerSec)}/s)</span><button type="button" class="ghost sm" id="wzDupStop">Stop</button></div>
+        <div class="wz-dup-progbar"><i style="width:${pct}%"></i></div>
+        <div class="note mono">${fmtN(dj.candidateFiles)} candidate files in ${fmtN(dj.candidateGroups)} size groups${dj.stage2Eliminated?` · <b>${fmtN(dj.stage2Eliminated)}</b> non-duplicates eliminated in Stage 2 (skipped full read)`:''}</div>
+      </div></div>`;
+    }else if(vd){
+      const sec=(vd.ms/1000).toFixed(vd.ms<10000?2:1);
+      barHtml=`<div class="wz-dup-bar verified">
+        <span class="wz-pill ok">✓ BLAKE3-256 Verified</span>
+        <span class="mono"><b>${fmtN(vd.totalGroups)}</b> confirmed group${vd.totalGroups===1?'':'s'} · <b style="color:var(--warn)">${fmtB(vd.totalWaste)}</b> reclaimable</span>
+        <span class="note">Checked ${fmtN(vd.candidateFiles)} candidates in ${sec}s (${fmtB(vd.bytesRead)} hashed${vd.stage2Eliminated?`, ${fmtN(vd.stage2Eliminated)} eliminated by pre-hash`:''})</span>
+        <span class="grow"></span>
+        <div class="seg" role="group" aria-label="Duplicate list mode">
+          <button type="button" data-dupview="verified" aria-pressed="${showVerified}">BLAKE3 Verified (${vd.totalGroups})</button>
+          <button type="button" data-dupview="size" aria-pressed="${!showVerified}">Size Candidates (${dups.groups.length})</button>
+        </div>
+        ${isLive?'<button type="button" class="sm" id="wzDupVerify">Re-verify</button>':''}
+      </div>`;
+    }else if(isLive){
+      barHtml=`<div class="wz-dup-bar">
+        <span class="wz-tag">Unverified · Size Match Only</span>
+        <span class="note">Files below only share the same byte size. Confirm bit-exact duplicates with <b>3-stage BLAKE3-256</b> (exact size → 48 KiB head/mid/tail pre-hash → full-file BLAKE3).</span>
+        <span class="grow"></span>
+        <button type="button" class="primary sm" id="wzDupVerify" ${dups.groups.length?'':'disabled'}>Verify Duplicates with BLAKE3</button>
+      </div>`;
+    }else{
+      barHtml=`<div class="wz-dup-bar">
+        <span class="wz-tag">Offline Archive · Size Match Only</span>
+        <span class="note">This saved archive has no embedded BLAKE3 hashes. Run <b>Verify Duplicates with BLAKE3</b> on a live mounted scan before saving a verbose report to embed confirmed hashes.</span>
+      </div>`;
+    }
+
+    if(showVerified){
+      body=barHtml+(vd.groups.length
+        ?vd.groups.map(g=>`<div class="wz-dup-grp verified">
+          <div class="wz-dup-h"><i class="wz-dot" style="background:${extColor(g.ext)}"></i><b>${fmtB(g.s)}</b><span>× ${g.count} identical copies</span><span class="wz-pill ok">✓ BLAKE3</span><button type="button" class="wz-hash" data-copyhash="${esc(g.hash)}" title="Click to copy full BLAKE3-256 digest: ${esc(g.hash)}">${esc(g.hash.slice(0,16))}…</button>${g.sameName?'<span class="wz-pill">Same filename</span>':''}<span class="grow"></span><span class="mono" style="color:var(--warn)">Reclaimable: ${fmtB(g.waste)}</span></div>
+          <div class="wz-dup-files">${g.files.map(f=>`<div><button type="button" class="wz-pathbtn" data-wzinsgo="${esc(f.dir)}">${esc(f.path)}</button> <span class="dim">(${fmtMod(f.m)})</span></div>`).join('')}</div>
+        </div>`).join('')
+        :'<div class="empty-state"><b>Zero confirmed duplicates</b><span>Every same-size candidate was checked with BLAKE3-256 and had different contents.</span></div>');
+    }else{
+      body=barHtml+(dups.groups.length
+        ?dups.groups.map(g=>`<div class="wz-dup-grp">
+          <div class="wz-dup-h"><i class="wz-dot" style="background:${extColor(g.ext)}"></i><b>${fmtB(g.s)}</b><span>× ${g.count} files</span>${g.sameName?'<span class="wz-pill">Same filename</span>':''}<span class="wz-tag">Unverified · Same size</span><span class="grow"></span><span class="mono" style="color:var(--warn)">Est. reclaimable: ${fmtB(g.waste)}</span></div>
+          <div class="wz-dup-files">${g.files.map(f=>`<div><button type="button" class="wz-pathbtn" data-wzinsgo="${esc(f.dir)}">${esc(f.path)}</button> <span class="dim">(${fmtMod(f.m)})</span></div>`).join('')}</div>
+        </div>`).join('')
+        :'<div class="empty-state"><b>No duplicate candidates found</b><span>No two files (&ge; 1 KiB) share the exact same byte size here.</span></div>');
+    }
   }else if(wz.insSub==='largest'){
     body=`<table class="wz-tbl"><colgroup><col style="width:28%"><col style="width:40%"><col style="width:11%"><col style="width:11%"><col style="width:10%"></colgroup>
       <thead><tr><th>File</th><th>Folder</th><th class="num">Allocated</th><th class="num">Size</th><th class="num">Modified</th></tr></thead>
@@ -3520,11 +3723,11 @@ function wzRenderInsightsView(pane){
     <div class="wz-kpis">
       <div class="stat"><span>Allocated</span><b>${fmtB(t.a)}</b><small>${fmtB(t.s)} logical</small></div>
       <div class="stat"><span>Compression Saved</span><b style="color:var(--ok)">${fmtB(t.saved)}</b><small>${t.ratio}× effective ratio</small></div>
-      <div class="stat"><span>Potential Duplicates</span><b style="color:${dups.totalWaste>0?'var(--warn)':'var(--ink)'}">${fmtB(dups.totalWaste)}</b><small>${fmtN(dups.groups.length)} size groups</small></div>
+      <div class="stat"><span>${vd?'Verified Duplicates (BLAKE3)':'Potential Duplicates (Unverified)'}</span><b style="color:${activeDups.totalWaste>0?'var(--warn)':'var(--ok)'}">${fmtB(activeDups.totalWaste)}</b><small>${vd?`${fmtN(vd.totalGroups)} BLAKE3-confirmed groups`:`${fmtN(dups.groups.length)} same-size groups`}</small></div>
       <div class="stat"><span>Items in Scope</span><b>${fmtN(t.f)}</b><small>in ${fmtN(t.d)} folders (${esc(ins.path)})</small></div>
     </div>
     <div class="seg" role="group" aria-label="Insight category" style="justify-self:start">
-      <button type="button" data-inssub="dups" aria-pressed="${wz.insSub==='dups'}">Duplicate Finder (${dups.groups.length})</button>
+      <button type="button" data-inssub="dups" aria-pressed="${wz.insSub==='dups'}">Duplicate Finder (${vd?vd.totalGroups:dups.groups.length})</button>
       <button type="button" data-inssub="largest" aria-pressed="${wz.insSub==='largest'}">Largest Files</button>
       <button type="button" data-inssub="folders" aria-pressed="${wz.insSub==='folders'}">Heaviest Folders</button>
       <button type="button" data-inssub="age" aria-pressed="${wz.insSub==='age'}">File Age</button>
@@ -3534,6 +3737,14 @@ function wzRenderInsightsView(pane){
   </div>`;
   pane.querySelectorAll('[data-inssub]').forEach(b=>b.onclick=()=>{wz.insSub=b.dataset.inssub;wzRenderTop()});
   pane.querySelectorAll('[data-wzinsgo]').forEach(b=>b.onclick=()=>{wzSetTab('tree');wzFocusDir(b.dataset.wzinsgo)});
+  pane.querySelectorAll('[data-dupview]').forEach(b=>b.onclick=()=>{wz.dupView=b.dataset.dupview;wzRenderTop()});
+  pane.querySelectorAll('[data-copyhash]').forEach(b=>b.onclick=()=>{
+    const h=b.dataset.copyhash;
+    if(navigator.clipboard)navigator.clipboard.writeText(h).then(()=>toast('Copied BLAKE3-256 hash: '+h.slice(0,16)+'…')).catch(()=>toast(h));
+    else toast(h);
+  });
+  const vb=$('#wzDupVerify');if(vb)vb.onclick=wzStartDupVerify;
+  const sb=$('#wzDupStop');if(sb)sb.onclick=wzCancelDupVerify;
 }
 
 /* ---------- TAB 4: SAVED REPORTS (OFFLINE RAID ARCHIVES) + SCAN COMPARE ---------- */
@@ -3587,6 +3798,7 @@ function wzRenderArchives(pane){
           <div class="stat"><span>Folders</span><b>${fmtN(sc.totals&&sc.totals.dirs)}</b></div>
         </div>
         ${sc.hasPoolInfo?`<div class="wz-drives-box"><span class="mono"><b>RAID hardware snapshot attached</b> · ${sc.poolDrives||0} drive${sc.poolDrives===1?'':'s'} recorded</span></div>`:''}
+        ${sc.hasVerifiedDups?`<div class="wz-drives-box"><span class="mono" style="color:var(--ok)"><b>✓ BLAKE3 duplicates attached</b> · ${fmtN(sc.verifiedDupGroups||0)} verified group${sc.verifiedDupGroups===1?'':'s'}</span></div>`:''}
         ${sc.notes?`<p class="note" style="white-space:pre-wrap;max-height:4.5em;overflow:auto">${esc(sc.notes)}</p>`:''}
         ${sc.tags&&sc.tags.length?`<div class="wz-tags">${sc.tags.map(t=>`<span class="wz-tag">${esc(t)}</span>`).join('')}</div>`:''}
         <div class="tools">
@@ -3667,6 +3879,14 @@ function wzAgeColor(mSec){
   const days=(Date.now()/1000-mSec)/86400;
   return days<=7?AGE_COLS[0]:days<=30?AGE_COLS[1]:days<=180?AGE_COLS[2]:days<=365?AGE_COLS[3]:days<=1095?AGE_COLS[4]:AGE_COLS[5];
 }
+function wzSizeColor(val,maxVal){
+  const r=maxVal>0?Math.min(1,Math.log10(Math.max(1,val))/Math.log10(Math.max(10,maxVal))):0;
+  // Smooth WizTree size ramp: cool cyan/blue (small) -> purple/magenta (medium) -> red/amber (largest)
+  const stops=[[45,120,210],[120,60,210],[220,30,140],[220,55,55],[240,150,35]];
+  const pos=r*(stops.length-1),idx=Math.min(stops.length-2,Math.floor(pos)),t=pos-idx;
+  const A=stops[idx],B=stops[idx+1];
+  return '#'+[0,1,2].map(i=>Math.round(A[i]+(B[i]-A[i])*t).toString(16).padStart(2,'0')).join('');
+}
 async function wzLoadTreemap(){
   if(!wz.report){wz.tmData=null;wzDrawTreemap(true);return}
   try{wz.tmData=await wzFetchTreemap(wz.focusPath)}catch(e){wz.tmData=null}
@@ -3676,35 +3896,50 @@ function wzHexRgb(hex){
   if(!hex||hex[0]!=='#'||hex.length!==7)return [120,140,165];
   return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
 }
-// True van Wijk cushion shading into a 32-bit pixel buffer (looks just like WizTree!)
+// Silky WizTree van Wijk cushion shading (no harsh black border crushing tiny 2-5px photo tiles!)
 function wzShadeCushion(px32,W,H,x0,y0,x1,y1,rgb,dimmed,strength){
   const ix0=Math.max(0,Math.floor(x0)),iy0=Math.max(0,Math.floor(y0)),ix1=Math.min(W,Math.floor(x1)),iy1=Math.min(H,Math.floor(y1));
   const rw=ix1-ix0,rh=iy1-iy0;if(rw<=0||rh<=0)return;
   let r=rgb[0],g=rgb[1],b=rgb[2];
-  if(dimmed){const l=r*.299+g*.587+b*.114;r=(r*.25+l*.75)*.28;g=(g*.25+l*.75)*.28;b=(b*.25+l*.75)*.28}
-  // Fast fill for tiny 1-2px rectangles
+  if(dimmed){const l=r*.299+g*.587+b*.114;r=(r*.2+l*.8)*.26;g=(g*.2+l*.8)*.26;b=(b*.2+l*.8)*.26}
   if(rw<=2||rh<=2){
-    const c=(255<<24)|(Math.min(255,Math.round(b*.82))<<16)|(Math.min(255,Math.round(g*.82))<<8)|Math.min(255,Math.round(r*.82));
+    const lit=0.92;
+    const c=(255<<24)|((Math.min(255,b*lit)|0)<<16)|((Math.min(255,g*lit)|0)<<8)|(Math.min(255,r*lit)|0);
     for(let y=iy0;y<iy1;y++){const row=y*W;for(let x=ix0;x<ix1;x++)px32[row+x]=c}
     return;
   }
-  const invW=2/rw,invH=2/rh,s=strength||0.82;
-  const lx=-0.38,ly=-0.46,lz=0.80; // Classic top-left WizTree lighting
+  const invW=2/rw,invH=2/rh,s=strength||0.78;
+  const lx=-0.40,ly=-0.48,lz=0.78;
+  const seam=(rw>=6&&rh>=6);
   for(let y=iy0;y<iy1;y++){
     const ny=(y-iy0)*invH-1,dy=-s*ny,dy2=dy*dy,row=y*W;
-    const isEdgeY=(y===iy0||y===iy1-1);
+    const botEdge=seam&&(y===iy1-1);
     for(let x=ix0;x<ix1;x++){
-      if(isEdgeY||x===ix0||x===ix1-1){
-        // Crisp subtle 1px border
-        px32[row+x]=(255<<24)|(Math.round(b*.32)<<16)|(Math.round(g*.32)<<8)|Math.round(r*.32);
+      if(botEdge||(seam&&x===ix1-1)){
+        px32[row+x]=(255<<24)|(((b*.48)|0)<<16)|(((g*.48)|0)<<8)|((r*.48)|0);
         continue;
       }
       const nx=(x-ix0)*invW-1,dx=-s*nx;
       const invLen=1/Math.sqrt(dx*dx+dy2+1);
       const dot=(-dx*lx-dy*ly+lz)*invLen;
-      const lit=0.34+0.78*(dot>0?dot:0);
+      const lit=0.38+0.78*(dot>0?dot:0);
       const R=r*lit,G=g*lit,B=b*lit;
       px32[row+x]=(255<<24)|((B>255?255:B|0)<<16)|((G>255?255:G|0)<<8)|(R>255?255:R|0);
+    }
+  }
+}
+// When many tiny same-extension files are grouped (e.g. 550 small .jpgs), draw a cushioned micro-tile mosaic in their exact color!
+function wzShadeMosaic(px32,W,H,x0,y0,x1,y1,rgb,dimmed,count,cushion){
+  const rw=Math.floor(x1)-Math.floor(x0),rh=Math.floor(y1)-Math.floor(y0);
+  if(!cushion||count<=1||rw<8||rh<8){(cushion?wzShadeCushion:wzShadeFlat)(px32,W,H,x0,y0,x1,y1,rgb,dimmed,0.72);return}
+  const area=rw*rh,cell=Math.max(3,Math.min(8,Math.round(Math.sqrt(area/Math.max(2,count)))));
+  const cols=Math.max(1,Math.floor(rw/cell)),rows=Math.max(1,Math.floor(rh/cell));
+  const cw=rw/cols,ch=rh/rows;
+  for(let ry=0;ry<rows;ry++){
+    const py0=x0,ty0=y0+ry*ch,ty1=ry===rows-1?y1:y0+(ry+1)*ch;
+    for(let rx=0;rx<cols;rx++){
+      const tx0=py0+rx*cw,tx1=rx===cols-1?x1:py0+(rx+1)*cw;
+      wzShadeCushion(px32,W,H,tx0,ty0,tx1,ty1,rgb,dimmed,0.72);
     }
   }
 }
@@ -3712,12 +3947,13 @@ function wzShadeFlat(px32,W,H,x0,y0,x1,y1,rgb,dimmed){
   const ix0=Math.max(0,Math.floor(x0)),iy0=Math.max(0,Math.floor(y0)),ix1=Math.min(W,Math.floor(x1)),iy1=Math.min(H,Math.floor(y1));
   if(ix1<=ix0||iy1<=iy0)return;
   let r=rgb[0],g=rgb[1],b=rgb[2];
-  if(dimmed){const l=r*.299+g*.587+b*.114;r=(r*.25+l*.75)*.28;g=(g*.25+l*.75)*.28;b=(b*.25+l*.75)*.28}
+  if(dimmed){const l=r*.299+g*.587+b*.114;r=(r*.2+l*.8)*.26;g=(g*.2+l*.8)*.26;b=(b*.2+l*.8)*.26}
   const fill=(255<<24)|((b|0)<<16)|((g|0)<<8)|(r|0);
-  const edge=(255<<24)|((b*.45|0)<<16)|((g*.45|0)<<8)|(r*.45|0);
+  const edge=(255<<24)|((b*.55|0)<<16)|((g*.55|0)<<8)|(r*.55|0);
+  const seam=(ix1-ix0>=5&&iy1-iy0>=5);
   for(let y=iy0;y<iy1;y++){
-    const row=y*W,ey=(y===iy0||y===iy1-1);
-    for(let x=ix0;x<ix1;x++)px32[row+x]=(ey||x===ix0||x===ix1-1)?edge:fill;
+    const row=y*W,ey=seam&&(y===iy1-1);
+    for(let x=ix0;x<ix1;x++)px32[row+x]=(ey||(seam&&x===ix1-1))?edge:fill;
   }
 }
 
@@ -3744,7 +3980,7 @@ function wzDrawTreemap(force){
   const dpr=Math.min(2,window.devicePixelRatio||1);
   cv.width=Math.floor(W*dpr);cv.height=Math.floor(H*dpr);
   if(!wz.baseCanvas)wz.baseCanvas=document.createElement('canvas');
-  wz.baseCanvas.width=W;wz.baseCanvas.height=H; // 1x logical pixel buffer for crisp fast cushion shading
+  wz.baseCanvas.width=W;wz.baseCanvas.height=H;
 
   const ctx=cv.getContext('2d');
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -3760,7 +3996,7 @@ function wzDrawTreemap(force){
   const bctx=wz.baseCanvas.getContext('2d');
   const img=bctx.createImageData(W,H);
   const px32=new Uint32Array(img.data.buffer);
-  px32.fill(0xff100c09); // dark well bg
+  px32.fill(0xff1e1c1a); // WizTree dark slate canvas backdrop
 
   const met=td.metric==='s'?'s':'a';
   const cushion=wz.prefs.tmStyle==='cushion';
@@ -3768,9 +4004,16 @@ function wzDrawTreemap(force){
   const showBorders=wz.prefs.tmBorders;
   const showLabels=wz.prefs.tmLabels;
   const basePrefix=td.path==='/'?'':td.path;
+  const maxVal=td.total||1;
+
+  const pickColor=(ext,val,mtime,folderCol,depth)=>
+    colorMode==='size'?wzSizeColor(val,maxVal)
+    :colorMode==='folder'?(folderCol||PALETTE[depth%8])
+    :colorMode==='age'?wzAgeColor(mtime)
+    :extColor(ext);
 
   const lay=(node,pathPrefix,x,y,w,h,depth,folderCol)=>{
-    if(w<1.5||h<1.5)return;
+    if(w<1||h<1)return;
     const items=[];
     if(node.k)for(let i=0;i<node.k.length;i++){
       const k=node.k[i],v=k[met];if(!(v>0))continue;
@@ -3782,9 +4025,12 @@ function wzDrawTreemap(force){
       const ext=f[4]!=null?f[4]:extName(f[0]);
       items.push({kind:'file',v,f,ext,path:pathPrefix+'/'+f[0]});
     }
-    if(node.o){
+    if(node.oe)for(const oe of node.oe){
+      const v=met==='s'?oe[2]:oe[1];
+      if(v>0)items.push({kind:'extgrp',v,oe,ext:oe[0],path:pathPrefix||'/'});
+    }else if(node.o){
       const v=met==='s'?node.o[1]:node.o[0];
-      if(v>0)items.push({kind:'other',v,o:node.o,path:pathPrefix});
+      if(v>0)items.push({kind:'extgrp',v,oe:['',node.o[0],node.o[1],node.o[2]],ext:'',path:pathPrefix||'/'});
     }
     if(!items.length)return;
     items.sort((a,b)=>b.v-a.v);
@@ -3795,58 +4041,68 @@ function wzDrawTreemap(force){
       const it=r.it;
       if(it.kind==='dir'){
         const k=it.k;
-        const hasKids=(k.k&&k.k.length)||(k.t&&k.t.length);
-        const pad=showBorders&&r.w>=10&&r.h>=10?1:0;
-        const hdr=showLabels&&hasKids&&r.w>=56&&r.h>=34&&depth<3?14:0;
-        if(hasKids&&r.w>=4&&r.h>=4){
+        const hasKids=(k.k&&k.k.length)||(k.t&&k.t.length)||(k.oe&&k.oe.length);
+        const pad=showBorders&&r.w>=16&&r.h>=16?(depth===0?3:1):0;
+        const hdr=showLabels&&hasKids&&r.w>=64&&r.h>=36&&depth<4?15:0;
+        if(hasKids&&r.w>=3&&r.h>=3){
           wz.tmFolders.push({x:r.x,y:r.y,w:r.w,h:r.h,name:k.n,path:it.path,a:k.a,s:k.s,f:k.f,d:k.d,m:k.m,depth,hdr});
           lay(k,it.path,r.x+pad,r.y+pad+hdr,r.w-pad*2,r.h-pad*2-hdr,depth+1,it.c);
         }else{
-          const col=colorMode==='age'?wzAgeColor(k.m):it.c;
-          const dim=wz.hlExt!==null;
-          (cushion?wzShadeCushion:wzShadeFlat)(px32,W,H,r.x,r.y,r.x+r.w,r.y+r.h,wzHexRgb(col),dim,0.7);
-          wz.tmRects.push({x:r.x,y:r.y,w:r.w,h:r.h,kind:'dir',name:k.n,dir:pathPrefix||'/',path:it.path,a:k.a,s:k.s,f:k.f,d:k.d,m:k.m,ext:'',color:col});
+          const domExt=k.oe&&k.oe.length?k.oe[0][0]:'';
+          const col=pickColor(domExt,it.v,k.m,it.c,depth);
+          const dim=wz.hlExt!==null&&wz.hlExt!==domExt;
+          wzShadeMosaic(px32,W,H,r.x,r.y,r.x+r.w,r.y+r.h,wzHexRgb(col),dim,k.f||1,cushion);
+          wz.tmRects.push({x:r.x,y:r.y,w:r.w,h:r.h,kind:'dir',name:k.n,dir:pathPrefix||'/',path:it.path,a:k.a,s:k.s,f:k.f,d:k.d,m:k.m,ext:domExt,color:col});
         }
       }else if(it.kind==='file'){
         const f=it.f,ext=it.ext;
-        const col=colorMode==='folder'?(folderCol||PALETTE[depth%8]):colorMode==='age'?wzAgeColor(f[3]):extColor(ext);
+        const col=pickColor(ext,it.v,f[3],folderCol,depth);
         const dim=wz.hlExt!==null&&wz.hlExt!==ext;
-        (cushion?wzShadeCushion:wzShadeFlat)(px32,W,H,r.x,r.y,r.x+r.w,r.y+r.h,wzHexRgb(col),dim,0.88);
+        (cushion?wzShadeCushion:wzShadeFlat)(px32,W,H,r.x,r.y,r.x+r.w,r.y+r.h,wzHexRgb(col),dim,0.82);
         wz.tmRects.push({x:r.x,y:r.y,w:r.w,h:r.h,kind:'file',name:f[0],dir:pathPrefix||'/',path:it.path,a:f[1],s:f[2],m:f[3]||0,ext,color:col});
       }else{
-        const col=colorMode==='folder'?(folderCol||'#64748b'):'#6b7b90';
-        const dim=wz.hlExt!==null;
-        (cushion?wzShadeCushion:wzShadeFlat)(px32,W,H,r.x,r.y,r.x+r.w,r.y+r.h,wzHexRgb(col),dim,0.55);
-        wz.tmRects.push({x:r.x,y:r.y,w:r.w,h:r.h,kind:'other',name:`${fmtN(it.o[2])} smaller files`,dir:pathPrefix||'/',path:pathPrefix||'/',a:it.o[0],s:it.o[1],m:0,ext:'',color:col});
+        const [ext,ea,es,ef]=it.oe;
+        const col=pickColor(ext,it.v,0,folderCol,depth);
+        const dim=wz.hlExt!==null&&wz.hlExt!==ext;
+        wzShadeMosaic(px32,W,H,r.x,r.y,r.x+r.w,r.y+r.h,wzHexRgb(col),dim,ef,cushion);
+        const lbl=ext?`${fmtN(ef)} .${ext} file${ef===1?'':'s'}`:`${fmtN(ef)} file${ef===1?'':'s'}`;
+        wz.tmRects.push({x:r.x,y:r.y,w:r.w,h:r.h,kind:'extgrp',name:lbl,dir:pathPrefix||'/',path:pathPrefix||'/',a:ea,s:es,m:0,ext,f:ef,color:col});
       }
     }
   };
   lay(td.node,basePrefix,0,0,W,H,0,null);
   bctx.putImageData(img,0,0);
 
-  // Draw folder outlines & crisp labels onto baseCanvas
-  if(showBorders){
+  // Draw WizTree-style folder frames & stacked headers
+  if(showBorders||showLabels){
     bctx.lineWidth=1;
     for(const f of wz.tmFolders){
-      bctx.strokeStyle=f.depth===0?'rgba(255,255,255,.32)':'rgba(0,0,0,.65)';
-      bctx.strokeRect(Math.floor(f.x)+.5,Math.floor(f.y)+.5,Math.max(0,Math.floor(f.w)-1),Math.max(0,Math.floor(f.h)-1));
+      if(showBorders&&f.depth===0){
+        bctx.strokeStyle='rgba(0,0,0,.55)';
+        bctx.strokeRect(Math.floor(f.x)+.5,Math.floor(f.y)+.5,Math.max(0,Math.floor(f.w)-1),Math.max(0,Math.floor(f.h)-1));
+      }
       if(f.hdr){
-        bctx.fillStyle='rgba(10,14,19,.86)';
-        bctx.fillRect(Math.floor(f.x)+1,Math.floor(f.y)+1,Math.max(0,Math.floor(f.w)-2),f.hdr);
-        bctx.fillStyle='#e8eef5';bctx.font='600 10.5px "IBM Plex Sans",sans-serif';
-        bctx.save();bctx.beginPath();bctx.rect(f.x+3,f.y,Math.max(0,f.w-6),f.hdr+2);bctx.clip();
-        bctx.fillText(`${f.name} (${fmtB(met==='s'?f.s:f.a)})`,f.x+4,f.y+11);
+        bctx.fillStyle='#1f2226';
+        bctx.fillRect(Math.floor(f.x),Math.floor(f.y),Math.floor(f.w),f.hdr);
+        bctx.fillStyle='#cbd5e1';bctx.font='500 11px system-ui,-apple-system,"Segoe UI",sans-serif';
+        bctx.save();bctx.beginPath();bctx.rect(f.x+2,f.y,Math.max(0,f.w-4),f.hdr+1);bctx.clip();
+        bctx.fillText(`${f.name}/ (${fmtB(met==='s'?f.s:f.a)})`,f.x+3,f.y+11);
         bctx.restore();
       }
     }
   }
   if(showLabels){
-    bctx.font='600 10.5px "IBM Plex Sans",sans-serif';
+    bctx.font='500 11px system-ui,-apple-system,"Segoe UI",sans-serif';
     for(const r of wz.tmRects){
-      if(r.w<52||r.h<16)continue;
-      bctx.save();bctx.beginPath();bctx.rect(r.x+2,r.y+1,r.w-4,r.h-2);bctx.clip();
-      bctx.fillStyle='rgba(0,0,0,.68)';bctx.fillText(r.name,r.x+5,r.y+12);
-      bctx.fillStyle='#f8fafc';bctx.fillText(r.name,r.x+4,r.y+11);
+      if(r.kind==='extgrp'||r.w<58||r.h<18)continue;
+      const valTxt=fmtB(met==='s'?r.s:r.a);
+      bctx.save();bctx.beginPath();bctx.rect(r.x+3,r.y+2,r.w-6,r.h-4);bctx.clip();
+      bctx.fillStyle='rgba(0,0,0,.55)';bctx.fillText(r.name,r.x+4,r.y+13);
+      bctx.fillStyle='#f8fafc';bctx.fillText(r.name,r.x+3,r.y+12);
+      if(r.h>=30){
+        bctx.fillStyle='rgba(0,0,0,.55)';bctx.fillText(`(${valTxt})`,r.x+4,r.y+26);
+        bctx.fillStyle='rgba(248,250,252,.88)';bctx.fillText(`(${valTxt})`,r.x+3,r.y+25);
+      }
       bctx.restore();
     }
   }
@@ -3860,22 +4116,26 @@ function wzDrawOverlay(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.drawImage(wz.baseCanvas,0,0,wzLastW,wzLastH);
 
-  // Selection highlight
+  // WizTree crisp 2px solid white selection outline
   if(wz.selPath){
     const s=wz.tmRects.find(r=>r.path===wz.selPath)||wz.tmFolders.find(f=>f.path===wz.selPath);
     if(s){
       ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
       ctx.strokeRect(s.x+1,s.y+1,Math.max(1,s.w-2),Math.max(1,s.h-2));
-      ctx.strokeStyle='#f4ab3e';ctx.lineWidth=1;
-      ctx.strokeRect(s.x+2.5,s.y+2.5,Math.max(1,s.w-5),Math.max(1,s.h-5));
     }
   }
   // Hover highlight
   const h=wz.hoverItem;
   if(h){
-    ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(h.x,h.y,h.w,h.h);
+    ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(h.x,h.y,h.w,h.h);
     ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.strokeRect(h.x+.75,h.y+.75,Math.max(1,h.w-1.5),Math.max(1,h.h-1.5));
   }
+}
+
+function wzSaveTreemapPng(){
+  const cv=$('#wzCanvas');if(!cv||!wz.tmData){toast('No treemap visible to save.');return}
+  const name=((wz.report&&wz.report.root)||'treemap')+'-treemap-'+new Date().toISOString().slice(0,10)+'.png';
+  cv.toBlob(blob=>{if(blob){wzDownloadBlob(blob,name);toast(`Saved ${name}.`)}},'image/png');
 }
 
 function wzHitTest(mx,my){
@@ -3896,7 +4156,8 @@ function wzCanvasMove(e){
   if(!hit){tip.hidden=true;return}
   const driveTot=wz.report?(wz.prefs.metric==='s'?wz.report.totals.size:wz.report.totals.alloc):0;
   tip.hidden=false;
-  tip.innerHTML=`<b>${esc(hit.path)}</b><small>${fmtB(hit.a)} allocated · ${fmtB(hit.s)} logical · ${pctTxt(wz.prefs.metric==='s'?hit.s:hit.a,driveTot)}${hit.m?' · '+fmtMod(hit.m):''}</small>`;
+  const title=hit.kind==='extgrp'?`${hit.path} (${hit.name})`:hit.path;
+  tip.innerHTML=`<b>${esc(title)}</b><small>${fmtB(hit.a)} allocated · ${fmtB(hit.s)} logical · ${pctTxt(wz.prefs.metric==='s'?hit.s:hit.a,driveTot)}${hit.m?' · '+fmtMod(hit.m):''}</small>`;
   const tw=tip.offsetWidth,th=tip.offsetHeight;
   tip.style.left=clamp(e.clientX+14,8,window.innerWidth-tw-8)+'px';
   tip.style.top=clamp(e.clientY-th-12,8,window.innerHeight-th-8)+'px';
@@ -3915,30 +4176,200 @@ function wzCanvasDblClick(e){
   if(target&&target!==wz.focusPath)wzFocusDir(target);
 }
 function wzCloseCtx(){if(wz.ctxEl){wz.ctxEl.remove();wz.ctxEl=null}}
+
+/* ---------- WizTree File & Options Dropdown Menus + Keyboard Shortcuts ---------- */
+function wzCopyInfo(path,a,s,m){
+  const full=(wz.report?wz.report.root:'')+(path||'/');
+  const txt=`${full}\tSize: ${fmtB(s)}\tAllocated: ${fmtB(a)}${m?'\tModified: '+fmtMod(m):''}`;
+  try{navigator.clipboard.writeText(txt);toast('Copied file and size info.')}catch(e){toast(txt)}
+}
+function wzSelectedMeta(){
+  const p=wz.selPath||wz.focusPath;if(!p||!wz.report)return null;
+  const hit=wz.tmRects.find(r=>r.path===p)||wz.tmFolders.find(f=>f.path===p);
+  if(hit)return hit;
+  const n=wz.treeCache.get(p);
+  if(n)return {kind:'dir',path:p,name:n.name,a:n.a,s:n.s,f:n.f,d:n.d,m:n.m,ext:''};
+  return {kind:'file',path:p,name:p.split('/').pop(),a:0,s:0,m:0,ext:extName(p)};
+}
+function wzOpenFileMenu(btn){
+  const has=!!wz.report,isLive=wz.source.startsWith('root:');
+  const mi=(act,lbl,key,dis)=>`<button type="button" class="menu-i wz-mi" data-fm="${act}" ${dis?'disabled':''}><span>${lbl}</span>${key?`<span class="wz-menu-k">${key}</span>`:''}</button>`;
+  openMenu(btn,
+    mi('scan','Scan','F5',!SERVER||!isLive)
+    +mi('save','Save Verbose Report…','',!has)
+    +mi('import','Import Report or CSV…','Shift+F3',false)
+    +'<div class="menu-sep"></div>'
+    +mi('resetTree','Reset Tree Expansion','F4',!has)
+    +mi('expandLvl','Expand One Level','Shift+F4',!has)
+    +mi('selParent','Select Parent','F6',!has||wz.focusPath==='/')
+    +'<div class="menu-sep"></div>'
+    +mi('zoom','Zoom Treemap to Selected','F10',!has)
+    +mi('unzoom','Unzoom Treemap','F11',!has||wz.focusPath==='/')
+    +mi('png','Save Treemap Image as .png File…','Ctrl+S',!has||!wz.prefs.showTm)
+    +'<div class="menu-sep"></div>'
+    +mi('copyPath','Copy Path','Ctrl+Alt+C',!has)
+    +mi('copyInfo','Copy File and Size Info to Clipboard','Ctrl+Shift+C',!has)
+    +'<div class="menu-sep"></div>'
+    +mi('expCsv','Export to CSV File…','Ctrl+Alt+E',!has)
+    +mi('expTypes','Export File Types to CSV File…','Ctrl+Alt+F',!has)
+    +'<div class="menu-sep"></div>'
+    +mi('resetCfg','Reset Configuration to Default Values','',false),
+    '',async e=>{
+      const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;const a=b.dataset.fm;closeMenu();
+      if(a==='scan'&&isLive)fsScan(wz.source.slice(5));
+      else if(a==='save')wzOpenSaveModal();
+      else if(a==='import')$('#wzImportFile').click();
+      else if(a==='resetTree'){wz.expanded=new Set([wz.focusPath]);wzRenderTreeRowsOnly()}
+      else if(a==='expandLvl'){const cur=wz.treeCache.get(wz.focusPath);if(cur&&cur.dirs){await Promise.all(cur.dirs.slice(0,25).map(async d=>{const p=(wz.focusPath==='/'?'':wz.focusPath)+'/'+d.name;wz.expanded.add(p);if(!wz.treeCache.has(p)){try{const t=await wzFetchTree(p);if(t)wz.treeCache.set(p,t)}catch(x){}}}));wzRenderTreeRowsOnly()}}
+      else if(a==='selParent'){const ps=wz.focusPath.split('/').filter(Boolean);ps.pop();wzFocusDir(ps.length?'/'+ps.join('/'):'/')}
+      else if(a==='zoom'){const m=wzSelectedMeta();if(m){const z=m.kind==='dir'?m.path:(m.path.slice(0,m.path.lastIndexOf('/'))||'/');wzFocusDir(z)}}
+      else if(a==='unzoom')wzFocusDir('/');
+      else if(a==='png')wzSaveTreemapPng();
+      else if(a==='copyPath'){const p=(wz.report?wz.report.root:'')+(wz.selPath||wz.focusPath);try{navigator.clipboard.writeText(p);toast('Path copied.')}catch(x){toast(p)}}
+      else if(a==='copyInfo'){const m=wzSelectedMeta();if(m)wzCopyInfo(m.path,m.a,m.s,m.m)}
+      else if(a==='expCsv')wzTriggerExport(wz.source,'csv');
+      else if(a==='expTypes')wzTriggerExport(wz.source,'types-csv');
+      else if(a==='resetCfg'){lsDel(WZPKEY);wz.prefs=wzLoadPrefs();FC={ext:{},groups:{},rules:null};saveFileColors();wzSyncToolbar();wzRenderTop();wzDrawTreemap(true);toast('Reset Disk Usage configuration to defaults.')}
+    });
+}
+function wzOpenOptionsMenu(btn){
+  const u=wz.prefs.unitMode||'bin';
+  const rad=(val,lbl)=>`<button type="button" class="menu-i wz-mi" data-om="u:${val}"><span class="wz-ck">${u===val?'●':''}</span><span>${lbl}</span></button>`;
+  const chk=(act,on,lbl,key)=>`<button type="button" class="menu-i wz-mi" data-om="${act}"><span class="wz-ck">${on?'✓':''}</span><span>${lbl}</span>${key?`<span class="wz-menu-k">${key}</span>`:''}</button>`;
+  const act=(id,lbl,key)=>`<button type="button" class="menu-i wz-mi" data-om="${id}"><span class="wz-ck"></span><span>${lbl}</span>${key?`<span class="wz-menu-k">${key}</span>`:''}</button>`;
+  openMenu(btn,
+    rad('bin','Display Dynamic Values (GiB / TiB — TrueNAS)')
+    +rad('dec','Display Dynamic Values (GB / TB — Decimal)')
+    +rad('B','Display Byte Values')
+    +rad('KB','Display KiB Values')
+    +rad('MB','Display MiB Values')
+    +rad('GB','Display GiB Values')
+    +rad('TB','Display TiB Values')
+    +'<div class="menu-sep"></div>'
+    +chk('types',wz.prefs.showTypes!==false,'Show File Types','F8')
+    +chk('tm',wz.prefs.showTm,'Show Treemap','F9')
+    +chk('alloc',wz.prefs.metric==='a','Show Allocated Space on Treemap','Ctrl+Shift+A')
+    +chk('labels',wz.prefs.tmLabels,'Show Folder and File Names on Treemap','Ctrl+Shift+N')
+    +chk('borders',wz.prefs.tmBorders,'Show Folder Borders on Treemap','')
+    +'<div class="menu-sep"></div>'
+    +act('colors','Colors…','')
+    +'<div class="menu-sep"></div>'
+    +act('txtUp','Increase Text Size','Ctrl++')
+    +act('txtDn','Decrease Text Size','Ctrl+-')
+    +act('txtDef','Default Text Size','Ctrl+0'),
+    '',e=>{
+      const b=e.target.closest('[data-om]');if(!b)return;const a=b.dataset.om;closeMenu();
+      if(a.startsWith('u:')){wz.prefs.unitMode=a.slice(2);wzSavePrefs();wzSyncToolbar();wzRenderTop();wzDrawTreemap(true);wzUpdateStatus();return}
+      if(a==='types'){wz.prefs.showTypes=wz.prefs.showTypes===false;wzSavePrefs();wzRenderTop();return}
+      if(a==='tm'){wz.prefs.showTm=!wz.prefs.showTm;wzSavePrefs();wzApplyTmVis();return}
+      if(a==='alloc'){wz.prefs.metric=wz.prefs.metric==='a'?'s':'a';wzSavePrefs();wzSyncToolbar();wz.tmData=null;wzRenderTop();wzLoadTreemap();return}
+      if(a==='labels'){wz.prefs.tmLabels=!wz.prefs.tmLabels;wzSavePrefs();wzSyncToolbar();wzDrawTreemap(true);return}
+      if(a==='borders'){wz.prefs.tmBorders=!wz.prefs.tmBorders;wzSavePrefs();wzSyncToolbar();wzDrawTreemap(true);return}
+      if(a==='colors'){wzOpenColorModal();return}
+      if(a==='txtUp'){wz.prefs.textSize=clamp((wz.prefs.textSize||100)+10,75,140);wzSavePrefs();wzSyncToolbar();return}
+      if(a==='txtDn'){wz.prefs.textSize=clamp((wz.prefs.textSize||100)-10,75,140);wzSavePrefs();wzSyncToolbar();return}
+      if(a==='txtDef'){wz.prefs.textSize=100;wzSavePrefs();wzSyncToolbar();return}
+    });
+}
+function wzKeyHandler(e){
+  if(activePage!=='usage'||!$('#wzModalBg').hidden)return;
+  const inInp=e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if(e.key==='F5'){e.preventDefault();if(wz.source.startsWith('root:'))fsScan(wz.source.slice(5));return}
+  if(e.key==='F4'&&!e.shiftKey){e.preventDefault();wz.expanded=new Set([wz.focusPath]);wzRenderTreeRowsOnly();return}
+  if(e.key==='F6'){e.preventDefault();const ps=wz.focusPath.split('/').filter(Boolean);ps.pop();wzFocusDir(ps.length?'/'+ps.join('/'):'/');return}
+  if(e.key==='F8'){e.preventDefault();wz.prefs.showTypes=wz.prefs.showTypes===false;wzSavePrefs();wzRenderTop();return}
+  if(e.key==='F9'){e.preventDefault();wz.prefs.showTm=!wz.prefs.showTm;wzSavePrefs();wzApplyTmVis();return}
+  if(e.key==='F10'){e.preventDefault();const m=wzSelectedMeta();if(m){const z=m.kind==='dir'?m.path:(m.path.slice(0,m.path.lastIndexOf('/'))||'/');wzFocusDir(z)}return}
+  if(e.key==='F11'){e.preventDefault();wzFocusDir('/');return}
+  if(e.shiftKey&&e.key==='F3'){e.preventDefault();$('#wzImportFile').click();return}
+  if(inInp)return;
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();wzSaveTreemapPng();return}
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='a'){e.preventDefault();wz.prefs.metric=wz.prefs.metric==='a'?'s':'a';wzSavePrefs();wzSyncToolbar();wz.tmData=null;wzRenderTop();wzLoadTreemap();return}
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='n'){e.preventDefault();wz.prefs.tmLabels=!wz.prefs.tmLabels;wzSavePrefs();wzSyncToolbar();wzDrawTreemap(true);return}
+  if((e.ctrlKey||e.metaKey)&&e.altKey&&e.key.toLowerCase()==='c'){e.preventDefault();const p=(wz.report?wz.report.root:'')+(wz.selPath||wz.focusPath);try{navigator.clipboard.writeText(p);toast('Path copied.')}catch(x){}return}
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='c'){e.preventDefault();const m=wzSelectedMeta();if(m)wzCopyInfo(m.path,m.a,m.s,m.m);return}
+  if((e.ctrlKey||e.metaKey)&&e.altKey&&e.key.toLowerCase()==='e'){e.preventDefault();if(wz.report)wzTriggerExport(wz.source,'csv');return}
+  if((e.ctrlKey||e.metaKey)&&e.altKey&&e.key.toLowerCase()==='f'){e.preventDefault();if(wz.report)wzTriggerExport(wz.source,'types-csv');return}
+}
+
+/* ---------- Properties Modal & Right-Click Context Menus ---------- */
+function wzOpenProperties(hit){
+  const m=$('#wzModal'),bg=$('#wzModalBg');
+  const full=(wz.report?wz.report.root:'')+(hit.path||'/');
+  const driveA=wz.report?wz.report.totals.alloc:0;
+  const saved=hit.s>hit.a?hit.s-hit.a:0,ratio=hit.a>0&&hit.s>0?(hit.s/hit.a).toFixed(2)+'×':'—';
+  m.innerHTML=`<div class="nd-head"><div><div class="nd-kind">${hit.kind==='dir'?'Folder Properties':'File Properties'}</div><h3>${esc(hit.name||hit.path)}</h3></div><button type="button" class="icon-btn ghost" id="wzMClose">${XI}</button></div>
+    <dl class="wz-prop-grid">
+      <dt>Full Path</dt><dd class="mono">${esc(full)}</dd>
+      <dt>Type</dt><dd>${hit.kind==='dir'?'Folder':esc(extDesc(hit.ext)+(hit.ext?' (.'+hit.ext+')':''))}</dd>
+      <dt>Size (Logical)</dt><dd class="mono">${fmtB(hit.s)} (${fmtN(hit.s)} bytes)</dd>
+      <dt>Allocated (On Disk)</dt><dd class="mono">${fmtB(hit.a)} (${fmtN(hit.a)} bytes) · ${pctTxt(hit.a,driveA)} of drive</dd>
+      <dt>Compression</dt><dd class="mono">${ratio}${saved>0?` (saves ${fmtB(saved)})`:''}</dd>
+      ${hit.f!=null?`<dt>Contents</dt><dd class="mono">${fmtN(hit.f)} files${hit.d!=null?` · ${fmtN(hit.d)} folders`:''}</dd>`:''}
+      <dt>Modified</dt><dd class="mono">${fmtMod(hit.m)}</dd>
+    </dl>
+    <div class="nd-foot"><button type="button" class="ghost sm" id="wzPropCopy">Copy Path</button><button type="button" class="ghost sm" id="wzPropInfo">Copy Info</button><span class="grow"></span><button type="button" class="primary" id="wzMDone">Close</button></div>`;
+  $('#wzMClose').onclick=wzCloseModal;$('#wzMDone').onclick=wzCloseModal;
+  $('#wzPropCopy').onclick=()=>{try{navigator.clipboard.writeText(full);toast('Path copied.')}catch(e){}};
+  $('#wzPropInfo').onclick=()=>wzCopyInfo(hit.path,hit.a,hit.s,hit.m);
+  bg.hidden=false;
+}
+function wzShowExtCtx(cx,cy,ext){
+  wzCloseCtx();
+  const lbl=ext?'.'+ext:'(no ext)';
+  const m=document.createElement('div');m.className='wz-ctx';
+  m.innerHTML=`
+    <button type="button" data-ec="sel">Select / Highlight ${esc(lbl)} in Treemap</button>
+    <button type="button" data-ec="search">Search all ${esc(lbl)} in File View</button>
+    <button type="button" data-ec="color">Change color for ${esc(lbl)}…</button>
+    <div class="sep"></div>
+    <button type="button" data-ec="exp">Export File Types to CSV File…</button>
+    <button type="button" data-ec="hide">✓ Show File Types <span class="wz-menu-k">F8</span></button>`;
+  document.body.appendChild(m);wz.ctxEl=m;
+  m.style.left=clamp(cx,8,window.innerWidth-m.offsetWidth-8)+'px';
+  m.style.top=clamp(cy,8,window.innerHeight-m.offsetHeight-8)+'px';
+  m.onclick=ev=>{
+    const b=ev.target.closest('[data-ec]');if(!b)return;const c=b.dataset.ec;wzCloseCtx();
+    if(c==='sel'){wz.hlExt=wz.hlExt===ext?null:ext;wzRenderTop();wzDrawTreemap(true)}
+    else if(c==='search'){wz.fext=ext||'(none)';wz.fq='';wz.foffset=0;wzSetTab('files');wzRunSearch()}
+    else if(c==='color')wzOpenColorModal(ext);
+    else if(c==='exp')wzTriggerExport(wz.source,'types-csv');
+    else if(c==='hide'){wz.prefs.showTypes=false;wzSavePrefs();wzRenderTop()}
+  };
+  setTimeout(()=>document.addEventListener('pointerdown',ev=>{if(wz.ctxEl&&!wz.ctxEl.contains(ev.target))wzCloseCtx()},{once:true,capture:true}),0);
+}
 function wzShowCtx(cx,cy,hit){
   wzCloseCtx();
   const m=document.createElement('div');m.className='wz-ctx';
   const zTarget=hit.kind==='dir'?hit.path:hit.dir;
+  const isFile=hit.kind==='file'||hit.kind==='extgrp';
   m.innerHTML=`
-    <button type="button" data-c="zoom">Zoom into folder <span class="dim mono">${esc(zTarget.split('/').pop()||'/')}</span></button>
-    <button type="button" data-c="searchdir">Search inside this folder</button>
-    ${wz.focusPath!=='/'?'<button type="button" data-c="up">↑ Zoom up one level</button><button type="button" data-c="reset">Reset zoom to root</button>':''}
+    <button type="button" data-c="props">Properties</button>
     <div class="sep"></div>
-    ${hit.kind==='file'?`<button type="button" data-c="hlext">Highlight all ${esc(hit.ext?'.'+hit.ext:'(no ext)')} files</button><button type="button" data-c="searchext">Search all ${esc(hit.ext?'.'+hit.ext:'(no ext)')} in File View</button><button type="button" data-c="color">Change color for ${esc(hit.ext?'.'+hit.ext:'(no ext)')}…</button><div class="sep"></div>`:''}
-    <button type="button" data-c="copy">Copy full path</button>`;
+    <button type="button" data-c="copy">Copy Path <span class="wz-menu-k">Ctrl+Alt+C</span></button>
+    <button type="button" data-c="copyinfo">Copy File &amp; Size Info <span class="wz-menu-k">Ctrl+Shift+C</span></button>
+    <button type="button" data-c="expcsv">Export Folder to .CSV file…</button>
+    <div class="sep"></div>
+    <button type="button" data-c="zoom">Zoom in Treemap <span class="wz-menu-k">F10</span></button>
+    ${wz.focusPath!=='/'?'<button type="button" data-c="up">↑ Zoom out one level</button><button type="button" data-c="reset">Zoom out Treemap (root) <span class="wz-menu-k">F11</span></button>':''}
+    <button type="button" data-c="searchdir">Search inside this folder</button>
+    ${isFile?`<div class="sep"></div><button type="button" data-c="hlext">Highlight all ${esc(hit.ext?'.'+hit.ext:'(no ext)')} files</button><button type="button" data-c="searchext">Search all ${esc(hit.ext?'.'+hit.ext:'(no ext)')} in File View</button><button type="button" data-c="color">Colors… (${esc(hit.ext?'.'+hit.ext:'(no ext)')})</button>`:''}`;
   document.body.appendChild(m);wz.ctxEl=m;
   m.style.left=clamp(cx,8,window.innerWidth-m.offsetWidth-8)+'px';
   m.style.top=clamp(cy,8,window.innerHeight-m.offsetHeight-8)+'px';
   m.onclick=ev=>{
     const b=ev.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;wzCloseCtx();
-    if(c==='zoom'){if(wz.tab!=='tree')wz.tab='tree';wzFocusDir(zTarget)}
+    if(c==='props')wzOpenProperties(hit);
+    else if(c==='zoom'){if(wz.tab!=='tree')wz.tab='tree';wzFocusDir(zTarget)}
     else if(c==='searchdir'){wz.focusPath=zTarget;wz.foffset=0;wzSetTab('files');wzRunSearch()}
     else if(c==='up'){const ps=wz.focusPath.split('/').filter(Boolean);ps.pop();wzFocusDir(ps.length?'/'+ps.join('/'):'/')}
     else if(c==='reset')wzFocusDir('/');
     else if(c==='hlext'){wz.hlExt=hit.ext;wzRenderTop();wzDrawTreemap(true)}
     else if(c==='searchext'){wz.fext=hit.ext||'(none)';wz.fq='';wz.foffset=0;wzSetTab('files');wzRunSearch()}
     else if(c==='color')wzOpenColorModal(hit.ext);
-    else if(c==='copy'){try{navigator.clipboard.writeText((wz.report?wz.report.root:'')+hit.path);toast('Path copied.')}catch(err){toast(hit.path)}}
+    else if(c==='copy'){const full=(wz.report?wz.report.root:'')+hit.path;try{navigator.clipboard.writeText(full);toast('Path copied.')}catch(err){toast(full)}}
+    else if(c==='copyinfo')wzCopyInfo(hit.path,hit.a,hit.s,hit.m);
+    else if(c==='expcsv')wzTriggerExport(wz.source,'csv',zTarget);
   };
   setTimeout(()=>document.addEventListener('pointerdown',ev=>{if(wz.ctxEl&&!wz.ctxEl.contains(ev.target))wzCloseCtx()},{once:true,capture:true}),0);
 }
@@ -3952,7 +4383,8 @@ function wzUpdateStatus(){
   const sp=$('#wzStPath'),sm=$('#wzStMeta');if(!sp||!sm)return;
   const it=wz.hoverItem;
   if(it){
-    sp.innerHTML=`<i class="wz-dot" style="background:${it.color||'var(--accent)'}"></i><span>${esc((wz.report?wz.report.root:'')+it.path)}</span>`;
+    const lbl=it.kind==='extgrp'?`${it.path} (${it.name})`:it.path;
+    sp.innerHTML=`<i class="wz-dot" style="background:${it.color||'var(--accent)'}"></i><span>${esc((wz.report?wz.report.root:'')+lbl)}</span>`;
     sm.textContent=`${fmtB(it.a)} alloc · ${fmtB(it.s)} size${it.m?' · '+fmtMod(it.m):''}`;
     return;
   }
@@ -3962,35 +4394,67 @@ function wzUpdateStatus(){
   sm.textContent=wz.report?`${fmtN(wz.report.totals.files)} files · ${fmtN(wz.report.totals.dirs)} dirs · ${fmtB(wz.report.totals.alloc)} alloc (${fmtB(wz.report.totals.size)} logical)`:'';
 }
 
-/* ---------- MODALS: FILE TYPE COLOR MANAGER ---------- */
+/* ---------- MODALS: WIZTREE COLORS DIALOG (editable extension rules + Color By + Color Blind) ---------- */
 function wzCloseModal(){$('#wzModalBg').hidden=true;$('#wzModal').innerHTML=''}
 function wzOpenColorModal(focusExt){
   const m=$('#wzModal'),bg=$('#wzModalBg');
+  let draftRules=clone(Array.isArray(FC.rules)&&FC.rules.length?FC.rules:WZ_DEFAULT_RULES);
+  let draftExt={...FC.ext};
+  let draftMode=wz.prefs.tmColor||'ext';
+  if(focusExt&&!draftRules.some(r=>r.exts.includes(focusExt))&&!draftExt[focusExt]){
+    draftRules.splice(Math.max(0,draftRules.length-1),0,{color:extColor(focusExt),exts:[focusExt]});
+  }
+  const syncFromDom=()=>{
+    m.querySelectorAll('.wz-rule-row').forEach((row,idx)=>{
+      if(!draftRules[idx])return;
+      draftRules[idx].color=row.querySelector('input[type=color]').value.toLowerCase();
+      draftRules[idx].exts=row.querySelector('input[type=text]').value.split(/[,\s;]+/).map(s=>s.trim().toLowerCase().replace(/^\./,'')).filter(Boolean);
+    });
+  };
   const draw=()=>{
-    const customExts=Object.entries(FC.ext).sort((a,b)=>a[0].localeCompare(b[0]));
-    m.innerHTML=`<div class="nd-head"><div><div class="nd-kind">WizTree Appearance</div><h3>File Type Colors</h3><p class="note">Pick custom colors for categories or individual file extensions. Changes update the treemap and file lists live and persist automatically.</p></div><button type="button" class="icon-btn ghost" id="wzMClose">${XI}</button></div>
-      <div class="sgrp"><h4>Category Colors</h4><div class="wz-cgrid">${WZ_GROUPS.map(g=>{const col=FC.groups[g.id]||g.color;return `<div class="wz-crow"><label class="cpick" style="--gc:${col}"><input type="color" data-grpc="${g.id}" value="${col}"></label><div class="wz-cmeta"><b>${esc(g.label)}</b><small>${esc(g.exts.slice(0,8).map(e=>'.'+e).join(' '))}${g.exts.length>8?' …':''}</small></div>${FC.groups[g.id]?`<button type="button" class="link" data-grprst="${g.id}">Reset</button>`:''}</div>`}).join('')}</div></div>
-      <div class="sgrp"><h4>Per-Extension Custom Colors</h4>
-        <form class="tools" id="wzAddExtForm"><input id="wzNewExt" placeholder="Extension (e.g. mkv, iso, blend)" value="${esc(focusExt||'')}" maxlength="20" style="flex:1"><input type="color" id="wzNewCol" value="${focusExt?extColor(focusExt):'#f4ab3e'}" style="width:42px;height:34px;padding:2px"><button type="submit" class="primary sm">Set color</button></form>
-        ${customExts.length?`<div class="wz-cgrid">${customExts.map(([ext,col])=>`<div class="wz-crow"><label class="cpick" style="--gc:${col}"><input type="color" data-cext="${esc(ext)}" value="${col}"></label><div class="wz-cmeta"><b class="mono">${esc(ext?'.'+ext:'(no extension)')}</b><small>${col}</small></div><button type="button" class="icon-btn ghost del" data-delext="${esc(ext)}" title="Reset to default">${XI}</button></div>`).join('')}</div>`:'<p class="note">No individual extension overrides yet. You can also click any color swatch right inside the File Types panel.</p>'}
+    const customPairs=Object.entries(draftExt).sort((a,b)=>a[0].localeCompare(b[0]));
+    m.innerHTML=`<div class="nd-head"><div><div class="nd-kind">WizTree Colors</div><h3>Colors</h3><p class="note">Assign any color to comma-separated file extensions. The bottom empty row sets the fallback color for unlisted types.</p></div><button type="button" class="icon-btn ghost" id="wzMClose">${XI}</button></div>
+      <div class="wz-radio-row">
+        <b style="margin-right:4px">Color By:</b>
+        <label><input type="radio" name="wzCm" value="size" ${draftMode==='size'?'checked':''}> Size</label>
+        <label><input type="radio" name="wzCm" value="ext" ${draftMode==='ext'?'checked':''}> Extension</label>
+        <label><input type="radio" name="wzCm" value="folder" ${draftMode==='folder'?'checked':''}> Folder</label>
+        <label><input type="radio" name="wzCm" value="age" ${draftMode==='age'?'checked':''}> Modified Age</label>
       </div>
-      <div class="nd-foot"><button type="button" class="ghost" id="wzColResetAll">Reset all defaults</button><span class="grow"></span><button type="button" class="primary" id="wzMDone">Done</button></div>`;
-    $('#wzMClose').onclick=wzCloseModal;$('#wzMDone').onclick=wzCloseModal;
-    $('#wzColResetAll').onclick=()=>{FC={ext:{},groups:{}};saveFileColors();draw();wzRenderTop();wzDrawTreemap(true);toast('Reset all file type colors to defaults.')};
-    $('#wzAddExtForm').onsubmit=e=>{
-      e.preventDefault();
-      const raw=$('#wzNewExt').value.trim().toLowerCase().replace(/^\./,'');
-      const key=raw==='(none)'||raw==='(no ext)'?'':raw;
-      FC.ext[key]=$('#wzNewCol').value.toLowerCase();
-      saveFileColors();focusExt='';draw();wzRenderTop();wzDrawTreemap(true);
+      <div class="wz-rule-list" id="wzRuleList">
+        <div class="wz-rule-row" style="font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em"><span>Color</span><span>File Extension(s)</span><span></span></div>
+        ${draftRules.map((r,i)=>`<div class="wz-rule-row" data-ri="${i}">
+          <label class="wz-rule-sw" style="background:${r.color}" title="Pick color"><input type="color" value="${r.color}"></label>
+          <input type="text" value="${esc(r.exts.join(','))}" placeholder="${i===draftRules.length-1?'(fallback for all other extensions)':'e.g. rvz,ciso,iso'}" spellcheck="false">
+          <button type="button" class="icon-btn ghost del" data-rdel="${i}" title="Remove rule">${XI}</button>
+        </div>`).join('')}
+      </div>
+      ${customPairs.length?`<div class="note">Per-extension inline overrides (${customPairs.length}): ${customPairs.map(([e,c])=>`<span class="wz-tag"><i class="wz-dot" style="background:${c};margin-right:4px"></i>.${esc(e||'(none)')} <button type="button" class="link" data-cexr="${esc(e)}" style="margin-left:3px">×</button></span>`).join(' ')}</div>`:''}
+      <div class="tools">
+        <button type="button" class="ghost sm" id="wzAddRule">+ Add Rule</button>
+        <button type="button" class="ghost sm" id="wzDefCols">Default Colors</button>
+        <button type="button" class="ghost sm" id="wzCbCols">Color Blind</button>
+        <button type="button" class="ghost sm" id="wzDefExts">Default Extensions</button>
+      </div>
+      <div class="nd-foot"><span class="grow"></span><button type="button" class="ghost" id="wzMCancel">Cancel</button><button type="button" class="primary" id="wzMOk">OK</button></div>`;
+    $('#wzMClose').onclick=wzCloseModal;$('#wzMCancel').onclick=wzCloseModal;
+    m.querySelectorAll('input[name=wzCm]').forEach(r=>r.onchange=()=>{draftMode=r.value});
+    m.querySelectorAll('.wz-rule-row input[type=color]').forEach(inp=>inp.oninput=()=>{inp.parentElement.style.background=inp.value});
+    m.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{syncFromDom();draftRules.splice(+b.dataset.rdel,1);draw()});
+    m.querySelectorAll('[data-cexr]').forEach(b=>b.onclick=()=>{syncFromDom();delete draftExt[b.dataset.cexr];draw()});
+    $('#wzAddRule').onclick=()=>{syncFromDom();draftRules.splice(Math.max(0,draftRules.length-1),0,{color:'#00c4b4',exts:[]});draw();const ins=m.querySelectorAll('.wz-rule-row input[type=text]');if(ins.length>=2)ins[ins.length-2].focus()};
+    $('#wzDefCols').onclick=()=>{syncFromDom();draftRules.forEach((r,i)=>{r.color=(WZ_DEFAULT_RULES[i]&&WZ_DEFAULT_RULES[i].color)||'#565e6b'});draftExt={};draw()};
+    $('#wzCbCols').onclick=()=>{syncFromDom();draftRules.forEach((r,i)=>{r.color=WZ_CB_COLORS[i%WZ_CB_COLORS.length]});draftExt={};draw()};
+    $('#wzDefExts').onclick=()=>{syncFromDom();draftRules=WZ_DEFAULT_RULES.map((def,i)=>({color:(draftRules[i]&&draftRules[i].color)||def.color,exts:[...def.exts]}));draw()};
+    $('#wzMOk').onclick=()=>{
+      syncFromDom();
+      FC.rules=draftRules;FC.ext=draftExt;
+      wz.prefs.tmColor=draftMode;wzSavePrefs();saveFileColors();
+      wzCloseModal();wzSyncToolbar();wzRenderTop();wzDrawTreemap(true);
+      toast('Saved WizTree color settings.');
     };
-    m.querySelectorAll('[data-grpc]').forEach(inp=>inp.oninput=()=>{FC.groups[inp.dataset.grpc]=inp.value.toLowerCase();inp.parentElement.style.setProperty('--gc',inp.value);saveFileColors();wzRenderTop();wzDrawTreemap(true)});
-    m.querySelectorAll('[data-grprst]').forEach(b=>b.onclick=()=>{delete FC.groups[b.dataset.grprst];saveFileColors();draw();wzRenderTop();wzDrawTreemap(true)});
-    m.querySelectorAll('[data-cext]').forEach(inp=>inp.oninput=()=>{FC.ext[inp.dataset.cext]=inp.value.toLowerCase();inp.parentElement.style.setProperty('--gc',inp.value);saveFileColors();wzRenderTop();wzDrawTreemap(true)});
-    m.querySelectorAll('[data-delext]').forEach(b=>b.onclick=()=>{delete FC.ext[b.dataset.delext];saveFileColors();draw();wzRenderTop();wzDrawTreemap(true)});
   };
   draw();bg.hidden=false;
-  if(focusExt)$('#wzNewCol')?.focus();
 }
 
 /* ---------- MODALS: VERBOSE SAVE / ARCHIVE REPORT ---------- */
@@ -4024,6 +4488,7 @@ function wzOpenSaveModal(){
       <label>Verbose Notes (shelf location, enclosure, drive notes, reason for snapshot)<textarea name="notes" rows="3" placeholder="e.g. Unplugged 6×4TB WD Red RAIDZ2 pool for cold archive on shelf B2."></textarea></label>
       <div class="wz-cks">
         <label><input type="checkbox" checked disabled> Full folder &amp; file tree (${fmtN(rep.totals.files)} files, ${fmtN(rep.totals.dirs)} folders, ${fmtB(rep.totals.alloc)})</label>
+        ${wz.insights&&wz.insights.verifiedDuplicates?`<label><input type="checkbox" checked disabled> BLAKE3-verified duplicate hashes (${fmtN(wz.insights.verifiedDuplicates.totalGroups)} groups, ${fmtB(wz.insights.verifiedDuplicates.totalWaste)} reclaimable)</label>`:''}
         <label><input type="checkbox" name="incPool" checked> Attach DriveShelf RAID &amp; physical drive serials snapshot</label>
         <label><input type="checkbox" name="incDs" ${US?'checked':''}> Attach ZFS dataset &amp; snapshot breakdown${US?'':' (none loaded)'}</label>
         <label><input type="checkbox" name="incCol" checked> Include current file-type color palette</label>
@@ -4114,13 +4579,19 @@ function wzOpenExportMenu(btn,overrideSrc){
     const b=e.target.closest('[data-ex]');if(!b)return;closeMenu();wzTriggerExport(src,b.dataset.ex);
   });
 }
-function wzTriggerExport(src,fmt){
+function wzTriggerExport(src,fmt,relPath){
   if(src.startsWith('local:')){
     const doc=wzGetLocalDoc(src);if(!doc)return;
     const base=(doc.meta.name||doc.meta.root||'scan').replace(/[^a-zA-Z0-9._-]+/g,'_');
-    if(fmt==='csv'){
+    if(fmt==='types-csv'){
+      const totA=(doc.tree&&doc.tree.a)||1;
+      const lines=['Extension,Percent,Size,Allocated,Files',...(doc.types||[]).map(t=>`"${t.ext?'.'+t.ext:'(no extension)'}",${(t.a/totA*100).toFixed(2)}%,${t.s},${t.a},${t.f}`)];
+      wzDownloadBlob(new Blob([lines.join('\r\n')],{type:'text/csv'}),base+'-file-types.csv');
+    }else if(fmt==='csv'){
+      const found=relPath&&relPath!=='/'?wzFindLocalDir(doc.tree,relPath):{dir:doc.tree,parts:[]};
+      if(!found)return;
       const lines=['File Name,Size,Allocated,Modified,Attributes,Files,Folders'];
-      const st=[[doc.tree,'/'+doc.meta.root]];
+      const st=[[found.dir,'/'+doc.meta.root+(found.parts.length?'/'+found.parts.join('/'):'')]];
       while(st.length){const [d,p]=st.pop();lines.push(`"${(p+'/').replace(/"/g,'""')}",${d.s},${d.a},"${fmtMod(d.m)}",D,${d.f},${d.d}`);for(const f of d.t||[])lines.push(`"${(p+'/'+f[0]).replace(/"/g,'""')}",${f[2]},${f[1]},"${fmtMod(f[3])}",,0,0`);for(let i=(d.k||[]).length-1;i>=0;i--)st.push([d.k[i],p+'/'+d.k[i].n])}
       wzDownloadBlob(new Blob([lines.join('\r\n')],{type:'text/csv'}),base+'-wiztree.csv');
     }else{
@@ -4128,7 +4599,8 @@ function wzTriggerExport(src,fmt){
     }
     return;
   }
-  const url=src.startsWith('scan:')?`api/files/scans/${encodeURIComponent(src.slice(5))}/export?format=${fmt}`:`api/files/export?root=${encodeURIComponent(src.slice(5))}&format=${fmt}`;
+  const pq=relPath&&relPath!=='/'?'&path='+encodeURIComponent(relPath):'';
+  const url=src.startsWith('scan:')?`api/files/scans/${encodeURIComponent(src.slice(5))}/export?format=${fmt}${pq}`:`api/files/export?root=${encodeURIComponent(src.slice(5))}&format=${fmt}${pq}`;
   const a=document.createElement('a');a.href=url;a.download='';document.body.appendChild(a);a.click();a.remove();
 }
 

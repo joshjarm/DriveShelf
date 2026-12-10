@@ -409,3 +409,202 @@ test('Native C scanner (ds-scan) matches JS fallback, handles skipSystem and unr
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('Treemap groups unexpanded files by extension (oe), exports types-csv/subfolder csv, and persists color rules', async () => {
+  const scan = makeScanDir();
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-tm-'));
+  try {
+    // Add 80 jpg + 40 mp4 files in /tank/album so maxNodes=100 must summarize remainders by extension
+    fs.mkdirSync(path.join(scan, 'tank', 'album'), { recursive: true });
+    for (let i = 0; i < 80; i++) fs.writeFileSync(path.join(scan, 'tank', 'album', `img_${i}.jpg`), Buffer.alloc(1000 + i, 1));
+    for (let i = 0; i < 40; i++) fs.writeFileSync(path.join(scan, 'tank', 'album', `vid_${i}.mp4`), Buffer.alloc(1200 + i, 2));
+    // Also add non-dot ix-apps root dir to verify skipSystem skips it
+    fs.mkdirSync(path.join(scan, 'tank', 'ix-apps', 'sub'), { recursive: true });
+    fs.writeFileSync(path.join(scan, 'tank', 'ix-apps', 'sub', 'app.bin'), Buffer.alloc(99999, 9));
+
+    const f = createFiles({ scanDir: scan, dataDir, nativeBin: null });
+    f.start('tank');
+    assert.equal((await waitDone(f)).state, 'done');
+    assert.equal(f.search('tank', { q: 'app.bin' }).totalMatches, 0, 'ix-apps skipped by default');
+
+    const tm = f.treemap('tank', '/', { maxNodes: 100 });
+    assert.ok(tm && tm.node);
+    const walkOe = (n) => {
+      assert.equal(n.o, undefined, 'legacy gray o remainder should not be emitted');
+      let found = Array.isArray(n.oe) && n.oe.length > 0;
+      for (const k of n.k || []) if (walkOe(k)) found = true;
+      return found;
+    };
+    assert.equal(walkOe(tm.node), true, 'unexpanded files grouped into per-extension oe entries');
+
+    // types-csv export
+    const tcsv = f.exportScan('tank', 'types-csv');
+    assert.ok(tcsv && tcsv.filename.endsWith('-file-types.csv'));
+    const tcsvStr = tcsv.body.toString('utf8');
+    assert.ok(tcsvStr.startsWith('Extension,Percent,Size,Allocated,Files'));
+    assert.ok(tcsvStr.includes('.jpg,') && tcsvStr.includes('.mp4,'));
+
+    // subfolder CSV export
+    const subCsv = f.exportScan('tank', 'csv', '/album');
+    assert.ok(subCsv && subCsv.filename.includes('album'));
+    const subStr = subCsv.body.toString('utf8');
+    assert.ok(subStr.includes('img_0.jpg'));
+    assert.ok(!subStr.includes('movie1.mkv'));
+
+    // Color rules persistence
+    const savedCol = f.setColors({
+      ext: { jpg: '#ff0080' },
+      groups: {},
+      rules: [
+        { color: '#640080', exts: ['mp4', '.MKV', 'mp4'] },
+        { color: '#ff0080', exts: ['jpg', 'png'] },
+        { color: 'not-a-hex', exts: ['bad'] },
+      ],
+    });
+    assert.equal(savedCol.rules.length, 2);
+    assert.deepEqual(savedCol.rules[0], { color: '#640080', exts: ['mp4', 'mkv'] });
+    const f2 = createFiles({ scanDir: scan, dataDir, nativeBin: null });
+    assert.deepEqual(f2.getColors(), savedCol);
+  } finally {
+    fs.rmSync(scan, { recursive: true, force: true });
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('BLAKE3 official vectors (JS + native C) and 3-stage duplicate verification + archive persistence', async (t) => {
+  const cp = require('node:child_process');
+  const blake3 = require('../blake3');
+  const { createServer } = require('../server');
+
+  // 1. Official BLAKE3-256 test vectors (byte[i] = i % 251)
+  const pat = (n) => { const b = Buffer.alloc(n); for (let i = 0; i < n; i++) b[i] = i % 251; return b; };
+  assert.equal(blake3.blake3Hex(Buffer.alloc(0)), 'af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262');
+  assert.equal(blake3.blake3Hex(Buffer.from('abc')), '6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85');
+  assert.equal(blake3.blake3Hex(pat(1024)), '42214739f095a406f3fc83deb889744ac00df831c10daa55189b5d121c855af7');
+  assert.equal(blake3.blake3Hex(pat(1025)), 'd00278ae47eb27b34faecf67b4fe263f82d5412916c1ffd97c8cb7fb814b8444');
+  assert.equal(blake3.blake3Hex(pat(2048)), 'e776b6028c7cd22a4d0ba182a8bf62205d2ef576467e838ed6f2529b85fba24a');
+  assert.equal(blake3.blake3Hex(pat(102400)), 'bc3e3d41a1146b069abffad3c0d44860cf664390afce4d9661f7902e7943e085');
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-b3-'));
+  const scan = path.join(tmp, 'scan');
+  const dataDir = path.join(tmp, 'data');
+  fs.mkdirSync(path.join(scan, 'pool', 'a'), { recursive: true });
+  fs.mkdirSync(path.join(scan, 'pool', 'b'), { recursive: true });
+  fs.mkdirSync(dataDir, { recursive: true });
+
+  // Build test fixtures exercising all 3 stages:
+  // Group 1 (102,400 B > 64 KiB): two true duplicates + one same-size file differing at tail (eliminated in Stage 2)
+  //   + one same-size file with IDENTICAL head/mid/tail but 1 byte flipped at offset 20,000 (passes Stage 2, eliminated in Stage 3!)
+  const bigBase = pat(102400);
+  const bigDiffTail = Buffer.from(bigBase);
+  bigDiffTail[102399] ^= 0xff;
+  const bigDiffInner = Buffer.from(bigBase);
+  bigDiffInner[20000] ^= 0x01; // between head (0..16384) and mid (43008..59392)
+  fs.writeFileSync(path.join(scan, 'pool', 'a', 'video.mp4'), bigBase);
+  fs.writeFileSync(path.join(scan, 'pool', 'b', 'video-copy.mp4'), bigBase);
+  fs.writeFileSync(path.join(scan, 'pool', 'b', 'not-dup-tail.mp4'), bigDiffTail);
+  fs.writeFileSync(path.join(scan, 'pool', 'b', 'not-dup-inner.mp4'), bigDiffInner);
+
+  // Group 2 (8,192 B <= 64 KiB): two true duplicates + one same-size different file (skips Stage 2, verified in Stage 3)
+  const smA = pat(8192);
+  const smB = Buffer.from(smA); smB[4096] ^= 0xaa;
+  fs.writeFileSync(path.join(scan, 'pool', 'a', 'photo.jpg'), smA);
+  fs.writeFileSync(path.join(scan, 'pool', 'b', 'photo.jpg'), smA);
+  fs.writeFileSync(path.join(scan, 'pool', 'b', 'photo-other.jpg'), smB);
+
+  // Compile ds-hash.c if gcc is available
+  const hashBin = path.join(tmp, 'ds-hash');
+  const comp = cp.spawnSync('gcc', ['-O3', '-Wall', '-Wextra', '-pthread', path.join(__dirname, '..', 'ds-hash.c'), '-o', hashBin], { encoding: 'utf8' });
+  const hasC = comp.status === 0;
+  if (hasC) {
+    const st = cp.spawnSync(hashBin, ['--selftest'], { encoding: 'utf8' });
+    assert.equal(st.status, 0, 'ds-hash --selftest failed: ' + st.stderr);
+  }
+
+  const waitDupDone = async (fnStatus) => {
+    for (let i = 0; i < 400; i++) {
+      const s = await fnStatus();
+      if (!s.running && s.job && s.job.state !== 'running') return s.job;
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    throw new Error('dup verify timed out');
+  };
+
+  try {
+    // Verify BOTH JS engine and (when gcc present) Native C engine produce identical confirmed groups
+    for (const engineBin of (hasC ? [null, hashBin] : [null])) {
+      const f = createFiles({ scanDir: scan, dataDir, nativeBin: null, hashBin: engineBin });
+      f.start('pool');
+      assert.equal((await waitDone(f)).state, 'done');
+
+      const started = f.startDupVerify('pool', { path: '/' });
+      assert.equal(started.ok, true);
+      const dj = await waitDupDone(() => f.dupVerifyStatus());
+      assert.equal(dj.state, 'done');
+      assert.equal(dj.engine, engineBin ? 'native' : 'js');
+      assert.equal(dj.candidateGroups, 2);
+      assert.equal(dj.candidateFiles, 7);
+      assert.equal(dj.stage2Eliminated, 1, 'tail-different large file eliminated in Stage 2');
+      assert.equal(dj.confirmedGroups, 2);
+
+      const ins = f.insights('pool', '/');
+      assert.equal(ins.duplicates.groups.length, 2);
+      assert.ok(ins.verifiedDuplicates);
+      assert.equal(ins.verifiedDuplicates.algo, 'blake3');
+      assert.equal(ins.verifiedDuplicates.totalGroups, 2);
+
+      const gBig = ins.verifiedDuplicates.groups.find((g) => g.s === 102400);
+      assert.ok(gBig);
+      assert.equal(gBig.count, 2, 'only the 2 true duplicates confirmed (both inner & tail non-dups rejected)');
+      assert.equal(gBig.hash, 'bc3e3d41a1146b069abffad3c0d44860cf664390afce4d9661f7902e7943e085');
+
+      const gSmall = ins.verifiedDuplicates.groups.find((g) => g.s === 8192);
+      assert.ok(gSmall);
+      assert.equal(gSmall.count, 2);
+      assert.equal(gSmall.sameName, true);
+      assert.equal(gSmall.hash, blake3.blake3Hex(smA));
+    }
+
+    // HTTP API round-trip + persistence in verbose archive across disconnected RAID / server restart
+    const idxFile = path.join(tmp, 'index.html');
+    fs.writeFileSync(idxFile, '<!doctype html><head></head><body>ok</body>');
+    const srv = createServer({ dataDir, indexPath: idxFile, scanDir: scan, nativeBin: null, hashBin: hasC ? hashBin : null });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    const base = 'http://127.0.0.1:' + srv.address().port;
+    const req = (method, p, body) => fetch(base + p, {
+      method,
+      headers: { Origin: base, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    try {
+      await req('POST', '/api/files/scan', { root: 'pool' });
+      for (let i = 0; i < 200; i++) {
+        const st = await (await fetch(base + '/api/files')).json();
+        if (st.job && st.job.state === 'done') break;
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      const vRes = await req('POST', '/api/files/dups/verify', { root: 'pool', path: '/' });
+      assert.equal(vRes.status, 202);
+      const dj = await waitDupDone(async () => (await fetch(base + '/api/files/dups/status')).json());
+      assert.equal(dj.state, 'done');
+      assert.equal(dj.confirmedGroups, 2);
+
+      // Save verbose archive and verify verifiedDups survives inside the archive!
+      const svRes = await req('POST', '/api/files/scans', { root: 'pool', name: 'Pool With BLAKE3' });
+      assert.equal(svRes.status, 201);
+      const saved = (await svRes.json()).scan;
+      assert.equal(saved.hasVerifiedDups, true);
+      assert.equal(saved.verifiedDupGroups, 2);
+
+      const archIns = await (await fetch(base + '/api/files/insights?scanId=' + saved.id)).json();
+      assert.ok(archIns.verifiedDuplicates);
+      assert.equal(archIns.verifiedDuplicates.totalGroups, 2);
+      assert.equal(archIns.verifiedDuplicates.groups[0].algo, 'blake3');
+    } finally {
+      srv.closeAllConnections();
+      await new Promise((r) => srv.close(r));
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

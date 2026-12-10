@@ -34,7 +34,13 @@ function createServer(opts) {
   const historyDir = path.join(dataDir, 'history');
   const nasFile = path.join(dataDir, 'nas.json');
   fs.mkdirSync(historyDir, { recursive: true });
-  const files = createFiles({ scanDir: opts.scanDir || '/scan', dataDir, now });
+  const files = createFiles({
+    scanDir: opts.scanDir || '/scan',
+    dataDir,
+    now,
+    ...(opts.nativeBin !== undefined ? { nativeBin: opts.nativeBin } : {}),
+    ...(opts.hashBin !== undefined ? { hashBin: opts.hashBin } : {}),
+  });
 
   // ---- storage ----
   function loadDoc() {
@@ -342,8 +348,18 @@ function createServer(opts) {
       return json(res, 200, files.setColors(b));
     });
   }
-  function sendExport(req, res, ref, format) {
-    const exp = files.exportScan(ref, format || 'json');
+  function postDupVerify(req, res) {
+    readBody(req, res, (text) => {
+      let b;
+      try { b = JSON.parse(text || '{}'); } catch (e) { return badRequest(res, 'body is not valid JSON'); }
+      if (!isObj(b) || typeof b.root !== 'string' || !b.root) return badRequest(res, 'root is required');
+      const r = files.startDupVerify(b.root, { path: b.path || '', minSize: b.minSize });
+      if (!r.ok) return json(res, r.error === 'busy' ? 409 : 404, r);
+      return json(res, 202, r);
+    });
+  }
+  function sendExport(req, res, ref, format, relPath) {
+    const exp = files.exportScan(ref, format || 'json', relPath || '');
     if (!exp) return err(res, 404, 'not-found');
     return send(res, 200, req.method === 'HEAD' ? undefined : exp.body, {
       'Content-Type': exp.contentType,
@@ -443,7 +459,7 @@ function createServer(opts) {
       const q = new URL(req.url, 'http://x').searchParams;
       const out = files.treemap(fileRef(q), q.get('path') || '', {
         metric: q.get('metric') || 'a',
-        maxNodes: Number(q.get('maxNodes')) || 5000,
+        maxNodes: Number(q.get('maxNodes')) || 30000,
         foldersOnly: q.get('foldersOnly') === '1',
       });
       if (!out) return err(res, 404, 'not-found');
@@ -480,6 +496,19 @@ function createServer(opts) {
       if (!out) return err(res, 404, 'not-found');
       return json(res, 200, out);
     }
+    if (p === '/api/files/dups/verify') {
+      if (req.method !== 'POST') return err(res, 405, 'method');
+      return postDupVerify(req, res);
+    }
+    if (p === '/api/files/dups/status') {
+      if (!read) return err(res, 405, 'method');
+      return json(res, 200, files.dupVerifyStatus());
+    }
+    if (p === '/api/files/dups/cancel') {
+      if (req.method !== 'POST') return err(res, 405, 'method');
+      req.resume();
+      return json(res, 200, files.cancelDupVerify());
+    }
     if (p === '/api/files/compare') {
       if (!read) return err(res, 405, 'method');
       const q = new URL(req.url, 'http://x').searchParams;
@@ -490,7 +519,7 @@ function createServer(opts) {
     if (p === '/api/files/export') {
       if (!read) return err(res, 405, 'method');
       const q = new URL(req.url, 'http://x').searchParams;
-      return sendExport(req, res, fileRef(q), q.get('format') || 'json');
+      return sendExport(req, res, fileRef(q), q.get('format') || 'json', q.get('path') || '');
     }
     if (p === '/api/files/colors') {
       if (req.method === 'PUT') return putFileColors(req, res);
@@ -508,7 +537,7 @@ function createServer(opts) {
       let id;
       try { id = decodeURIComponent(fse[1]); } catch (e) { return err(res, 404, 'not-found'); }
       const q = new URL(req.url, 'http://x').searchParams;
-      return sendExport(req, res, { scanId: id }, q.get('format') || 'json');
+      return sendExport(req, res, { scanId: id }, q.get('format') || 'json', q.get('path') || '');
     }
     const fsm = /^\/api\/files\/scans\/([^/]+)$/.exec(p);
     if (fsm) {
