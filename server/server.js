@@ -358,6 +358,68 @@ function createServer(opts) {
       return json(res, 202, r);
     });
   }
+  const INLINE_MIME = {
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
+    webp: 'image/webp', bmp: 'image/bmp', ico: 'image/x-icon', avif: 'image/avif',
+    mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg',
+    mov: 'video/quicktime', mkv: 'video/x-matroska',
+    mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac',
+    m4a: 'audio/mp4', aac: 'audio/aac', opus: 'audio/opus',
+    pdf: 'application/pdf',
+    txt: 'text/plain; charset=utf-8', log: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8',
+    csv: 'text/plain; charset=utf-8', json: 'text/plain; charset=utf-8', xml: 'text/plain; charset=utf-8',
+    ini: 'text/plain; charset=utf-8', cfg: 'text/plain; charset=utf-8', conf: 'text/plain; charset=utf-8',
+    yaml: 'text/plain; charset=utf-8', yml: 'text/plain; charset=utf-8', nfo: 'text/plain; charset=utf-8',
+    sh: 'text/plain; charset=utf-8', py: 'text/plain; charset=utf-8', c: 'text/plain; charset=utf-8',
+    h: 'text/plain; charset=utf-8', js: 'text/plain; charset=utf-8', ts: 'text/plain; charset=utf-8',
+    css: 'text/plain; charset=utf-8', sql: 'text/plain; charset=utf-8',
+  };
+  function sendLiveFile(req, res, root, relPath, forceDownload) {
+    const info = files.resolveLiveFile(root, relPath);
+    if (!info) return err(res, 404, 'not-found');
+    const inlineMime = INLINE_MIME[info.ext] || null;
+    const asAttach = !!forceDownload || !inlineMime;
+    const contentType = asAttach ? 'application/octet-stream' : inlineMime;
+    const safeName = info.name.replace(/["\\\r\n]/g, '_');
+    const disp = `${asAttach ? 'attachment' : 'inline'}; filename="${safeName}"`;
+    const baseHeaders = {
+      'Content-Type': contentType,
+      'Content-Disposition': disp,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    };
+    const total = info.size;
+    const range = req.headers.range;
+    if (range && total > 0) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(range).trim());
+      if (!m || (!m[1] && !m[2])) {
+        res.writeHead(416, { ...baseHeaders, 'Content-Range': `bytes */${total}` });
+        return res.end();
+      }
+      let start = m[1] ? Number(m[1]) : Math.max(0, total - Number(m[2]));
+      let end = m[2] ? Math.min(total - 1, Number(m[2])) : total - 1;
+      if (!m[1]) end = total - 1;
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= total) {
+        res.writeHead(416, { ...baseHeaders, 'Content-Range': `bytes */${total}` });
+        return res.end();
+      }
+      res.writeHead(206, {
+        ...baseHeaders,
+        'Content-Range': `bytes ${start}-${end}/${total}`,
+        'Content-Length': end - start + 1,
+      });
+      if (req.method === 'HEAD') return res.end();
+      const s = fs.createReadStream(info.absPath, { start, end });
+      s.on('error', () => { if (!res.headersSent) err(res, 500, 'server'); else res.end(); });
+      return s.pipe(res);
+    }
+    res.writeHead(200, { ...baseHeaders, 'Content-Length': total });
+    if (req.method === 'HEAD') return res.end();
+    const s = fs.createReadStream(info.absPath);
+    s.on('error', () => { if (!res.headersSent) err(res, 500, 'server'); else res.end(); });
+    return s.pipe(res);
+  }
   function sendExport(req, res, ref, format, relPath) {
     const exp = files.exportScan(ref, format || 'json', relPath || '');
     if (!exp) return err(res, 404, 'not-found');
@@ -520,6 +582,11 @@ function createServer(opts) {
       if (!read) return err(res, 405, 'method');
       const q = new URL(req.url, 'http://x').searchParams;
       return sendExport(req, res, fileRef(q), q.get('format') || 'json', q.get('path') || '');
+    }
+    if (p === '/api/files/raw') {
+      if (!read) return err(res, 405, 'method');
+      const q = new URL(req.url, 'http://x').searchParams;
+      return sendLiveFile(req, res, q.get('root') || '', q.get('path') || '', q.get('download') === '1');
     }
     if (p === '/api/files/colors') {
       if (req.method === 'PUT') return putFileColors(req, res);

@@ -855,9 +855,13 @@ button.ust-go:hover{text-decoration:underline}
 .wz-dup-progbar>i{display:block;height:100%;background:var(--accent);transition:width .25s ease}
 
 /* Status bar */
-.wz-status{display:flex;align-items:center;gap:12px;padding:4px 12px;border-top:1px solid var(--line);background:var(--panel2);font-size:11.5px;font-family:var(--mono);color:var(--muted);flex:none;min-width:0}
+.wz-status{display:flex;align-items:center;gap:10px;padding:4px 12px;border-top:1px solid var(--line);background:var(--panel2);font-size:11.5px;font-family:var(--mono);color:var(--muted);flex:none;min-width:0}
 .wz-status .wz-st-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.wz-status .wz-st-acts{display:inline-flex;align-items:center;gap:4px;flex:none}
+.wz-status .wz-st-acts button{padding:1px 7px;font-size:11px;line-height:1.45;font-family:var(--sans)}
 .wz-status .wz-st-meta{white-space:nowrap;flex:none}
+.wz-map-row{display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;align-items:center}
+.wz-codebox{font-family:var(--mono);font-size:11.5px;line-height:1.45;background:var(--well);border:1px solid var(--line);border-radius:8px;padding:9px 11px;overflow:auto;max-height:210px;white-space:pre;user-select:all;color:var(--ink)}
 
 /* Context menu */
 .wz-ctx{position:fixed;z-index:80;min-width:210px;padding:5px;border-radius:10px;background:var(--panel2);border:1px solid var(--line2);box-shadow:0 18px 44px -10px #000e;display:grid;gap:2px}
@@ -2651,6 +2655,87 @@ function usClick(b){
 }
 
 /* ================= FULL-PAGE WIZTREE DISK USAGE ANALYZER ================= */
+function copyTextSync(text){
+  const ta=document.createElement('textarea');
+  ta.value=String(text==null?'':text);
+  ta.setAttribute('readonly','');
+  ta.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;outline:0;box-shadow:none;background:transparent;opacity:0;pointer-events:none';
+  document.body.appendChild(ta);
+  const prev=document.activeElement;
+  let ok=false;
+  try{ta.focus({preventScroll:true});ta.select();ta.setSelectionRange(0,ta.value.length);ok=document.execCommand('copy')}catch(e){ok=false}
+  ta.remove();
+  if(prev&&typeof prev.focus==='function'){try{prev.focus({preventScroll:true})}catch(e){}}
+  return ok;
+}
+function copyText(text,okMsg){
+  const s=String(text==null?'':text);
+  const done=()=>toast(okMsg||'Copied to clipboard.');
+  const fallback=()=>{if(copyTextSync(s))return done();window.prompt('Copy to clipboard (Ctrl+C, Enter):',s)};
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(s).then(done,fallback)}
+  else fallback();
+}
+const WZMKEY='ds.pcMounts.v1';
+const wzLoadMounts=()=>{const d=lsGet(WZMKEY);return Object.assign({mappings:[],copyLocalPath:true},d&&typeof d==='object'?d:{})};
+let PC_MOUNTS=wzLoadMounts();
+const wzSaveMounts=()=>lsSet(WZMKEY,PC_MOUNTS);
+function wzNormPref(p){return String(p||'').trim().replace(/^\/+|\/+$/g,'')}
+function wzMapLocalPath(root,relPath){
+  const r=wzNormPref(root),rp=String(relPath||'').replace(/^\/+/,'');
+  const scanPath=r?(rp?r+'/'+rp:r):(rp||'');
+  let best=null;
+  for(const m of (PC_MOUNTS.mappings||[])){
+    const sp=wzNormPref(m&&m.scanPrefix),lp=String(m&&m.localPrefix||'').trim();
+    if(!sp||!lp)continue;
+    if(scanPath===sp||scanPath.startsWith(sp+'/')){
+      if(!best||sp.length>best.sp.length)best={sp,lp};
+    }
+  }
+  if(!best)return {mapped:false,scanPath,localPath:null};
+  const rest=scanPath.slice(best.sp.length); // '' or '/a/b'
+  const isWin=/^[A-Za-z]:|^\\\\/.test(best.lp);
+  let lp=best.lp;
+  if(isWin){
+    lp=lp.replace(/[\\/]+$/,'');
+    const tail=rest.replace(/\//g,'\\');
+    return {mapped:true,scanPath,localPath:lp+(tail||(lp.endsWith(':')?'\\':''))};
+  }
+  if(lp!=='/')lp=lp.replace(/\/+$/,'');
+  return {mapped:true,scanPath,localPath:(lp==='/'?'':lp)+(rest||'/')};
+}
+function wzPathForCopy(root,relPath){
+  const m=wzMapLocalPath(root,relPath);
+  return (PC_MOUNTS.copyLocalPath&&m.mapped)?m.localPath:m.scanPath;
+}
+function wzIsLiveScan(){return SERVER&&wz.source.startsWith('root:')}
+function wzLiveRawUrl(relPath,download){
+  if(!wzIsLiveScan()||!relPath||relPath==='/')return null;
+  const root=wz.source.slice(5);
+  return `api/files/raw?root=${encodeURIComponent(root)}&path=${encodeURIComponent(relPath)}${download?'&download=1':''}`;
+}
+function wzOpenInBrowser(hit,download){
+  if(!hit||hit.kind==='dir'||hit.kind==='extgrp'){toast('Browser preview works on individual files.');return}
+  const url=wzLiveRawUrl(hit.path,download);
+  if(!url){toast('Browser preview requires a live mounted scan.');return}
+  window.open(url,'_blank','noopener');
+}
+function wzLaunchOnPc(action,hit){
+  if(!hit||!wz.report)return;
+  const root=wz.report.root;
+  const isDir=hit.kind==='dir'||hit.kind==='extgrp';
+  const rel=hit.kind==='extgrp'?(hit.dir||'/'):(hit.path||'/');
+  const m=wzMapLocalPath(root,rel);
+  if(!m.mapped){
+    wzOpenMountsModal({suggestRoot:root,suggestRel:rel,pending:{action,hit}});
+    return;
+  }
+  const uri=`driveshelf-open://${action==='reveal'?'reveal':'open'}?path=${encodeURIComponent(m.localPath)}&kind=${isDir?'dir':'file'}`;
+  const a=document.createElement('a');
+  a.href=uri;a.style.display='none';
+  document.body.appendChild(a);a.click();a.remove();
+  toast(`${action==='reveal'?'Opening in File Manager':'Opening on PC'}: ${m.localPath}`);
+}
+
 const wzLoadPrefs=()=>{const p=lsGet(WZPKEY);return Object.assign({showTm:true,showTypes:true,metric:'a',unitMode:'bin',tmStyle:'cushion',tmColor:'ext',tmLabels:true,tmBorders:true,tmPct:42,extPct:33,skipSystem:true,textSize:100},p&&typeof p==='object'?p:{})};
 const wz={
   prefs:wzLoadPrefs(),
@@ -3003,6 +3088,7 @@ function wzBuildShell(){
     </div>
     <div class="wz-status" id="wzStatus">
       <span class="wz-st-path" id="wzStPath">Ready</span>
+      <span class="wz-st-acts" id="wzStActs"></span>
       <span class="wz-st-meta" id="wzStMeta"></span>
     </div>
     <div class="wz-tm-tip" id="wzTip" hidden></div>`;
@@ -3315,7 +3401,9 @@ function wzRenderTreeView(pane){
   };
   tb.ondblclick=e=>{
     const tr=e.target.closest('tr[data-wzp]');if(!tr)return;
-    if(tr.dataset.wzk==='dir')wzFocusDir(tr.dataset.wzp);
+    const p=tr.dataset.wzp,k=tr.dataset.wzk;
+    if(k==='dir')wzFocusDir(p);
+    else wzLaunchOnPc('open',{kind:'file',path:p,dir:p.slice(0,p.lastIndexOf('/'))||'/',ext:extName(p)});
   };
   tb.oncontextmenu=e=>{
     const tr=e.target.closest('tr[data-wzp]');if(!tr)return;
@@ -3579,11 +3667,17 @@ function wzPaintSearch(){
     tb.querySelectorAll('tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');
     wzDrawOverlay();wzUpdateStatus();
   };
+  tb.ondblclick=e=>{
+    const tr=e.target.closest('tr[data-wzp]');if(!tr)return;
+    const p=tr.dataset.wzp,dir=tr.dataset.wzdir||'/',it=r.items.find(x=>x.path===p);
+    if(it&&it.kind==='dir'){wzSetTab('tree');wzFocusDir(p)}
+    else wzLaunchOnPc('open',{kind:'file',path:p,dir,ext:extName(p)});
+  };
   tb.oncontextmenu=e=>{
     const tr=e.target.closest('tr[data-wzp]');if(!tr)return;
     e.preventDefault();
-    const p=tr.dataset.wzp,dir=tr.dataset.wzdir||'/',ext=extName(p);
-    wzShowCtx(e.clientX,e.clientY,{kind:'file',path:p,dir,ext});
+    const p=tr.dataset.wzp,dir=tr.dataset.wzdir||'/',it=r.items.find(x=>x.path===p);
+    wzShowCtx(e.clientX,e.clientY,it?{kind:it.kind,path:it.path,name:it.name,dir:it.dir,a:it.a,s:it.s,m:it.m,ext:it.ext}:{kind:'file',path:p,dir,ext:extName(p)});
   };
 }
 
@@ -3683,18 +3777,19 @@ function wzRenderInsightsView(pane){
       </div>`;
     }
 
+    const dupFileRow=f=>`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button type="button" class="wz-pathbtn" data-wzinsgo="${esc(f.dir)}">${esc(f.path)}</button><span class="dim">(${fmtMod(f.m)})</span><span class="grow"></span><button type="button" class="link" data-dupop="open" data-dupp="${esc(f.path)}" data-dupd="${esc(f.dir)}">Open</button><button type="button" class="link" data-dupop="reveal" data-dupp="${esc(f.path)}" data-dupd="${esc(f.dir)}">Dolphin</button><button type="button" class="link" data-dupop="copy" data-dupp="${esc(f.path)}" data-dupd="${esc(f.dir)}">Copy</button></div>`;
     if(showVerified){
       body=barHtml+(vd.groups.length
         ?vd.groups.map(g=>`<div class="wz-dup-grp verified">
           <div class="wz-dup-h"><i class="wz-dot" style="background:${extColor(g.ext)}"></i><b>${fmtB(g.s)}</b><span>× ${g.count} identical copies</span><span class="wz-pill ok">✓ BLAKE3</span><button type="button" class="wz-hash" data-copyhash="${esc(g.hash)}" title="Click to copy full BLAKE3-256 digest: ${esc(g.hash)}">${esc(g.hash.slice(0,16))}…</button>${g.sameName?'<span class="wz-pill">Same filename</span>':''}<span class="grow"></span><span class="mono" style="color:var(--warn)">Reclaimable: ${fmtB(g.waste)}</span></div>
-          <div class="wz-dup-files">${g.files.map(f=>`<div><button type="button" class="wz-pathbtn" data-wzinsgo="${esc(f.dir)}">${esc(f.path)}</button> <span class="dim">(${fmtMod(f.m)})</span></div>`).join('')}</div>
+          <div class="wz-dup-files">${g.files.map(dupFileRow).join('')}</div>
         </div>`).join('')
         :'<div class="empty-state"><b>Zero confirmed duplicates</b><span>Every same-size candidate was checked with BLAKE3-256 and had different contents.</span></div>');
     }else{
       body=barHtml+(dups.groups.length
         ?dups.groups.map(g=>`<div class="wz-dup-grp">
           <div class="wz-dup-h"><i class="wz-dot" style="background:${extColor(g.ext)}"></i><b>${fmtB(g.s)}</b><span>× ${g.count} files</span>${g.sameName?'<span class="wz-pill">Same filename</span>':''}<span class="wz-tag">Unverified · Same size</span><span class="grow"></span><span class="mono" style="color:var(--warn)">Est. reclaimable: ${fmtB(g.waste)}</span></div>
-          <div class="wz-dup-files">${g.files.map(f=>`<div><button type="button" class="wz-pathbtn" data-wzinsgo="${esc(f.dir)}">${esc(f.path)}</button> <span class="dim">(${fmtMod(f.m)})</span></div>`).join('')}</div>
+          <div class="wz-dup-files">${g.files.map(dupFileRow).join('')}</div>
         </div>`).join('')
         :'<div class="empty-state"><b>No duplicate candidates found</b><span>No two files (&ge; 1 KiB) share the exact same byte size here.</span></div>');
     }
@@ -3740,8 +3835,12 @@ function wzRenderInsightsView(pane){
   pane.querySelectorAll('[data-dupview]').forEach(b=>b.onclick=()=>{wz.dupView=b.dataset.dupview;wzRenderTop()});
   pane.querySelectorAll('[data-copyhash]').forEach(b=>b.onclick=()=>{
     const h=b.dataset.copyhash;
-    if(navigator.clipboard)navigator.clipboard.writeText(h).then(()=>toast('Copied BLAKE3-256 hash: '+h.slice(0,16)+'…')).catch(()=>toast(h));
-    else toast(h);
+    copyText(h,'Copied BLAKE3-256 hash: '+h.slice(0,16)+'…');
+  });
+  pane.querySelectorAll('[data-dupop]').forEach(b=>b.onclick=()=>{
+    const op=b.dataset.dupop,p=b.dataset.dupp,d=b.dataset.dupd||'/';
+    if(op==='copy'){const full=wzPathForCopy(wz.report?wz.report.root:'',p);copyText(full,'Copied path: '+full)}
+    else wzLaunchOnPc(op,{kind:'file',path:p,dir:d,ext:extName(p)});
   });
   const vb=$('#wzDupVerify');if(vb)vb.onclick=wzStartDupVerify;
   const sb=$('#wzDupStop');if(sb)sb.onclick=wzCancelDupVerify;
@@ -4179,20 +4278,30 @@ function wzCloseCtx(){if(wz.ctxEl){wz.ctxEl.remove();wz.ctxEl=null}}
 
 /* ---------- WizTree File & Options Dropdown Menus + Keyboard Shortcuts ---------- */
 function wzCopyInfo(path,a,s,m){
-  const full=(wz.report?wz.report.root:'')+(path||'/');
+  const full=wzPathForCopy(wz.report?wz.report.root:'',path||'/');
   const txt=`${full}\tSize: ${fmtB(s)}\tAllocated: ${fmtB(a)}${m?'\tModified: '+fmtMod(m):''}`;
-  try{navigator.clipboard.writeText(txt);toast('Copied file and size info.')}catch(e){toast(txt)}
+  copyText(txt,'Copied file and size info.');
 }
 function wzSelectedMeta(){
   const p=wz.selPath||wz.focusPath;if(!p||!wz.report)return null;
   const hit=wz.tmRects.find(r=>r.path===p)||wz.tmFolders.find(f=>f.path===p);
   if(hit)return hit;
+  if(wz.fres&&wz.fres.items){const fi=wz.fres.items.find(x=>x.path===p);if(fi)return fi}
   const n=wz.treeCache.get(p);
-  if(n)return {kind:'dir',path:p,name:n.name,a:n.a,s:n.s,f:n.f,d:n.d,m:n.m,ext:''};
-  return {kind:'file',path:p,name:p.split('/').pop(),a:0,s:0,m:0,ext:extName(p)};
+  if(n)return {kind:'dir',path:p,dir:p,name:n.name,a:n.a,s:n.s,f:n.f,d:n.d,m:n.m,ext:''};
+  const parPath=p.slice(0,p.lastIndexOf('/'))||'/';
+  const par=wz.treeCache.get(parPath);
+  if(par){
+    const name=p.slice(p.lastIndexOf('/')+1);
+    const fd=(par.dirs||[]).find(d=>d.name===name);
+    if(fd)return {kind:'dir',path:p,dir:p,name:fd.name,a:fd.a,s:fd.s,f:fd.f,d:fd.d,m:fd.m,ext:''};
+    const ff=(par.files||[]).find(f=>f.name===name);
+    if(ff)return {kind:'file',path:p,dir:parPath,name:ff.name,a:ff.a,s:ff.s,m:ff.m,ext:ff.ext||extName(name)};
+  }
+  return {kind:'file',path:p,dir:parPath,name:p.split('/').pop(),a:0,s:0,m:0,ext:extName(p)};
 }
 function wzOpenFileMenu(btn){
-  const has=!!wz.report,isLive=wz.source.startsWith('root:');
+  const has=!!wz.report,isLive=wzIsLiveScan(),selM=wzSelectedMeta(),canRaw=isLive&&selM&&selM.kind==='file';
   const mi=(act,lbl,key,dis)=>`<button type="button" class="menu-i wz-mi" data-fm="${act}" ${dis?'disabled':''}><span>${lbl}</span>${key?`<span class="wz-menu-k">${key}</span>`:''}</button>`;
   openMenu(btn,
     mi('scan','Scan','F5',!SERVER||!isLive)
@@ -4207,6 +4316,9 @@ function wzOpenFileMenu(btn){
     +mi('unzoom','Unzoom Treemap','F11',!has||wz.focusPath==='/')
     +mi('png','Save Treemap Image as .png File…','Ctrl+S',!has||!wz.prefs.showTm)
     +'<div class="menu-sep"></div>'
+    +mi('openPc','Open on PC','',!has)
+    +mi('showFm','Show in File Manager (Dolphin)','Ctrl+E',!has)
+    +mi('openBrowser','Open in Browser ↗','',!canRaw)
     +mi('copyPath','Copy Path','Ctrl+Alt+C',!has)
     +mi('copyInfo','Copy File and Size Info to Clipboard','Ctrl+Shift+C',!has)
     +'<div class="menu-sep"></div>'
@@ -4225,7 +4337,10 @@ function wzOpenFileMenu(btn){
       else if(a==='zoom'){const m=wzSelectedMeta();if(m){const z=m.kind==='dir'?m.path:(m.path.slice(0,m.path.lastIndexOf('/'))||'/');wzFocusDir(z)}}
       else if(a==='unzoom')wzFocusDir('/');
       else if(a==='png')wzSaveTreemapPng();
-      else if(a==='copyPath'){const p=(wz.report?wz.report.root:'')+(wz.selPath||wz.focusPath);try{navigator.clipboard.writeText(p);toast('Path copied.')}catch(x){toast(p)}}
+      else if(a==='openPc'){const m=wzSelectedMeta();if(m)wzLaunchOnPc('open',m)}
+      else if(a==='showFm'){const m=wzSelectedMeta();if(m)wzLaunchOnPc('reveal',m)}
+      else if(a==='openBrowser'){const m=wzSelectedMeta();if(m)wzOpenInBrowser(m,false)}
+      else if(a==='copyPath'){const p=wzPathForCopy(wz.report?wz.report.root:'',wz.selPath||wz.focusPath);copyText(p,'Copied path: '+p)}
       else if(a==='copyInfo'){const m=wzSelectedMeta();if(m)wzCopyInfo(m.path,m.a,m.s,m.m)}
       else if(a==='expCsv')wzTriggerExport(wz.source,'csv');
       else if(a==='expTypes')wzTriggerExport(wz.source,'types-csv');
@@ -4253,6 +4368,7 @@ function wzOpenOptionsMenu(btn){
     +chk('borders',wz.prefs.tmBorders,'Show Folder Borders on Treemap','')
     +'<div class="menu-sep"></div>'
     +act('colors','Colors…','')
+    +act('mounts','PC Launcher & Mount Paths…','')
     +'<div class="menu-sep"></div>'
     +act('txtUp','Increase Text Size','Ctrl++')
     +act('txtDn','Decrease Text Size','Ctrl+-')
@@ -4266,6 +4382,7 @@ function wzOpenOptionsMenu(btn){
       if(a==='labels'){wz.prefs.tmLabels=!wz.prefs.tmLabels;wzSavePrefs();wzSyncToolbar();wzDrawTreemap(true);return}
       if(a==='borders'){wz.prefs.tmBorders=!wz.prefs.tmBorders;wzSavePrefs();wzSyncToolbar();wzDrawTreemap(true);return}
       if(a==='colors'){wzOpenColorModal();return}
+      if(a==='mounts'){wzOpenMountsModal();return}
       if(a==='txtUp'){wz.prefs.textSize=clamp((wz.prefs.textSize||100)+10,75,140);wzSavePrefs();wzSyncToolbar();return}
       if(a==='txtDn'){wz.prefs.textSize=clamp((wz.prefs.textSize||100)-10,75,140);wzSavePrefs();wzSyncToolbar();return}
       if(a==='txtDef'){wz.prefs.textSize=100;wzSavePrefs();wzSyncToolbar();return}
@@ -4284,9 +4401,10 @@ function wzKeyHandler(e){
   if(e.shiftKey&&e.key==='F3'){e.preventDefault();$('#wzImportFile').click();return}
   if(inInp)return;
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();wzSaveTreemapPng();return}
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='e'){e.preventDefault();const m=wzSelectedMeta();if(m)wzLaunchOnPc('reveal',m);return}
   if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='a'){e.preventDefault();wz.prefs.metric=wz.prefs.metric==='a'?'s':'a';wzSavePrefs();wzSyncToolbar();wz.tmData=null;wzRenderTop();wzLoadTreemap();return}
   if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='n'){e.preventDefault();wz.prefs.tmLabels=!wz.prefs.tmLabels;wzSavePrefs();wzSyncToolbar();wzDrawTreemap(true);return}
-  if((e.ctrlKey||e.metaKey)&&e.altKey&&e.key.toLowerCase()==='c'){e.preventDefault();const p=(wz.report?wz.report.root:'')+(wz.selPath||wz.focusPath);try{navigator.clipboard.writeText(p);toast('Path copied.')}catch(x){}return}
+  if((e.ctrlKey||e.metaKey)&&e.altKey&&e.key.toLowerCase()==='c'){e.preventDefault();const p=wzPathForCopy(wz.report?wz.report.root:'',wz.selPath||wz.focusPath);copyText(p,'Copied path: '+p);return}
   if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='c'){e.preventDefault();const m=wzSelectedMeta();if(m)wzCopyInfo(m.path,m.a,m.s,m.m);return}
   if((e.ctrlKey||e.metaKey)&&e.altKey&&e.key.toLowerCase()==='e'){e.preventDefault();if(wz.report)wzTriggerExport(wz.source,'csv');return}
   if((e.ctrlKey||e.metaKey)&&e.altKey&&e.key.toLowerCase()==='f'){e.preventDefault();if(wz.report)wzTriggerExport(wz.source,'types-csv');return}
@@ -4295,12 +4413,16 @@ function wzKeyHandler(e){
 /* ---------- Properties Modal & Right-Click Context Menus ---------- */
 function wzOpenProperties(hit){
   const m=$('#wzModal'),bg=$('#wzModalBg');
-  const full=(wz.report?wz.report.root:'')+(hit.path||'/');
+  const root=wz.report?wz.report.root:'';
+  const mapped=wzMapLocalPath(root,hit.path||'/');
+  const copyVal=wzPathForCopy(root,hit.path||'/');
+  const canRaw=wzIsLiveScan()&&hit.kind==='file';
   const driveA=wz.report?wz.report.totals.alloc:0;
   const saved=hit.s>hit.a?hit.s-hit.a:0,ratio=hit.a>0&&hit.s>0?(hit.s/hit.a).toFixed(2)+'×':'—';
   m.innerHTML=`<div class="nd-head"><div><div class="nd-kind">${hit.kind==='dir'?'Folder Properties':'File Properties'}</div><h3>${esc(hit.name||hit.path)}</h3></div><button type="button" class="icon-btn ghost" id="wzMClose">${XI}</button></div>
     <dl class="wz-prop-grid">
-      <dt>Full Path</dt><dd class="mono">${esc(full)}</dd>
+      <dt>Scan Path</dt><dd class="mono">${esc(mapped.scanPath)}</dd>
+      <dt>PC Local Path</dt><dd class="mono">${mapped.mapped?esc(mapped.localPath):'<span class="dim">Not mapped on this PC</span> <button type="button" class="link" id="wzPropMap">Map local mount…</button>'}</dd>
       <dt>Type</dt><dd>${hit.kind==='dir'?'Folder':esc(extDesc(hit.ext)+(hit.ext?' (.'+hit.ext+')':''))}</dd>
       <dt>Size (Logical)</dt><dd class="mono">${fmtB(hit.s)} (${fmtN(hit.s)} bytes)</dd>
       <dt>Allocated (On Disk)</dt><dd class="mono">${fmtB(hit.a)} (${fmtN(hit.a)} bytes) · ${pctTxt(hit.a,driveA)} of drive</dd>
@@ -4308,9 +4430,21 @@ function wzOpenProperties(hit){
       ${hit.f!=null?`<dt>Contents</dt><dd class="mono">${fmtN(hit.f)} files${hit.d!=null?` · ${fmtN(hit.d)} folders`:''}</dd>`:''}
       <dt>Modified</dt><dd class="mono">${fmtMod(hit.m)}</dd>
     </dl>
-    <div class="nd-foot"><button type="button" class="ghost sm" id="wzPropCopy">Copy Path</button><button type="button" class="ghost sm" id="wzPropInfo">Copy Info</button><span class="grow"></span><button type="button" class="primary" id="wzMDone">Close</button></div>`;
+    <div class="nd-foot">
+      <button type="button" class="primary sm" id="wzPropOpen">Open</button>
+      <button type="button" class="sm" id="wzPropFm">Show in File Manager</button>
+      ${canRaw?'<button type="button" class="ghost sm" id="wzPropWeb">Open in Browser ↗</button>':''}
+      <button type="button" class="ghost sm" id="wzPropCopy">Copy Path</button>
+      <button type="button" class="ghost sm" id="wzPropInfo">Copy Info</button>
+      <span class="grow"></span>
+      <button type="button" class="ghost" id="wzMDone">Close</button>
+    </div>`;
   $('#wzMClose').onclick=wzCloseModal;$('#wzMDone').onclick=wzCloseModal;
-  $('#wzPropCopy').onclick=()=>{try{navigator.clipboard.writeText(full);toast('Path copied.')}catch(e){}};
+  const mp=$('#wzPropMap');if(mp)mp.onclick=()=>wzOpenMountsModal({suggestRoot:root,suggestRel:hit.path||'/'});
+  $('#wzPropOpen').onclick=()=>wzLaunchOnPc('open',hit);
+  $('#wzPropFm').onclick=()=>wzLaunchOnPc('reveal',hit);
+  const wb=$('#wzPropWeb');if(wb)wb.onclick=()=>wzOpenInBrowser(hit,false);
+  $('#wzPropCopy').onclick=()=>copyText(copyVal,'Copied path: '+copyVal);
   $('#wzPropInfo').onclick=()=>wzCopyInfo(hit.path,hit.a,hit.s,hit.m);
   bg.hidden=false;
 }
@@ -4343,9 +4477,13 @@ function wzShowCtx(cx,cy,hit){
   const m=document.createElement('div');m.className='wz-ctx';
   const zTarget=hit.kind==='dir'?hit.path:hit.dir;
   const isFile=hit.kind==='file'||hit.kind==='extgrp';
+  const canRaw=wzIsLiveScan()&&hit.kind==='file';
   m.innerHTML=`
-    <button type="button" data-c="props">Properties</button>
+    <button type="button" data-c="open"><b>Open</b></button>
+    <button type="button" data-c="reveal">Show in File Manager (Dolphin) <span class="wz-menu-k">Ctrl+E</span></button>
+    ${canRaw?'<button type="button" data-c="web">Open in Browser ↗</button><button type="button" data-c="dl">Download File</button>':''}
     <div class="sep"></div>
+    <button type="button" data-c="props">Properties</button>
     <button type="button" data-c="copy">Copy Path <span class="wz-menu-k">Ctrl+Alt+C</span></button>
     <button type="button" data-c="copyinfo">Copy File &amp; Size Info <span class="wz-menu-k">Ctrl+Shift+C</span></button>
     <button type="button" data-c="expcsv">Export Folder to .CSV file…</button>
@@ -4359,7 +4497,11 @@ function wzShowCtx(cx,cy,hit){
   m.style.top=clamp(cy,8,window.innerHeight-m.offsetHeight-8)+'px';
   m.onclick=ev=>{
     const b=ev.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;wzCloseCtx();
-    if(c==='props')wzOpenProperties(hit);
+    if(c==='open')wzLaunchOnPc('open',hit);
+    else if(c==='reveal')wzLaunchOnPc('reveal',hit);
+    else if(c==='web')wzOpenInBrowser(hit,false);
+    else if(c==='dl')wzOpenInBrowser(hit,true);
+    else if(c==='props')wzOpenProperties(hit);
     else if(c==='zoom'){if(wz.tab!=='tree')wz.tab='tree';wzFocusDir(zTarget)}
     else if(c==='searchdir'){wz.focusPath=zTarget;wz.foffset=0;wzSetTab('files');wzRunSearch()}
     else if(c==='up'){const ps=wz.focusPath.split('/').filter(Boolean);ps.pop();wzFocusDir(ps.length?'/'+ps.join('/'):'/')}
@@ -4367,7 +4509,7 @@ function wzShowCtx(cx,cy,hit){
     else if(c==='hlext'){wz.hlExt=hit.ext;wzRenderTop();wzDrawTreemap(true)}
     else if(c==='searchext'){wz.fext=hit.ext||'(none)';wz.fq='';wz.foffset=0;wzSetTab('files');wzRunSearch()}
     else if(c==='color')wzOpenColorModal(hit.ext);
-    else if(c==='copy'){const full=(wz.report?wz.report.root:'')+hit.path;try{navigator.clipboard.writeText(full);toast('Path copied.')}catch(err){toast(full)}}
+    else if(c==='copy'){const full=wzPathForCopy(wz.report?wz.report.root:'',hit.path);copyText(full,'Copied path: '+full)}
     else if(c==='copyinfo')wzCopyInfo(hit.path,hit.a,hit.s,hit.m);
     else if(c==='expcsv')wzTriggerExport(wz.source,'csv',zTarget);
   };
@@ -4380,18 +4522,221 @@ function wzCanvasCtx(e){
 }
 
 function wzUpdateStatus(){
-  const sp=$('#wzStPath'),sm=$('#wzStMeta');if(!sp||!sm)return;
+  const sp=$('#wzStPath'),sm=$('#wzStMeta'),sa=$('#wzStActs');if(!sp||!sm)return;
   const it=wz.hoverItem;
+  const root=wz.report?wz.report.root:'';
   if(it){
     const lbl=it.kind==='extgrp'?`${it.path} (${it.name})`:it.path;
-    sp.innerHTML=`<i class="wz-dot" style="background:${it.color||'var(--accent)'}"></i><span>${esc((wz.report?wz.report.root:'')+lbl)}</span>`;
+    const shown=wzPathForCopy(root,it.path);
+    sp.innerHTML=`<i class="wz-dot" style="background:${it.color||'var(--accent)'}"></i><span>${esc(it.kind==='extgrp'?`${shown} (${it.name})`:shown)}</span>`;
     sm.textContent=`${fmtB(it.a)} alloc · ${fmtB(it.s)} size${it.m?' · '+fmtMod(it.m):''}`;
-    return;
+  }else if(wz.selPath){
+    sp.textContent=wzPathForCopy(root,wz.selPath);
+    sm.textContent=wz.report?`${fmtN(wz.report.totals.files)} files · ${fmtN(wz.report.totals.dirs)} dirs · ${fmtB(wz.report.totals.alloc)} alloc (${fmtB(wz.report.totals.size)} logical)`:'';
+  }else if(wz.report){
+    sp.textContent=(wz.scanDetail?`[ARCHIVED] ${wz.scanDetail.name}`:wz.report.root)+' · '+wz.focusPath;
+    sm.textContent=`${fmtN(wz.report.totals.files)} files · ${fmtN(wz.report.totals.dirs)} dirs · ${fmtB(wz.report.totals.alloc)} alloc (${fmtB(wz.report.totals.size)} logical)`;
+  }else{
+    sp.textContent='Ready';
+    sm.textContent='';
   }
-  if(wz.selPath){sp.textContent=(wz.report?wz.report.root:'')+wz.selPath}
-  else if(wz.report){sp.textContent=(wz.scanDetail?`[ARCHIVED] ${wz.scanDetail.name}`:wz.report.root)+' · '+wz.focusPath}
-  else sp.textContent='Ready';
-  sm.textContent=wz.report?`${fmtN(wz.report.totals.files)} files · ${fmtN(wz.report.totals.dirs)} dirs · ${fmtB(wz.report.totals.alloc)} alloc (${fmtB(wz.report.totals.size)} logical)`:'';
+  if(sa){
+    const selM=wz.report?wzSelectedMeta():null;
+    const canRaw=!!(selM&&wzIsLiveScan()&&selM.kind==='file');
+    const actKey=`${wz.source}|${selM?selM.kind+':'+selM.path:''}|${canRaw?1:0}|${PC_MOUNTS.mappings.length}`;
+    if(sa.dataset.key!==actKey){
+      sa.dataset.key=actKey;
+      if(selM){
+        sa.innerHTML=`<button type="button" class="sm" id="wzStOpen" title="Launch file or folder on your PC">Open</button>`
+          +`<button type="button" class="ghost sm" id="wzStFm" title="Show in File Manager / Dolphin (Ctrl+E)">Dolphin / Folder</button>`
+          +(canRaw?`<button type="button" class="ghost sm" id="wzStWeb" title="Open / preview in a browser tab">Browser ↗</button>`:'')
+          +`<button type="button" class="ghost sm" id="wzStCopy" title="Copy Path (Ctrl+Alt+C)">Copy Path</button>`
+          +`<button type="button" class="ghost sm" id="wzStMounts" title="Configure local PC mount paths &amp; Dolphin launcher">PC Mounts…</button>`;
+        $('#wzStOpen').onclick=()=>{const m=wzSelectedMeta();if(m)wzLaunchOnPc('open',m)};
+        $('#wzStFm').onclick=()=>{const m=wzSelectedMeta();if(m)wzLaunchOnPc('reveal',m)};
+        const wb=$('#wzStWeb');if(wb)wb.onclick=()=>{const m=wzSelectedMeta();if(m)wzOpenInBrowser(m,false)};
+        $('#wzStCopy').onclick=()=>{const m=wzSelectedMeta();if(m){const p=wzPathForCopy(wz.report?wz.report.root:'',m.path);copyText(p,'Copied path: '+p)}};
+        $('#wzStMounts').onclick=()=>wzOpenMountsModal();
+      }else{
+        sa.innerHTML=wz.report?'<button type="button" class="ghost sm" id="wzStMounts">PC Mounts…</button>':'';
+        const mb=$('#wzStMounts');if(mb)mb.onclick=()=>wzOpenMountsModal();
+      }
+    }
+  }
+}
+
+/* ---------- PC LAUNCHER & LOCAL MOUNT PATHS MODAL ---------- */
+const WZ_LINUX_HELPER=`mkdir -p ~/.local/bin ~/.local/share/applications && cat <<'EOF' > ~/.local/bin/driveshelf-open
+#!/usr/bin/env python3
+import os, shutil, subprocess, sys, urllib.parse
+
+if len(sys.argv) < 2:
+    sys.exit(0)
+u = urllib.parse.urlparse(sys.argv[1])
+if u.scheme != 'driveshelf-open':
+    sys.exit(1)
+qs = urllib.parse.parse_qs(u.query)
+target = (qs.get('path') or [''])[0]
+kind = (qs.get('kind') or ['file'])[0]
+if not target or '\\x00' in target:
+    sys.exit(1)
+is_smb = target.startswith('smb://')
+if not (is_smb or os.path.isabs(target)):
+    sys.exit(1)
+
+action = (u.netloc or u.path.strip('/') or 'open').lower()
+dolphin = shutil.which('dolphin')
+
+if action == 'reveal':
+    if dolphin:
+        if kind == 'dir' or (not is_smb and os.path.isdir(target)):
+            subprocess.Popen([dolphin, target], start_new_session=True)
+        else:
+            subprocess.Popen([dolphin, '--select', target], start_new_session=True)
+    elif not is_smb:
+        parent = target if os.path.isdir(target) else os.path.dirname(target)
+        subprocess.Popen(['xdg-open', parent], start_new_session=True)
+    else:
+        subprocess.Popen(['xdg-open', target], start_new_session=True)
+else:
+    if kind == 'dir' or (not is_smb and os.path.isdir(target)):
+        cmd = [dolphin, target] if dolphin else ['xdg-open', target]
+        subprocess.Popen(cmd, start_new_session=True)
+    elif is_smb and shutil.which('kioclient'):
+        subprocess.Popen(['kioclient', 'exec', target], start_new_session=True)
+    else:
+        subprocess.Popen(['xdg-open', target], start_new_session=True)
+EOF
+chmod +x ~/.local/bin/driveshelf-open && cat <<EOF > ~/.local/share/applications/driveshelf-open.desktop
+[Desktop Entry]
+Name=DriveShelf Local Launcher
+Exec=$HOME/.local/bin/driveshelf-open %u
+Type=Application
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/driveshelf-open;
+EOF
+xdg-mime default driveshelf-open.desktop x-scheme-handler/driveshelf-open && update-desktop-database ~/.local/share/applications 2>/dev/null || true`;
+
+const WZ_WIN_HELPER=`$d="$env:LOCALAPPDATA\\DriveShelf"; New-Item -ItemType Directory -Force $d | Out-Null
+@'
+param([string]$u)
+Add-Type -AssemblyName System.Web
+$uri = [Uri]$u
+$qs = [System.Web.HttpUtility]::ParseQueryString($uri.Query)
+$p = $qs['path']; $k = $qs['kind']
+if (-not $p -or $p.Contains([char]0)) { exit 1 }
+if ($uri.Host -eq 'reveal' -and $k -ne 'dir') { Start-Process explorer.exe -ArgumentList ('/select,"' + $p + '"') }
+else { Start-Process -FilePath $p }
+'@ | Set-Content "$d\\open.ps1" -Encoding UTF8
+$cmd = 'powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $d + '\\open.ps1" "%1"'
+New-Item -Path 'HKCU:\\Software\\Classes\\driveshelf-open\\shell\\open\\command' -Force | Out-Null
+Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\driveshelf-open' -Name '(default)' -Value 'URL:DriveShelf Local Launcher'
+New-ItemProperty -Path 'HKCU:\\Software\\Classes\\driveshelf-open' -Name 'URL Protocol' -Value '' -Force | Out-Null
+Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\driveshelf-open\\shell\\open\\command' -Name '(default)' -Value $cmd`;
+
+function wzOpenMountsModal(opts){
+  const o=opts||{};
+  const m=$('#wzModal'),bg=$('#wzModalBg');
+  let draft=clone(PC_MOUNTS.mappings||[]);
+  let osTab=/Win/i.test(navigator.platform||'')?'win':'linux';
+  if(o.suggestRoot){
+    const segs=String(o.suggestRel||'').split('/').filter(Boolean);
+    const sug=segs.length?wzNormPref(o.suggestRoot)+'/'+segs[0]:wzNormPref(o.suggestRoot);
+    if(!draft.some(r=>wzNormPref(r.scanPrefix)===sug||wzNormPref(r.scanPrefix)===wzNormPref(o.suggestRoot))){
+      draft.push({scanPrefix:sug,localPrefix:''});
+    }
+  }
+  if(!draft.length){
+    const defRoot=wz.report?wz.report.root:'pool';
+    draft.push({scanPrefix:defRoot,localPrefix:''});
+  }
+  let copyLocal=PC_MOUNTS.copyLocalPath!==false;
+
+  const syncRows=()=>{
+    draft=[];
+    m.querySelectorAll('.wz-map-row').forEach(r=>{
+      const sp=r.querySelector('[data-mp="sp"]').value.trim();
+      const lp=r.querySelector('[data-mp="lp"]').value.trim();
+      if(sp||lp)draft.push({scanPrefix:sp,localPrefix:lp});
+    });
+    const ck=$('#wzMapCopyLocal');if(ck)copyLocal=ck.checked;
+  };
+  const render=()=>{
+    const helpCmd=osTab==='win'?WZ_WIN_HELPER:WZ_LINUX_HELPER;
+    m.innerHTML=`<div class="nd-head"><div><div class="nd-kind">Local PC Integration</div><h3>PC Launcher (Dolphin / Open) &amp; Mount Paths</h3>
+      <p class="note">${o.pending?'Map where this NAS pool or share is mounted on this PC so <b>Open</b> and <b>Show in File Manager</b> launch the exact file or folder locally.':'Configure where your NAS pools/shares are mounted on <b>this PC</b> (saved per browser) and install the tiny one-time desktop URL handler so clicking Open launches files and Dolphin directly.'}</p></div>
+      <button type="button" class="icon-btn ghost" id="wzMClose">${XI}</button></div>
+      <div class="wz-cform">
+        <div class="subsec" style="gap:8px">
+          <div class="subsec-h"><h4>1. Map NAS Scan Paths → Local PC Paths</h4><span class="note">Longest prefix wins · supports local mounts (<code>/var/mnt/share</code>, <code>Z:\\</code>) or KDE <code>smb://ip/share</code></span></div>
+          <div class="wz-map-row" style="font-size:11.5px;color:var(--muted)"><span>NAS Scan Prefix (e.g. <code>pool/share</code>)</span><span>Path on This PC (e.g. <code>/var/mnt/share</code> or <code>smb://host/share</code>)</span><span></span></div>
+          <div id="wzMapList" style="display:grid;gap:6px">
+            ${draft.map((r,i)=>`<div class="wz-map-row">
+              <input type="text" data-mp="sp" value="${esc(r.scanPrefix)}" placeholder="pool or pool/share" spellcheck="false">
+              <input type="text" data-mp="lp" value="${esc(r.localPrefix)}" placeholder="/var/mnt/share or smb://ip/share" spellcheck="false">
+              <button type="button" class="ghost sm" data-mpdel="${i}" title="Remove mapping">×</button>
+            </div>`).join('')}
+          </div>
+          <div class="tools">
+            <button type="button" class="ghost sm" id="wzMapAdd">+ Add Mount Mapping</button>
+            <label class="note" style="display:inline-flex;align-items:center;gap:6px;margin-left:auto"><input type="checkbox" id="wzMapCopyLocal" ${copyLocal?'checked':''}> Use mapped PC path for Copy Path</label>
+          </div>
+        </div>
+        <div class="subsec" style="gap:8px">
+          <div class="subsec-h">
+            <h4>2. One-Time Desktop Handler (<code>driveshelf-open://</code>)</h4>
+            <div class="seg" role="group" aria-label="OS">
+              <button type="button" data-mos="linux" aria-pressed="${osTab==='linux'}">Linux / KDE Dolphin</button>
+              <button type="button" data-mos="win" aria-pressed="${osTab==='win'}">Windows</button>
+            </div>
+          </div>
+          <p class="note">${osTab==='linux'?'Browsers block direct local program launch for security. Paste this once into a terminal on your Linux PC (no sudo needed; works on Fedora/Kinoite/Arch/Ubuntu):':'Run once in PowerShell on your Windows PC (no admin needed):'}</p>
+          <pre class="wz-codebox" id="wzHelperCode">${esc(helpCmd)}</pre>
+          <div class="tools">
+            <button type="button" class="sm" id="wzHelperCopy">Copy Install Command</button>
+            <span class="note">First time you click <b>Open</b>, tick “Always allow” in your browser's prompt.</span>
+          </div>
+        </div>
+        <div class="nd-foot">
+          <button type="button" class="ghost sm" id="wzMapTest">Test Open in File Manager</button>
+          <span class="grow"></span>
+          <button type="button" class="ghost" id="wzMCancel">Cancel</button>
+          <button type="button" class="primary" id="wzMapSave">${o.pending?'Save &amp; Open':'Save Mappings'}</button>
+        </div>
+      </div>`;
+    $('#wzMClose').onclick=wzCloseModal;$('#wzMCancel').onclick=wzCloseModal;
+    $('#wzMapAdd').onclick=()=>{syncRows();draft.push({scanPrefix:'',localPrefix:''});render()};
+    m.querySelectorAll('[data-mpdel]').forEach(b=>b.onclick=()=>{syncRows();draft.splice(+b.dataset.mpdel,1);render()});
+    m.querySelectorAll('[data-mos]').forEach(b=>b.onclick=()=>{syncRows();osTab=b.dataset.mos;render()});
+    $('#wzHelperCopy').onclick=()=>copyText(helpCmd,'Install command copied! Paste it into your PC terminal.');
+    const saveDraft=()=>{
+      syncRows();
+      PC_MOUNTS={mappings:draft.filter(r=>r.scanPrefix&&r.localPrefix),copyLocalPath:copyLocal};
+      wzSaveMounts();
+      wzUpdateStatus();
+    };
+    $('#wzMapTest').onclick=()=>{
+      saveDraft();
+      const first=PC_MOUNTS.mappings[0];
+      if(!first){toast('Enter at least one local mount path first.');return}
+      const uri=`driveshelf-open://reveal?path=${encodeURIComponent(first.localPrefix)}&kind=dir`;
+      const a=document.createElement('a');a.href=uri;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
+      toast('Sent test launch to File Manager: '+first.localPrefix);
+    };
+    $('#wzMapSave').onclick=()=>{
+      saveDraft();
+      wzCloseModal();
+      toast(`Saved ${PC_MOUNTS.mappings.length} PC mount mapping${PC_MOUNTS.mappings.length===1?'':'s'}.`);
+      if(o.pending){
+        const p=o.pending;
+        const ck=wzMapLocalPath(wz.report?wz.report.root:'',p.hit.kind==='extgrp'?(p.hit.dir||'/'):(p.hit.path||'/'));
+        if(ck.mapped)wzLaunchOnPc(p.action,p.hit);
+      }
+    };
+  };
+  render();
+  bg.hidden=false;
 }
 
 /* ---------- MODALS: WIZTREE COLORS DIALOG (editable extension rules + Color By + Color Blind) ---------- */
@@ -5222,7 +5567,7 @@ function bindStatic(){
   $('#dvNote').onclick=()=>{const id=editId;closeDriveEditor();openNote('drive',id)};
   // backup drawer
   $('#bkClose').onclick=()=>{$('#bkDrawer').hidden=true};
-  $('#bkCopy').onclick=()=>{const ta=$('#bkText');ta.select();try{navigator.clipboard.writeText(ta.value).then(()=>toast('Copied.'),()=>toast('Press Ctrl+C to copy the selected text.'))}catch(e){toast('Press Ctrl+C to copy the selected text.')}};
+  $('#bkCopy').onclick=()=>{const ta=$('#bkText');ta.select();copyText(ta.value,'Copied.')};
   // settings
   $('#setClose').onclick=()=>{$('#setDrawer').hidden=true};
   $('#setTabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;setTab=b.dataset.tab;renderSettings()};
@@ -5371,8 +5716,7 @@ function renderImport(){
     </ol>
     <div class="nd-foot"><span class="grow"></span><button type="button" class="primary" id="nasRead">Review changes</button></div>`}`;
 }
-function nasCopyCmd(){const t=($('#ds-collector')||{}).textContent?.trim()||'';
-  try{navigator.clipboard.writeText(t).then(()=>toast('Command copied.'),()=>toast('Select the command and press Ctrl+C.'))}catch(e){toast('Select the command and press Ctrl+C.')}}
+function nasCopyCmd(){const t=($('#ds-collector')||{}).textContent?.trim()||'';copyText(t,'Command copied.')}
 function nasReadPaste(){
   const t=$('#nasPaste').value;if(!t.trim()){toast('Paste the output first.');$('#nasPaste').focus();return}
   const sc=NAS.parse(t);

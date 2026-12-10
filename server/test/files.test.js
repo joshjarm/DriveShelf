@@ -608,3 +608,63 @@ test('BLAKE3 official vectors (JS + native C) and 3-stage duplicate verification
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('GET /api/files/raw serves live files safely with Range support and blocks traversal/symlinks/XSS', async () => {
+  const { createServer } = require('../server');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-raw-'));
+  const scan = path.join(tmp, 'scan');
+  const dataDir = path.join(tmp, 'data');
+  const secret = path.join(tmp, 'outside-secret.txt');
+  fs.mkdirSync(path.join(scan, 'pool', 'docs'), { recursive: true });
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.writeFileSync(secret, 'TOP-SECRET');
+  fs.writeFileSync(path.join(scan, 'pool', 'docs', 'hello.txt'), '0123456789abcdef');
+  fs.writeFileSync(path.join(scan, 'pool', 'docs', 'page.html'), '<script>alert(1)</script>');
+  fs.symlinkSync(secret, path.join(scan, 'pool', 'docs', 'escape.txt'));
+  const idxFile = path.join(tmp, 'index.html');
+  fs.writeFileSync(idxFile, '<!doctype html><head></head><body>ok</body>');
+
+  const srv = createServer({ dataDir, indexPath: idxFile, scanDir: scan, nativeBin: null, hashBin: null });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  try {
+    // 1. Plain text inline with nosniff
+    const r1 = await fetch(base + '/api/files/raw?root=pool&path=/docs/hello.txt');
+    assert.equal(r1.status, 200);
+    assert.match(r1.headers.get('content-type'), /^text\/plain/);
+    assert.match(r1.headers.get('content-disposition'), /^inline;/);
+    assert.equal(r1.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(await r1.text(), '0123456789abcdef');
+
+    // 2. Range request (206 Partial Content)
+    const r2 = await fetch(base + '/api/files/raw?root=pool&path=/docs/hello.txt', { headers: { Range: 'bytes=4-9' } });
+    assert.equal(r2.status, 206);
+    assert.equal(r2.headers.get('content-range'), 'bytes 4-9/16');
+    assert.equal(await r2.text(), '456789');
+
+    // 3. Invalid range -> 416
+    const rBad = await fetch(base + '/api/files/raw?root=pool&path=/docs/hello.txt', { headers: { Range: 'bytes=99-120' } });
+    assert.equal(rBad.status, 416);
+
+    // 4. HTML forced as attachment + octet-stream (no stored XSS)
+    const rHtml = await fetch(base + '/api/files/raw?root=pool&path=/docs/page.html');
+    assert.equal(rHtml.status, 200);
+    assert.equal(rHtml.headers.get('content-type'), 'application/octet-stream');
+    assert.match(rHtml.headers.get('content-disposition'), /^attachment;/);
+
+    // 5. Forced download query param
+    const rDl = await fetch(base + '/api/files/raw?root=pool&path=/docs/hello.txt&download=1');
+    assert.equal(rDl.status, 200);
+    assert.match(rDl.headers.get('content-disposition'), /^attachment;/);
+
+    // 6. Traversal, symlink escape, and directory rejected with 404
+    assert.equal((await fetch(base + '/api/files/raw?root=pool&path=/docs/../../outside-secret.txt')).status, 404);
+    assert.equal((await fetch(base + '/api/files/raw?root=pool&path=/docs/escape.txt')).status, 404);
+    assert.equal((await fetch(base + '/api/files/raw?root=pool&path=/docs')).status, 404);
+    assert.equal((await fetch(base + '/api/files/raw?root=..&path=/outside-secret.txt')).status, 404);
+  } finally {
+    srv.closeAllConnections();
+    await new Promise((r) => srv.close(r));
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

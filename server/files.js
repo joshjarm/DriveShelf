@@ -1974,9 +1974,32 @@ function createFiles(opts) {
     };
   }
 
+  function resolveLiveFile(root, relPath) {
+    if (typeof root !== 'string' || !ROOT_RE.test(root) || root === '.' || root === '..') return null;
+    if (typeof relPath !== 'string' || !relPath) return null;
+    const parts = relPath.split('/').filter(Boolean);
+    if (!parts.length) return null;
+    for (const seg of parts) {
+      if (seg === '.' || seg === '..' || seg.includes('\0') || seg.includes('\\')) return null;
+    }
+    let rootReal, targetReal;
+    try {
+      rootReal = fs.realpathSync(path.join(scanDir, root));
+      targetReal = fs.realpathSync(path.join(rootReal, ...parts));
+    } catch (e) {
+      return null;
+    }
+    if (targetReal !== rootReal && !targetReal.startsWith(rootReal + path.sep)) return null;
+    let st;
+    try { st = fs.statSync(targetReal); } catch (e) { return null; }
+    if (!st.isFile()) return null;
+    const name = parts[parts.length - 1];
+    return { absPath: targetReal, size: st.size, mtime: st.mtime, name, ext: extOf(name) };
+  }
+
   return {
     roots, status, start, cancel, tree, report, treemap, search, insights, compareScans,
-    startDupVerify, dupVerifyStatus, cancelDupVerify,
+    startDupVerify, dupVerifyStatus, cancelDupVerify, resolveLiveFile,
     listScans, saveScan, getScanDetail, updateScanMeta, deleteScan, exportScan,
     getColors, setColors, scanDir,
   };
