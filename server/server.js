@@ -4,11 +4,13 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const { scanTrueNAS } = require('./truenas');
 const { createFiles } = require('./files');
 
 const VERSION = '0.2.0';
 const MAX_BODY = 10 * 1024 * 1024;
+const MAX_SCAN_BODY = 100 * 1024 * 1024;
 const HISTORY_KEEP = 30;
 const HISTORY_INTERVAL_MS = 10 * 60 * 1000;
 const emptyDoc = () => ({ rev: 0, savedAt: null, state: null, layouts: {}, setup: null });
@@ -32,7 +34,7 @@ function createServer(opts) {
   const historyDir = path.join(dataDir, 'history');
   const nasFile = path.join(dataDir, 'nas.json');
   fs.mkdirSync(historyDir, { recursive: true });
-  const files = createFiles({ scanDir: opts.scanDir || '/scan', now });
+  const files = createFiles({ scanDir: opts.scanDir || '/scan', dataDir, now });
 
   // ---- storage ----
   function loadDoc() {
@@ -137,13 +139,13 @@ function createServer(opts) {
   }
 
   // ---- PUT /api/data ----
-  function readBody(req, res, cb) {
+  function readBodyBuf(req, res, maxBytes, cb) {
     const chunks = [];
     let size = 0, done = false;
     req.on('data', (c) => {
       if (done) return;
       size += c.length;
-      if (size > MAX_BODY) {
+      if (size > maxBytes) {
         done = true;
         req.resume(); // discard the rest without buffering
         json(res, 413, { error: 'too-large' }, { Connection: 'close' });
@@ -151,8 +153,11 @@ function createServer(opts) {
       }
       chunks.push(c);
     });
-    req.on('end', () => { if (!done) { done = true; cb(Buffer.concat(chunks).toString('utf8')); } });
+    req.on('end', () => { if (!done) { done = true; cb(Buffer.concat(chunks)); } });
     req.on('error', () => { done = true; });
+  }
+  function readBody(req, res, cb) {
+    readBodyBuf(req, res, MAX_BODY, (buf) => cb(buf.toString('utf8')));
   }
 
   function putData(req, res) {
@@ -283,7 +288,12 @@ function createServer(opts) {
     });
   }
 
-  // ---- /api/files: read-only folder scans of what is mounted under the scan folder ----
+  // ---- /api/files: read-only folder scans, search, treemap, insights, archives, colors ----
+  function fileRef(q) {
+    const scanId = q.get('scanId');
+    if (scanId) return { scanId };
+    return { root: q.get('root') || '' };
+  }
   function postFilesScan(req, res) {
     readBody(req, res, (text) => {
       let b;
@@ -293,6 +303,51 @@ function createServer(opts) {
       if (r.ok) return json(res, 202, { job: r.job });
       if (r.error === 'busy') return json(res, 409, { error: 'busy', job: r.job });
       return json(res, 404, { error: 'not-found', detail: 'no folder of that name is mounted under ' + files.scanDir });
+    });
+  }
+  function postSaveScan(req, res) {
+    readBodyBuf(req, res, MAX_SCAN_BODY, (buf) => {
+      let raw = buf;
+      // Support raw gzipped .dsscan.json.gz uploads directly
+      if (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b) {
+        try { raw = zlib.gunzipSync(buf); } catch (e) { return badRequest(res, 'invalid gzip archive'); }
+      }
+      const text = raw.toString('utf8');
+      let b;
+      try { b = JSON.parse(text || '{}'); } catch (e) { return badRequest(res, 'body is not valid JSON'); }
+      if (!isObj(b)) return badRequest(res, 'body must be an object');
+      // If a raw exported .dsscan.json file was posted directly, wrap it as { archive: b }
+      const payload = b.format === 'driveshelf-scan' && isObj(b.tree) ? { archive: b } : b;
+      const r = files.saveScan(payload);
+      if (r.ok) return json(res, 201, { scan: r.scan });
+      if (r.error === 'not-found') return json(res, 404, { error: 'not-found', detail: r.detail });
+      return badRequest(res, r.detail || r.error);
+    });
+  }
+  function patchScanMeta(req, res, id) {
+    readBody(req, res, (text) => {
+      let b;
+      try { b = JSON.parse(text || '{}'); } catch (e) { return badRequest(res, 'body is not valid JSON'); }
+      if (!isObj(b)) return badRequest(res, 'body must be an object');
+      const updated = files.updateScanMeta(id, b);
+      if (!updated) return err(res, 404, 'not-found');
+      return json(res, 200, { scan: updated });
+    });
+  }
+  function putFileColors(req, res) {
+    readBody(req, res, (text) => {
+      let b;
+      try { b = JSON.parse(text || '{}'); } catch (e) { return badRequest(res, 'body is not valid JSON'); }
+      if (!isObj(b)) return badRequest(res, 'body must be an object');
+      return json(res, 200, files.setColors(b));
+    });
+  }
+  function sendExport(req, res, ref, format) {
+    const exp = files.exportScan(ref, format || 'json');
+    if (!exp) return err(res, 404, 'not-found');
+    return send(res, 200, req.method === 'HEAD' ? undefined : exp.body, {
+      'Content-Type': exp.contentType,
+      'Content-Disposition': `attachment; filename="${exp.filename}"`,
     });
   }
 
@@ -359,13 +414,117 @@ function createServer(opts) {
       req.resume();
       return json(res, 200, { job: files.cancel() });
     }
-    if (p === '/api/files/tree' || p === '/api/files/report') {
+    if (p === '/api/files/tree') {
       if (!read) return err(res, 405, 'method');
       const q = new URL(req.url, 'http://x').searchParams;
-      const root = q.get('root') || '';
-      const out = p === '/api/files/tree' ? files.tree(root, q.get('path') || '', Number(q.get('depth')) || 1) : files.report(root);
+      const ref = fileRef(q);
+      const hasExt = q.has('fileLimit') || q.has('fileOffset') || q.has('dirLimit') || q.has('dirOffset') || q.has('sort') || q.has('order');
+      const tOpts = hasExt ? {
+        fileLimit: q.has('fileLimit') ? Number(q.get('fileLimit')) : undefined,
+        fileOffset: q.has('fileOffset') ? Number(q.get('fileOffset')) : undefined,
+        dirLimit: q.has('dirLimit') ? Number(q.get('dirLimit')) : undefined,
+        dirOffset: q.has('dirOffset') ? Number(q.get('dirOffset')) : undefined,
+        sort: q.get('sort') || undefined,
+        order: q.get('order') || undefined,
+      } : undefined;
+      const out = files.tree(ref, q.get('path') || '', Number(q.get('depth')) || 1, tOpts);
       if (!out) return err(res, 404, 'not-found');
       return json(res, 200, out);
+    }
+    if (p === '/api/files/report') {
+      if (!read) return err(res, 405, 'method');
+      const q = new URL(req.url, 'http://x').searchParams;
+      const out = files.report(fileRef(q), { allTypes: q.get('allTypes') === '1' });
+      if (!out) return err(res, 404, 'not-found');
+      return json(res, 200, out);
+    }
+    if (p === '/api/files/treemap') {
+      if (!read) return err(res, 405, 'method');
+      const q = new URL(req.url, 'http://x').searchParams;
+      const out = files.treemap(fileRef(q), q.get('path') || '', {
+        metric: q.get('metric') || 'a',
+        maxNodes: Number(q.get('maxNodes')) || 5000,
+        foldersOnly: q.get('foldersOnly') === '1',
+      });
+      if (!out) return err(res, 404, 'not-found');
+      return json(res, 200, out);
+    }
+    if (p === '/api/files/search') {
+      if (!read) return err(res, 405, 'method');
+      const q = new URL(req.url, 'http://x').searchParams;
+      const out = files.search(fileRef(q), {
+        path: q.get('path') || '',
+        q: q.get('q') || '',
+        exclude: q.get('exclude') || '',
+        matchPath: q.get('matchPath') !== '0',
+        regex: q.get('regex') === '1',
+        ext: q.get('ext') || '',
+        kind: q.get('kind') || 'files',
+        minSize: q.get('minSize'),
+        maxSize: q.get('maxSize'),
+        minMtime: q.get('minMtime'),
+        maxMtime: q.get('maxMtime'),
+        sort: q.get('sort') || 'a',
+        order: q.get('order') || 'desc',
+        limit: Number(q.get('limit')) || 200,
+        offset: Number(q.get('offset')) || 0,
+      });
+      if (!out) return err(res, 404, 'not-found');
+      if (out.error) return badRequest(res, out.detail || out.error);
+      return json(res, 200, out);
+    }
+    if (p === '/api/files/insights') {
+      if (!read) return err(res, 405, 'method');
+      const q = new URL(req.url, 'http://x').searchParams;
+      const out = files.insights(fileRef(q), q.get('path') || '');
+      if (!out) return err(res, 404, 'not-found');
+      return json(res, 200, out);
+    }
+    if (p === '/api/files/compare') {
+      if (!read) return err(res, 405, 'method');
+      const q = new URL(req.url, 'http://x').searchParams;
+      const out = files.compareScans(q.get('a') || '', q.get('b') || '', q.get('path') || '');
+      if (!out) return err(res, 404, 'not-found');
+      return json(res, 200, out);
+    }
+    if (p === '/api/files/export') {
+      if (!read) return err(res, 405, 'method');
+      const q = new URL(req.url, 'http://x').searchParams;
+      return sendExport(req, res, fileRef(q), q.get('format') || 'json');
+    }
+    if (p === '/api/files/colors') {
+      if (req.method === 'PUT') return putFileColors(req, res);
+      if (!read) return err(res, 405, 'method');
+      return json(res, 200, files.getColors());
+    }
+    if (p === '/api/files/scans') {
+      if (req.method === 'POST') return postSaveScan(req, res);
+      if (!read) return err(res, 405, 'method');
+      return json(res, 200, { scans: files.listScans() });
+    }
+    const fse = /^\/api\/files\/scans\/([^/]+)\/export$/.exec(p);
+    if (fse) {
+      if (!read) return err(res, 405, 'method');
+      let id;
+      try { id = decodeURIComponent(fse[1]); } catch (e) { return err(res, 404, 'not-found'); }
+      const q = new URL(req.url, 'http://x').searchParams;
+      return sendExport(req, res, { scanId: id }, q.get('format') || 'json');
+    }
+    const fsm = /^\/api\/files\/scans\/([^/]+)$/.exec(p);
+    if (fsm) {
+      let id;
+      try { id = decodeURIComponent(fsm[1]); } catch (e) { return err(res, 404, 'not-found'); }
+      if (read) {
+        const d = files.getScanDetail(id);
+        if (!d) return err(res, 404, 'not-found');
+        return json(res, 200, { scan: d });
+      }
+      if (req.method === 'PATCH') return patchScanMeta(req, res, id);
+      if (req.method === 'DELETE') {
+        req.resume();
+        return files.deleteScan(id) ? json(res, 200, { ok: true }) : err(res, 404, 'not-found');
+      }
+      return err(res, 405, 'method');
     }
     const sm = /^\/api\/nas\/([^/]+)\/(scan|space)$/.exec(p);
     if (sm) {

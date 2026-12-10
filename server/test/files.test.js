@@ -179,3 +179,172 @@ test('API: no scan folder means no roots, not an error', async () => {
   const files = createFiles({ scanDir: path.join(os.tmpdir(), 'ds-does-not-exist-' + process.pid) });
   assert.deepEqual(files.status().roots, []);
 });
+
+test('WizTree: full file tree, search filters, treemap, and insights', async () => {
+  const scan = makeScanDir();
+  // Add an identical-size duplicate file for duplicate-finder testing
+  fs.writeFileSync(path.join(scan, 'tank', 'photos', 'dup-copy.mp3'), Buffer.alloc(50000, 2));
+  try {
+    const files = createFiles({ scanDir: scan });
+    files.start('tank');
+    assert.equal((await waitDone(files)).state, 'done');
+
+    // Extended tree returns all 30 files in /many when fileLimit=0 and supports sorting by name
+    const manyAll = files.tree('tank', '/many', 1, { fileLimit: 0, sort: 'n', order: 'asc' });
+    assert.equal(manyAll.files.length, 30);
+    assert.equal(manyAll.otherFiles, null);
+    assert.equal(manyAll.files[0].name, 'f0.txt');
+    assert.ok(manyAll.files[0].m > 0);
+
+    // Search: wildcard, exclude, ext, minSize, regex, subtree
+    const mkv = files.search('tank', { q: '*.mkv' });
+    assert.equal(mkv.totalMatches, 3);
+    const noLink = files.search('tank', { q: '*.mkv', exclude: '*link*' });
+    assert.equal(noLink.totalMatches, 2);
+    const inMedia = files.search('tank', { path: '/media', ext: 'mp3' });
+    assert.equal(inMedia.totalMatches, 1);
+    assert.equal(inMedia.items[0].name, 'song.mp3');
+    const big = files.search('tank', { minSize: 100000 });
+    assert.equal(big.totalMatches, 2);
+    const rx = files.search('tank', { q: '^f1[0-5]\\.txt$', regex: true, matchPath: false });
+    assert.equal(rx.totalMatches, 6);
+    const badRx = files.search('tank', { q: '[unclosed', regex: true });
+    assert.equal(badRx.error, 'invalid-regex');
+    const dirsOnly = files.search('tank', { kind: 'dirs', q: 'mov' });
+    assert.equal(dirsOnly.totalMatches, 1);
+    assert.equal(dirsOnly.items[0].path, '/media/movies');
+
+    // Treemap returns nested structure with exact totals
+    const tm = files.treemap('tank', '/', { metric: 's', maxNodes: 500 });
+    assert.equal(tm.path, '/');
+    assert.ok(tm.node.k.length >= 3);
+    assert.equal(tm.total, files.report('tank').totals.size);
+
+    // Insights finds the 50,000-byte duplicate pair (song.mp3 + dup-copy.mp3)
+    const ins = files.insights('tank', '/');
+    assert.ok(ins.duplicates.groups.some((g) => g.s === 50000 && g.count === 2));
+    assert.equal(ins.ageBuckets.length, 7);
+    assert.ok(ins.ageBuckets[0].f > 0);
+  } finally { fs.rmSync(scan, { recursive: true, force: true }); }
+});
+
+test('Verbose scan archives survive disconnected RAID & server restart, export/import CSV+GZ, compare, and file colors', async () => {
+  const scan = makeScanDir();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-arch-'));
+  const dataDir = path.join(root, 'data');
+  const indexPath = path.join(root, 'index.html');
+  fs.mkdirSync(dataDir);
+  fs.writeFileSync(indexPath, '<html><head></head></html>');
+
+  let server = createServer({ dataDir, indexPath, scanDir: scan });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  let base = 'http://127.0.0.1:' + server.address().port;
+  const req = (method, p, body, hdrs = {}) => fetch(base + p, {
+    method,
+    headers: { ...(body !== undefined && typeof body !== 'string' && !Buffer.isBuffer(body) ? { 'Content-Type': 'application/json' } : {}), ...hdrs },
+    body: body === undefined ? undefined : (Buffer.isBuffer(body) || typeof body === 'string' ? body : JSON.stringify(body)),
+  });
+
+  try {
+    // Set custom file-type colors
+    let r = await req('PUT', '/api/files/colors', { ext: { mkv: '#112233', bad: 'nothex' }, groups: { video: '#445566' } });
+    assert.equal(r.status, 200);
+    let cols = await r.json();
+    assert.deepEqual(cols, { ext: { mkv: '#112233' }, groups: { video: '#445566' } });
+
+    // Scan live root 'tank'
+    assert.equal((await req('POST', '/api/files/scan', { root: 'tank' })).status, 202);
+    for (let i = 0; i < 200; i++) {
+      const st = await (await fetch(base + '/api/files')).json();
+      if (st.job.state !== 'running') break;
+      await sleep(10);
+    }
+
+    // Verbose save with poolInfo + notes + tags
+    const saveRes = await req('POST', '/api/files/scans', {
+      root: 'tank',
+      name: 'Tank Cold Archive',
+      pool: 'tank',
+      tags: ['cold-storage', 'shelf-b'],
+      notes: 'Unplugged 6x4TB RAIDZ2',
+      poolInfo: { pool: 'tank', vdevs: [{ name: 'tank · Z2', layout: 'raidz2', drives: 6 }], drives: [{ id: 'D01', sn: 'K7Q2', gb: 4000 }] },
+    });
+    assert.equal(saveRes.status, 201);
+    const saved = (await saveRes.json()).scan;
+    assert.equal(saved.name, 'Tank Cold Archive');
+    assert.equal(saved.hasPoolInfo, true);
+    assert.equal(saved.poolDrives, 1);
+    assert.ok(saved.archiveBytes > 0);
+
+    // Export WizTree CSV & gzipped archive
+    const csvRes = await fetch(base + '/api/files/scans/' + saved.id + '/export?format=csv');
+    assert.equal(csvRes.status, 200);
+    const csvText = await csvRes.text();
+    assert.match(csvText, /^File Name,Size,Allocated,Modified,Attributes,Files,Folders/);
+    assert.ok(csvText.includes('/tank/media/movies/a.mkv'));
+
+    const gzRes = await fetch(base + '/api/files/scans/' + saved.id + '/export?format=gz');
+    assert.equal(gzRes.status, 200);
+    const gzBuf = Buffer.from(await gzRes.arrayBuffer());
+    assert.equal(gzBuf[0], 0x1f);
+    assert.equal(gzBuf[1], 0x8b);
+
+    // Simulate disconnecting the RAID (remove /scan/tank) and restarting DriveShelf server!
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+    fs.rmSync(path.join(scan, 'tank'), { recursive: true, force: true });
+
+    server = createServer({ dataDir, indexPath, scanDir: scan });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    base = 'http://127.0.0.1:' + server.address().port;
+
+    // Colors survived restart
+    cols = await (await fetch(base + '/api/files/colors')).json();
+    assert.equal(cols.ext.mkv, '#112233');
+
+    // Live root 'tank' is gone, but the saved archive is still fully accessible!
+    const st2 = await (await fetch(base + '/api/files')).json();
+    assert.deepEqual(st2.roots.map((x) => x.name), ['backup']);
+    assert.equal(st2.scans.length, 1);
+    assert.equal(st2.scans[0].id, saved.id);
+
+    const archTree = await (await fetch(base + '/api/files/tree?scanId=' + saved.id + '&path=/many&fileLimit=0')).json();
+    assert.equal(archTree.files.length, 30);
+    const archSearch = await (await fetch(base + '/api/files/search?scanId=' + saved.id + '&q=*.mkv')).json();
+    assert.equal(archSearch.totalMatches, 3);
+    const archTm = await (await fetch(base + '/api/files/treemap?scanId=' + saved.id)).json();
+    assert.ok(archTm.node.k.length >= 3);
+    const archDet = await (await fetch(base + '/api/files/scans/' + saved.id)).json();
+    assert.equal(archDet.scan.poolInfo.drives[0].sn, 'K7Q2');
+
+    // Update archive metadata
+    const patchRes = await req('PATCH', '/api/files/scans/' + saved.id, { name: 'Tank Renamed', notes: 'Moved to vault' });
+    assert.equal(patchRes.status, 200);
+    assert.equal((await patchRes.json()).scan.name, 'Tank Renamed');
+
+    // Import WizTree CSV (with an extra file so compare shows a diff!)
+    const csvPlus = csvText + '"/tank/extra/new-movie.mkv",500000,500000,"2026-12-01 10:00:00","",0,0\r\n';
+    const impCsv = await req('POST', '/api/files/scans', { csv: csvPlus, name: 'CSV Import' });
+    assert.equal(impCsv.status, 201);
+    const csvScan = (await impCsv.json()).scan;
+    assert.equal(csvScan.totals.files, 38);
+
+    // Import raw gzipped .dsscan.json.gz
+    const impGz = await req('POST', '/api/files/scans', gzBuf, { 'Content-Type': 'application/gzip' });
+    assert.equal(impGz.status, 201);
+
+    // Compare original saved archive vs CSV import with extra file
+    const cmp = await (await fetch(base + '/api/files/compare?a=scan:' + saved.id + '&b=scan:' + csvScan.id)).json();
+    assert.equal(cmp.delta.f, 1);
+    assert.ok(cmp.folders.some((f) => f.path === '/extra' && f.status === 'added'));
+
+    // Delete archive
+    assert.equal((await req('DELETE', '/api/files/scans/' + csvScan.id)).status, 200);
+    assert.equal((await fetch(base + '/api/files/scans/' + csvScan.id)).status, 404);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(scan, { recursive: true, force: true });
+  }
+});

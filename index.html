@@ -722,6 +722,160 @@ button.ust-go:hover{text-decoration:underline}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 .toast:not([hidden]){animation-name:rise2}
 @keyframes rise2{from{opacity:0;transform:translate(-50%,8px)}}
+
+/* ================= WizTree full-page Disk Usage Analyzer ================= */
+.nav-page-sep{height:1px;background:var(--line);margin:6px 2px}
+.nav-i.active{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink);border-color:color-mix(in srgb,var(--accent) 42%,transparent);font-weight:600}
+.nav-i.active svg{color:var(--accent)}
+.app.page-usage .main{padding:0;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+.app.page-usage #dashPage{display:none!important}
+@media (max-width:900px){.app.page-usage .main{height:calc(100vh - 50px)}}
+
+.wz-page{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;background:var(--bg);color:var(--ink)}
+.wz-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel2);flex:none}
+.wz-bar-title{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-right:4px;white-space:nowrap}
+.wz-bar-title svg{color:var(--accent)}
+.wz-src{min-width:210px;max-width:340px;font-size:13px;font-weight:500}
+.wz-sep{width:1px;height:22px;background:var(--line2);flex:none}
+.wz-tabs{display:flex;align-items:center;gap:4px;padding:6px 12px 0;border-bottom:1px solid var(--line);background:var(--panel);flex:none;flex-wrap:wrap}
+.wz-tab{display:inline-flex;align-items:center;gap:6px;padding:6px 12px 8px;border:1px solid transparent;border-bottom:2px solid transparent;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);font-size:13px;font-weight:500;margin-bottom:-1px}
+.wz-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--raised) 60%,transparent)}
+.wz-tab[aria-selected="true"]{color:var(--ink);background:var(--bg);border-color:var(--line);border-bottom-color:var(--accent);font-weight:600}
+.wz-tab .wz-badge{font-family:var(--mono);font-size:10.5px;padding:1px 6px;border-radius:999px;background:var(--raised);color:var(--muted)}
+.wz-tab[aria-selected="true"] .wz-badge{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
+.wz-qsearch{margin-left:auto;display:flex;align-items:center;gap:6px;padding-bottom:6px}
+.wz-qsearch input{width:200px;padding:4px 9px;font-size:12.5px}
+.wz-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 9%,var(--panel));font-size:12.5px;flex:none}
+.wz-banner.offline{background:color-mix(in srgb,#5ea2ff 10%,var(--panel))}
+.wz-pill{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:999px;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.wz-banner.offline .wz-pill{background:color-mix(in srgb,#5ea2ff 20%,transparent);color:#8cc0ff;border-color:color-mix(in srgb,#5ea2ff 45%,transparent)}
+.wz-runbar{display:flex;align-items:center;gap:10px;padding:6px 12px;border-bottom:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:color-mix(in srgb,var(--accent) 10%,var(--panel));font-size:12.5px;flex:none;min-width:0}
+.wz-runbar .wz-cur{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-family:var(--mono);font-size:11.5px}
+
+/* main vertical split: upper pane + splitter + lower treemap */
+.wz-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.wz-top-pane{flex:1 1 58%;min-height:140px;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.wz-vsplit{height:7px;flex:none;cursor:row-resize;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:relative;touch-action:none}
+.wz-vsplit::after{content:"";position:absolute;left:50%;top:2px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--line2)}
+.wz-vsplit:hover,.wz-vsplit.drag{background:color-mix(in srgb,var(--accent) 25%,var(--panel))}
+.wz-vsplit:hover::after,.wz-vsplit.drag::after{background:var(--accent)}
+.wz-tm-pane{flex:0 0 38%;min-height:140px;display:flex;flex-direction:column;overflow:hidden;background:var(--well)}
+.wz-tm-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 10px;border-bottom:1px solid var(--line);background:var(--panel2);font-size:12px;flex:none}
+.wz-tm-bar select{padding:2px 22px 2px 7px;font-size:12px}
+.wz-tm-bar label{display:inline-flex;align-items:center;gap:5px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.wz-tm-wrap{position:relative;flex:1;min-height:0;overflow:hidden;background:#070a0f}
+.wz-tm-wrap canvas{display:block;width:100%;height:100%;cursor:pointer}
+.wz-tm-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;pointer-events:none}
+.wz-tm-tip{position:fixed;z-index:70;pointer-events:none;max-width:420px;padding:7px 10px;border-radius:8px;background:color-mix(in srgb,var(--panel2) 96%,#000);border:1px solid var(--line2);box-shadow:0 14px 36px -8px #000d;font-size:12px;line-height:1.4;display:grid;gap:2px}
+.wz-tm-tip b{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+.wz-tm-tip small{color:var(--muted);font-family:var(--mono);font-size:11px}
+
+/* tree view horizontal split: left tree table + splitter + right extensions panel */
+.wz-hwrap{flex:1;min-height:0;display:flex;overflow:hidden}
+.wz-tree-col{flex:1 1 68%;min-width:260px;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.wz-hsplit{width:7px;flex:none;cursor:col-resize;background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line);position:relative;touch-action:none}
+.wz-hsplit::after{content:"";position:absolute;top:50%;left:2px;height:44px;width:3px;margin-top:-22px;border-radius:2px;background:var(--line2)}
+.wz-hsplit:hover,.wz-hsplit.drag{background:color-mix(in srgb,var(--accent) 25%,var(--panel))}
+.wz-hsplit:hover::after,.wz-hsplit.drag::after{background:var(--accent)}
+.wz-ext-col{flex:0 0 31%;min-width:230px;display:flex;flex-direction:column;overflow:hidden;min-height:0;background:var(--panel)}
+@media (max-width:960px){.wz-hwrap{flex-direction:column}.wz-hsplit{display:none}.wz-ext-col{flex:0 0 38%;border-top:1px solid var(--line)}}
+
+.wz-subbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 10px;border-bottom:1px solid var(--line);background:var(--panel);font-size:12.5px;flex:none}
+.wz-subbar .crumbs{font-size:12.5px}
+.wz-subbar input[type=search],.wz-subbar input[type=text]{padding:3px 8px;font-size:12px}
+.wz-subbar select{padding:3px 22px 3px 7px;font-size:12px}
+
+/* WizTree dense data tables */
+.wz-scroll{flex:1;min-height:0;overflow:auto;background:var(--well)}
+.wz-tbl{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+.wz-tbl thead{position:sticky;top:0;z-index:3;background:var(--panel2)}
+.wz-tbl th{text-align:left;padding:5px 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);border-bottom:1px solid var(--line2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none}
+.wz-tbl th.num,.wz-tbl td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wz-tbl th button{background:none;border:0;padding:0;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+.wz-tbl th button:hover{color:var(--ink)}
+.wz-tbl th button.on{color:var(--accent)}
+.wz-tbl td{padding:3px 8px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.wz-tbl tbody tr{cursor:pointer}
+.wz-tbl tbody tr:nth-child(even){background:color-mix(in srgb,var(--row) 45%,transparent)}
+.wz-tbl tbody tr:hover{background:color-mix(in srgb,var(--raised) 80%,transparent)}
+.wz-tbl tbody tr.sel{background:color-mix(in srgb,var(--accent) 20%,var(--well))!important;box-shadow:inset 3px 0 0 var(--accent)}
+.wz-tbl tbody tr.hl{background:color-mix(in srgb,var(--accent) 12%,var(--well))}
+.wz-name{display:flex;align-items:center;gap:5px;min-width:0}
+.wz-name span.txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.wz-exp{width:18px;height:18px;padding:0;border:0;background:transparent;color:var(--muted);display:inline-grid;place-items:center;flex:none;border-radius:4px}
+.wz-exp:hover{color:var(--ink);background:var(--raised)}
+.wz-exp svg{transition:transform .12s}
+.wz-exp[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.wz-sp{width:18px;flex:none;display:inline-block}
+.wz-ic{flex:none;display:inline-flex;align-items:center}
+.wz-ic.dir{color:var(--accent)}
+.wz-dot{width:9px;height:9px;border-radius:2px;flex:none;display:inline-block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+.wz-pbar{position:relative;height:15px;border-radius:3px;background:color-mix(in srgb,var(--panel) 80%,#000);overflow:hidden;display:flex;align-items:center;min-width:54px}
+.wz-pbar i{position:absolute;inset:0 auto 0 0;opacity:.75}
+.wz-pbar em{position:relative;font-style:normal;font-family:var(--mono);font-size:10.5px;padding-left:5px;color:var(--ink);text-shadow:0 1px 2px #000a}
+
+/* inline color swatch picker in extensions table */
+.wz-swpick{position:relative;width:16px;height:16px;border-radius:4px;display:inline-block;vertical-align:middle;cursor:pointer;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.wz-swpick input[type=color]{position:absolute;inset:-4px;width:24px;height:24px;opacity:0;cursor:pointer;border:0;padding:0}
+.wz-ext-row.active-ext{background:color-mix(in srgb,var(--accent) 22%,var(--well))!important}
+
+/* File View search bar */
+.wz-fbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel);font-size:12.5px;flex:none}
+.wz-fbar input[type=search],.wz-fbar input[type=text]{padding:4px 8px;font-size:12.5px}
+.wz-fbar .wz-fq{flex:1 1 200px;min-width:140px}
+.wz-fbar .wz-fexc{flex:0 1 150px;min-width:110px}
+.wz-fbar select{padding:4px 22px 4px 7px;font-size:12px}
+.wz-fbar label.ck{display:inline-flex;align-items:center;gap:5px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.wz-fsum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 10px;border-bottom:1px solid var(--line);background:var(--panel2);font-size:12px;color:var(--muted);flex:none}
+.wz-pathbtn{border:0;background:none;padding:0;color:var(--muted);font-family:var(--mono);font-size:11.5px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.wz-pathbtn:hover{color:var(--accent);text-decoration:underline;background:none}
+
+/* Insights & Archives & Datasets full view */
+.wz-pad{flex:1;min-height:0;overflow:auto;padding:14px;display:grid;gap:14px;align-content:start}
+.wz-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.wz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:12px}
+.wz-acard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2);display:grid;gap:8px;align-content:start}
+.wz-acard.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.wz-acard-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.wz-acard-h h4{font-size:18px;line-height:1.15;overflow-wrap:anywhere}
+.wz-tags{display:flex;gap:5px;flex-wrap:wrap}
+.wz-tag{font-family:var(--mono);font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--raised);border:1px solid var(--line2);color:var(--muted)}
+.wz-drives-box{padding:7px 9px;border-radius:8px;background:var(--well);border:1px solid var(--line);font-size:11.5px;display:grid;gap:4px}
+.wz-delta-pos{color:var(--warn)}.wz-delta-neg{color:var(--ok)}
+.wz-age-row{display:grid;grid-template-columns:100px minmax(0,1fr) 90px 80px;gap:10px;align-items:center;font-size:12.5px}
+.wz-dup-grp{border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:var(--row);display:grid;gap:5px}
+.wz-dup-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.wz-dup-files{display:grid;gap:2px;padding-left:10px;border-left:2px solid var(--line2);font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+
+/* Status bar */
+.wz-status{display:flex;align-items:center;gap:12px;padding:4px 12px;border-top:1px solid var(--line);background:var(--panel2);font-size:11.5px;font-family:var(--mono);color:var(--muted);flex:none;min-width:0}
+.wz-status .wz-st-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.wz-status .wz-st-meta{white-space:nowrap;flex:none}
+
+/* Context menu */
+.wz-ctx{position:fixed;z-index:80;min-width:210px;padding:5px;border-radius:10px;background:var(--panel2);border:1px solid var(--line2);box-shadow:0 18px 44px -10px #000e;display:grid;gap:2px}
+.wz-ctx button{border:1px solid transparent;background:transparent;text-align:left;padding:6px 10px;border-radius:7px;font-size:12.5px;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wz-ctx button:hover{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+.wz-ctx .sep{height:1px;background:var(--line);margin:3px 4px}
+
+/* Color Manager & Verbose Save Modals */
+.wz-modal-bg{position:fixed;inset:0;z-index:65;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.62);backdrop-filter:blur(3px)}
+.wz-modal{width:min(700px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--panel2);border:1px solid var(--line2);border-radius:14px;padding:18px 20px;display:grid;gap:14px;box-shadow:0 28px 70px -16px #000}
+.wz-modal h3{font-size:22px;line-height:1.1}
+.wz-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.wz-crow{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:var(--row)}
+.wz-crow .wz-cmeta{flex:1;min-width:0;display:grid;gap:1px}
+.wz-crow small{font-family:var(--mono);font-size:10.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wz-cform{display:grid;gap:10px}
+.wz-cform label{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.wz-cform .wz-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.wz-cform .wz-row2{grid-template-columns:1fr}}
+.wz-cks{display:grid;gap:6px;padding:10px 12px;border-radius:10px;background:var(--well);border:1px solid var(--line)}
+.wz-cks label{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;cursor:pointer}
+
+/* Compact dashboard card enhancements */
+.us-card-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:var(--well);border:1px solid var(--line);font-size:12.5px}
+.us-card-arch{display:flex;gap:6px;flex-wrap:wrap}
 </style>
 
 <div class="app" id="app">
@@ -737,7 +891,7 @@ button.ust-go:hover{text-decoration:underline}
       <button type="button" class="nav-i" id="navSettings" title="Settings"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="2.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="nav-label">Settings</span></button>
     </div>
   </nav>
-  <main class="main"><div class="main-in">
+  <main class="main"><div class="main-in" id="dashPage">
     <div class="pinbar" id="pinbar">
       <span class="pin-hint">Drag a ⋮⋮ handle to move a section · drag an edge to resize · Esc cancels</span>
       <span class="grow"></span>
@@ -758,9 +912,13 @@ button.ust-go:hover{text-decoration:underline}
     </header>
     <div class="banner" id="banner" hidden></div>
     <div class="grid" id="grid"></div>
-  </div></main>
+  </div>
+  <section class="wz-page" id="wzPage" aria-label="Disk Usage Analyzer" hidden></section>
+  </main>
 </div>
 <input type="file" id="cfgFile" accept=".json,application/json" hidden>
+<input type="file" id="wzImportFile" accept=".json,.gz,.csv,application/json,application/gzip,text/csv" hidden>
+<div class="wz-modal-bg" id="wzModalBg" hidden><div class="wz-modal" id="wzModal" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <aside class="drawer" id="noteDrawer" aria-labelledby="ndTitle" hidden>
@@ -1797,11 +1955,31 @@ function startResize(e,id,mode){
   const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);card.classList.remove('resizing');document.body.style.cursor='';layoutGrid();saveU()};
   window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);
 }
+let activePage='dash';
 function renderNav(){
   const pc=$('#pinChips');if(pc)pc.innerHTML=SEC_IDS.filter(id=>U.hidden[id]).map(id=>`<button type="button" class="pin-chip" data-go="${id}" title="Show ${SEC[id]}">+ ${SEC[id]}</button>`).join('');
-  $('#navItems').innerHTML=navOrder().map(id=>`<button type="button" class="nav-i ${U.hidden[id]?'off':''}" data-go="${id}" title="${U.hidden[id]?'Show ':'Go to '}${SEC[id]}">${IC[id]}<span class="nav-label">${SEC[id]}</span>${U.hidden[id]?'<span class="nav-label nav-tag">hidden</span>':''}</button>`).join('');
+  const scN=(typeof wzAllScans==='function'?wzAllScans().length:0);
+  const pages=`<button type="button" class="nav-i ${activePage==='dash'?'active':''}" data-page="dash" title="DriveShelf Dashboard">${IC.bays}<span class="nav-label">Dashboard</span></button>`
+    +`<button type="button" class="nav-i ${activePage==='usage'?'active':''}" data-page="usage" title="Full-page WizTree Disk Usage Analyzer">${IC.usage}<span class="nav-label">Disk Usage</span>${scN?`<span class="nav-label nav-tag">${scN} saved</span>`:''}</button><div class="nav-page-sep"></div>`;
+  $('#navItems').innerHTML=pages+navOrder().map(id=>`<button type="button" class="nav-i ${U.hidden[id]?'off':''}" data-go="${id}" title="${U.hidden[id]?'Show ':'Go to '}${SEC[id]}">${IC[id]}<span class="nav-label">${SEC[id]}</span>${U.hidden[id]?'<span class="nav-label nav-tag">hidden</span>':''}</button>`).join('');
+}
+function goPage(pg,opts){
+  activePage=pg==='usage'?'usage':'dash';
+  $('#app').classList.toggle('page-usage',activePage==='usage');
+  $('#wzPage').hidden=activePage!=='usage';
+  $('#dashPage').hidden=activePage==='usage';
+  if(activePage==='usage'){
+    if(location.hash!=='#usage')try{history.replaceState(null,'','#usage')}catch(e){}
+    if(typeof wzOpen==='function')wzOpen(opts||{});
+  }else{
+    if(location.hash==='#usage')try{history.replaceState(null,'','#')}catch(e){}
+    layoutGrid();
+    renderUsage();
+  }
+  renderNav();
 }
 function goSection(id){
+  if(activePage!=='dash')goPage('dash');
   if(U.hidden[id]){U.hidden[id]=false;layoutGrid();saveU()}
   if(U.collapsed[id]){U.collapsed[id]=false;layoutGrid();saveU()}
   const s=secEl[id];s.scrollIntoView({behavior:U.motion?'smooth':'auto',block:'start'});s.classList.remove('flash');void s.offsetWidth;s.classList.add('flash');setTimeout(()=>s.classList.remove('flash'),2100);
@@ -2088,20 +2266,78 @@ function renderPools(){
   el.querySelectorAll('[data-vn]').forEach(b=>b.onclick=()=>openNote('vdev',b.dataset.vn));
 }
 
-/* ================= disk usage: datasets from the NAS, files from a scan on the server =================
-   Datasets come from a TrueNAS sync or pasted collector output (NAS.*().space) and are kept per browser.
-   Files come from /api/files: the server walks folders mounted read-only under /scan. */
-const USKEY='driveshelf.usage',US_BOOT=new Set(['boot-pool','freenas-boot']);
-const fmtB=b=>{if(b==null||!isFinite(b))return '—';const u=['B','KB','MB','GB','TB','PB'];let i=0,x=+b;while(x>=1000&&i<5){x/=1000;i++}
-  return (i===0?String(Math.round(x)):x>=100?x.toFixed(0):x>=10?x.toFixed(1):x.toFixed(2))+' '+u[i]};
+/* ================= disk usage: dashboard card + full-page WizTree Analyzer =================
+   Datasets come from TrueNAS sync or pasted collector output (NAS.*().space).
+   Files come from /api/files (live scans + verbose persistent archives) or browser-imported archives/CSVs. */
+const USKEY='driveshelf.usage',US_BOOT=new Set(['boot-pool','freenas-boot']),FCKEY='driveshelf.fileColors',WZPKEY='driveshelf.wzPrefs';
+const fmtB=b=>{if(b==null||!isFinite(b))return '—';const neg=b<0;const u=['B','KB','MB','GB','TB','PB'];let i=0,x=Math.abs(+b);while(x>=1000&&i<5){x/=1000;i++}
+  return (neg?'-':'')+(i===0?String(Math.round(x)):x>=100?x.toFixed(0):x>=10?x.toFixed(1):x.toFixed(2))+' '+u[i]};
+const fmtSignedB=b=>(b>0?'+':'')+fmtB(b);
 const fmtN=n=>Number(n||0).toLocaleString();
 const pctTxt=(a,b)=>b>0?(a/b*100).toFixed(a/b<.1?1:0)+'%':'—';
 const fmtDur=ms=>{const s=Math.round((ms||0)/1000);return s<1?'under a second':s<60?s+' s':s<3600?`${Math.floor(s/60)} min ${s%60} s`:`${Math.floor(s/3600)} h ${Math.round(s%3600/60)} min`};
+const fmtMod=sec=>{if(!sec)return '—';const d=new Date(sec*1000);if(isNaN(d.getTime()))return '—';return d.toISOString().slice(0,10)+' '+d.toTimeString().slice(0,5)};
+const fmtDateShort=iso=>{if(!iso)return '—';const d=new Date(iso);return isNaN(d.getTime())?String(iso).slice(0,10):d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})};
 function usLoadSaved(){const u=lsGet(USKEY);return u&&u.space&&Array.isArray(u.space.pools)?u:null}
 let US=usLoadSaved(),usTab='ds',usNode=null,usBusy=false,usErr=null,usOpen=new Set(),usSort={k:'used',d:-1},usIdx=null,usMapFn=null,usMapW=0,usMapH=0,usRO=null;
 let fsSt=null,fsRoot='',fsPath='/',fsTree=null,fsRep=null,fsPoll=0,fsErr=null,fsWas=null;
 
-/* squarified treemap: items [{v}] into the rectangle; returns [{it,x,y,w,h}] */
+/* ---------- customizable WizTree file-type colors ---------- */
+const WZ_GROUPS=[
+  {id:'video',label:'Video',color:'#e05a5a',exts:['mkv','mp4','avi','mov','wmv','m4v','webm','ts','m2ts','flv','vob','mpg','mpeg','ogv','3gp']},
+  {id:'audio',label:'Audio',color:'#f29e38',exts:['mp3','flac','wav','m4a','ogg','opus','aac','wma','alac','aiff','mid']},
+  {id:'image',label:'Images & RAW',color:'#4ec970',exts:['jpg','jpeg','png','gif','webp','heic','heif','tif','tiff','bmp','svg','raw','cr2','cr3','nef','arw','dng','psd','avif']},
+  {id:'vm',label:'Disk Images & VMs',color:'#a86bf5',exts:['iso','img','vmdk','qcow2','vdi','vhdx','vhd','dmg','ova','ovf','bin','cue','nrg']},
+  {id:'archive',label:'Archives',color:'#e8c547',exts:['zip','7z','rar','tar','gz','tgz','bz2','xz','zst','lz4','cab','lzh']},
+  {id:'doc',label:'Documents',color:'#4ea1f3',exts:['pdf','doc','docx','xls','xlsx','ppt','pptx','odt','ods','txt','md','rtf','epub','csv','mobi']},
+  {id:'code',label:'Code & Config',color:'#36cfc9',exts:['js','ts','jsx','tsx','py','c','cpp','h','rs','go','java','kt','html','css','scss','json','yaml','yml','xml','sh','ps1','toml','ini','cfg','conf','log']},
+  {id:'exec',label:'Executables & Apps',color:'#f06595',exts:['exe','msi','dll','deb','rpm','apk','appimage','pkg','so','dylib','bat','cmd']},
+  {id:'db',label:'Databases & Backups',color:'#ff875e',exts:['db','sqlite','sqlite3','bak','dump','sql','vbk','vib','mdf','ldf']}
+];
+const WZ_EXT_GRP=new Map();WZ_GROUPS.forEach(g=>g.exts.forEach(e=>WZ_EXT_GRP.set(e,g)));
+let FC=(()=>{const s=lsGet(FCKEY);return s&&typeof s==='object'?{ext:s.ext&&typeof s.ext==='object'?s.ext:{},groups:s.groups&&typeof s.groups==='object'?s.groups:{}}:{ext:{},groups:{}}})();
+function extColor(ext){
+  const e=String(ext||'').toLowerCase().replace(/^\./,'');
+  if(!e)return FC.ext['']||'#7b8ca2';
+  if(FC.ext[e])return FC.ext[e];
+  const g=WZ_EXT_GRP.get(e);
+  if(g)return FC.groups[g.id]||g.color;
+  let h=7;for(const ch of e)h=(h*31+ch.charCodeAt(0))>>>0;
+  return mixc(PALETTE[h%8],h&8?'#ffffff':'#000000',.12+((h>>4)%3)*.09);
+}
+const extName=n=>{const i=n.lastIndexOf('.'),j=n.lastIndexOf('/');return i>j+1&&i<n.length-1&&n.length-i<=12?n.slice(i+1).toLowerCase():''};
+let fcSaveTimer=0;
+function saveFileColors(){
+  lsSet(FCKEY,FC);
+  if(SERVER){clearTimeout(fcSaveTimer);fcSaveTimer=setTimeout(()=>{nasApi('PUT','api/files/colors',FC).catch(()=>{})},250)}
+}
+async function loadFileColors(){
+  if(!SERVER)return;
+  try{const srv=await nasApi('GET','api/files/colors');
+    if(srv&&(Object.keys(srv.ext||{}).length||Object.keys(srv.groups||{}).length)){FC={ext:srv.ext||{},groups:srv.groups||{}};lsSet(FCKEY,FC)}
+  }catch(e){}
+}
+
+/* ---------- browser IndexedDB store for standalone / offline scans ---------- */
+const WZ_IDB='driveshelf_scans_v1';
+let wzLocalScans=[]; // [{meta, doc}] kept in memory + IndexedDB when not in server mode
+function wzOpenDb(){return new Promise((res,rej)=>{if(!window.indexedDB)return res(null);const rq=indexedDB.open(WZ_IDB,1);rq.onupgradeneeded=()=>{const db=rq.result;if(!db.objectStoreNames.contains('scans'))db.createObjectStore('scans',{keyPath:'id'})};rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)})}
+async function wzLoadLocalScans(){
+  const db=await wzOpenDb();if(!db)return;
+  return new Promise(res=>{try{const tx=db.transaction('scans','readonly'),rq=tx.objectStore('scans').getAll();rq.onsuccess=()=>{wzLocalScans=(rq.result||[]).filter(x=>x&&x.id&&x.doc);res()};rq.onerror=()=>res()}catch(e){res()}});
+}
+async function wzPutLocalScan(entry){
+  wzLocalScans=wzLocalScans.filter(x=>x.id!==entry.id);wzLocalScans.unshift(entry);
+  const db=await wzOpenDb();if(!db)return;
+  return new Promise(res=>{try{const tx=db.transaction('scans','readwrite');tx.objectStore('scans').put(entry);tx.oncomplete=res;tx.onerror=res}catch(e){res()}});
+}
+async function wzDelLocalScan(id){
+  wzLocalScans=wzLocalScans.filter(x=>x.id!==id);
+  const db=await wzOpenDb();if(!db)return;
+  return new Promise(res=>{try{const tx=db.transaction('scans','readwrite');tx.objectStore('scans').delete(id);tx.oncomplete=res;tx.onerror=res}catch(e){res()}});
+}
+
+/* ---------- squarified treemap (shared by dashboard card + datasets + WizTree canvas) ---------- */
 function squarify(items,x,y,w,h){
   const out=[],total=items.reduce((a,b)=>a+b.v,0);if(!(total>0)||w<=0||h<=0)return out;
   let rest=items.map(it=>({it,a:it.v*w*h/total}));
@@ -2116,7 +2352,6 @@ function squarify(items,x,y,w,h){
   }
   return out;
 }
-/* items: [{v,label,sub,color,kind,key,kids()}]; nested up to maxDepth levels where there is room */
 function tmHtml(items,W,H,maxDepth){
   const out=[];let budget=2500;
   const lay=(its,x,y,w,h,d)=>{
@@ -2147,8 +2382,8 @@ function usSet(space,meta){
   if(!space||!Array.isArray(space.pools))return;
   US={space,label:meta.label||space.host||'',hostId:meta.hostId||null,at:Date.now()};usIdx=null;lsSet(USKEY,US);
   if(usNode&&!usIndex().has(usNode))usNode=null;usErr=null;renderUsage();
+  if(activePage==='usage'&&wz.tab==='datasets')wzRenderTop();
 }
-/* the dataset being shown; null means all pools */
 function usCur(){
   const m=usIndex();if(usNode&&m.has(usNode))return m.get(usNode);
   if(usNode===null&&US){const ps=US.space.pools.filter(p=>!US_BOOT.has(p.name));if(ps.length===1)return m.get(ps[0].root.name)}
@@ -2176,7 +2411,6 @@ function usRows(kids,depth,total,out,colors,col){
   }
 }
 function usHead(cols,sortVar,attr){return `<div class="ust-r ust-h" role="row">${cols.map(([k,t])=>k?`<span role="columnheader"><button type="button" ${attr}="${k}"${sortVar.k===k?` aria-sort="${sortVar.d>0?'ascending':'descending'}"`:''}>${t}${sortVar.k===k?(sortVar.d>0?' ↑':' ↓'):''}</button></span>`:`<span role="columnheader">${t}</span>`).join('')}</div>`}
-/* where a dataset's files are under /scan, if that pool is mounted there */
 function usFilesLink(e){
   if(!SERVER||!fsSt||!fsSt.roots||!e||e.n.type!=='fs')return null;
   const pool=e.pool.name;if(!fsSt.roots.some(r=>r.name===pool))return null;
@@ -2186,13 +2420,12 @@ function usFilesLink(e){
 function usEmptyHtml(){
   if(SERVER){const h=nasHosts&&nasHosts[0];
     return `<div class="empty-state"><b>See what's using the space</b><span>${h?`Load the pools and datasets from ${esc(h.name)} to see how much each dataset and its snapshots use.`:'Connect your TrueNAS and DriveShelf maps every pool and dataset by the space it uses, snapshots included.'}</span>
-      <div class="tools">${h?`<button type="button" class="primary sm" id="usFetch">Load from ${esc(h.name)}</button>`:nasHosts?'<button type="button" class="primary sm" id="usConnect">Connect TrueNAS</button>':''}<button type="button" class="ghost sm" id="usPaste">Paste output instead…</button></div>
-      <span class="note">To see folders and files, open the Files tab.</span></div>`}
-  return `<div class="empty-state"><b>See what's using the space</b><span>Run one read-only command on your NAS and paste what it prints. DriveShelf maps every pool and dataset by the space it uses, snapshots included.</span><div class="tools"><button type="button" class="primary sm" id="usPaste">Import from NAS…</button></div></div>`;
+      <div class="tools">${h?`<button type="button" class="primary sm" id="usFetch">Load from ${esc(h.name)}</button>`:nasHosts?'<button type="button" class="primary sm" id="usConnect">Connect TrueNAS</button>':''}<button type="button" class="ghost sm" id="usPaste">Paste output instead…</button><button type="button" class="sm" data-openwz="1">Open Full WizTree Page ↗</button></div></div>`}
+  return `<div class="empty-state"><b>See what's using the space</b><span>Run one read-only command on your NAS and paste what it prints, or open the full Disk Usage Analyzer to import a saved scan or WizTree CSV.</span><div class="tools"><button type="button" class="primary sm" id="usPaste">Import from NAS…</button><button type="button" class="sm" data-openwz="1">Open Full WizTree Page ↗</button></div></div>`;
 }
-function usDsHtml(){
+function usDsHtml(fullPage){
   const errHtml=usErr?`<ul class="warns"><li class="bad"><span>${nasErrText(usErr.r,usErr.h)}${usErr.r.error==='cert-changed'?' Sync it once from Settings ▸ Data to review the certificate. <button type="button" class="sm" id="usSettings">Open NAS sync</button>':''}</span></li></ul>`:'';
-  if(!US){usMapFn=null;return errHtml+usEmptyHtml()}
+  if(!US){if(!fullPage)usMapFn=null;return errHtml+usEmptyHtml()}
   const sp=US.space,cur=usCur(),m=usIndex();
   const chain=[];for(let e=cur;e;e=e.par?m.get(e.par.name):null)chain.unshift(e.n);
   const crumbs=`<nav class="crumbs" aria-label="Where you are">${chain.length?'<button type="button" data-usnode="">All pools</button>':'<b>All pools</b>'}${chain.map((n,i)=>`<i>›</i>${i===chain.length-1?`<b>${esc(i?n.leaf:n.name)}</b>`:`<button type="button" data-usnode="${esc(n.name)}">${esc(i?n.leaf:n.name)}</button>`}`).join('')}</nav>`;
@@ -2216,16 +2449,18 @@ function usDsHtml(){
     notes.push(['warn',`Snapshots hold ${fmtB(ag.snap)} (${pctTxt(ag.snap,used)}) of this. The most: ${all.slice(0,3).map(n=>`${n.name} (${fmtB(n.snap)})`).join(', ')}. Deleting old snapshots, or keeping fewer, frees it.`]);
   }
   if(sp.partial)notes.push(['warn',"This came from an older copy of the NAS command, so only top-level datasets are shown and snapshots aren't split out. Copy the command again from Import from NAS."]);
-  const hosts=SERVER&&nasHosts&&nasHosts.length>1?`<select id="usHost" aria-label="NAS to load from">${nasHosts.map(h=>`<option value="${esc(h.id)}" ${h.id===US.hostId?'selected':''}>${esc(h.name)}</option>`).join('')}</select>`:'';
+  const hosts=SERVER&&nasHosts&&nasHosts.length>1?`<select id="${fullPage?'wzUsHost':'usHost'}" aria-label="NAS to load from">${nasHosts.map(h=>`<option value="${esc(h.id)}" ${h.id===US.hostId?'selected':''}>${esc(h.name)}</option>`).join('')}</select>`:'';
   const fl=usFilesLink(cur);
-  const top=`<div class="us-top">${crumbs}<span class="grow"></span>${fl?`<button type="button" class="ghost sm" data-usfiles="${esc(fl.path)}" data-usroot="${esc(fl.root)}">Browse files</button>`:''}${hosts}</div>`;
-  usMapFn=()=>cur?dsItems(cur.n,null,0):usPoolItems();
-  const colors=new Map();usMapFn().forEach(it=>{if(it.key)colors.set(it.key,it.color)});
+  const top=`<div class="us-top">${crumbs}<span class="grow"></span>${fl?`<button type="button" class="ghost sm" data-usfiles="${esc(fl.path)}" data-usroot="${esc(fl.root)}">Browse files in WizTree ↗</button>`:''}${hosts}${fullPage?`<button type="button" class="ghost sm" id="wzDsRefresh" ${usBusy?'disabled':''}>${usBusy?'Loading…':'Refresh datasets'}</button>`:''}</div>`;
+  const mapItemsFn=()=>cur?dsItems(cur.n,null,0):usPoolItems();
+  if(!fullPage)usMapFn=mapItemsFn;
+  const colors=new Map();mapItemsFn().forEach(it=>{if(it.key)colors.set(it.key,it.color)});
   const rows=[];usRows(cur?cur.n.kids:sp.pools.map(p=>p.root),0,used,rows,colors,null);
   const n=cur&&cur.n,itself=n&&(n.self>0||n.snap>0||n.refres>0)?`<div class="ust-r ust-self" role="row"><span class="ust-n" role="cell"><i class="ust-sp"></i>${esc(n.leaf)} itself${n.refres>0?`, plus ${fmtB(n.refres)} reserved`:''}</span><span class="mono" role="cell">${fmtB(n.self+(n.snap||0)+(n.refres||0))}</span><span role="cell"></span><span class="mono" role="cell">${fmtB(n.self)}</span><span class="mono" role="cell">${n.snap==null?'—':fmtB(n.snap)}</span><span role="cell"></span></div>`:'';
   const table=rows.length||itself?`<div class="ust" role="table" aria-label="Datasets by space used">${usHead([['name','Dataset'],['used','Used'],['pct','Share'],['self','Data'],['snap','Snapshots'],['ratio','Ratio']],usSort,'data-ussort')}${rows.join('')}${itself}</div>`:'';
+  const mapId=fullPage?'wzDsMap':'usMap';
   return `${errHtml}${top}${stats}
-    <div class="tm" id="usMap" role="img" aria-label="Map of the space used${cur?' in '+esc(cur.n.name):''}"></div>
+    <div class="tm" id="${mapId}" role="img" aria-label="Map of the space used${cur?' in '+esc(cur.n.name):''}"></div>
     <div class="legend"><span><i class="sw" style="background:${PALETTE[0]}"></i>Datasets</span><span><i class="sw tm-self"></i>The dataset's own files</span><span><i class="sw tm-snap"></i>Snapshots</span><span><i class="sw tm-res"></i>Reserved</span><span class="dim">Click a dataset to go into it.</span></div>
     ${notes.length?`<ul class="warns">${notes.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('')}</ul>`:''}${table}`;
 }
@@ -2234,17 +2469,15 @@ async function usRefresh(auto,hostId){
   if(nasHosts===null){try{nasHosts=(await nasApi('GET','api/nas')).hosts||[]}catch(e){nasHosts=[]}}
   const h=nasHosts.find(x=>x.id===hostId)||nasHosts.find(x=>x.id===(US&&US.hostId))||nasHosts[0];
   if(!h){if(!auto){nasEdit={};openSettings('data')}renderUsage();return}
-  if(usBusy)return;usBusy=true;usErr=null;renderUsage();
+  if(usBusy)return;usBusy=true;usErr=null;renderUsage();if(activePage==='usage'&&wz.tab==='datasets')wzRenderTop();
   let r;try{r=await nasApi('POST',`api/nas/${encodeURIComponent(h.id)}/space`,{})}catch(e){r={ok:false,error:'server',detail:e.message}}
   usBusy=false;
-  if(!r||!r.ok){usErr={r:r||{error:'server'},h};renderUsage();return}
+  if(!r||!r.ok){usErr={r:r||{error:'server'},h};renderUsage();if(activePage==='usage'&&wz.tab==='datasets')wzRenderTop();return}
   if(r.pin)h.pin=r.pin;
   usSet(NAS.fromTrueNAS(r).space,{label:h.name,hostId:h.id});
 }
 
-/* ---------- files ---------- */
-function extColor(ext){let h=7;for(const ch of ext||'?')h=(h*31+ch.charCodeAt(0))>>>0;return mixc(PALETTE[h%8],h&8?'#ffffff':'#000000',.12+((h>>4)%3)*.1)}
-const extName=n=>{const i=n.lastIndexOf('.'),j=n.lastIndexOf('/');return i>j+1&&i<n.length-1&&n.length-i<=12?n.slice(i+1).toLowerCase():''};
+/* ---------- files (dashboard compact card + shared status polling) ---------- */
 function fItems(v,base,col,d){
   const a=(v.dirs||[]).map((k,i)=>{const c=shade(col,i,d),p=base+'/'+k.name;return {v:k.a,label:k.name,sub:`${fmtN(k.f)} files`,color:c,kind:'dir',key:p,kids:k.dirs?()=>fItems(k,p,c,d+1):null}});
   if(v.moreDirs)a.push({v:v.moreDirs.a,label:`${fmtN(v.moreDirs.n)} more folders`,color:'#5a6679',kind:'res'});
@@ -2253,17 +2486,27 @@ function fItems(v,base,col,d){
   return a.sort((x,y)=>y.v-x.v);
 }
 async function fsLoad(){
-  let st;try{st=await nasApi('GET','api/files')}catch(e){st={roots:[],job:null,err:e.message}}
+  let st;try{st=await nasApi('GET','api/files')}catch(e){st={roots:[],job:null,scans:[],err:e.message}}
   const was=fsWas,j=st.job;fsSt=st;fsWas=j&&j.state;
   if(!fsRoot||!st.roots.some(r=>r.name===fsRoot))fsRoot=(j&&j.state==='running'&&j.root)||(st.roots.find(r=>r.last)||st.roots[0]||{}).name||'';
   clearTimeout(fsPoll);
   if(j&&j.state==='running'){
-    fsPoll=setTimeout(fsLoad,1000);
-    const el=$('#fsRun');if(was==='running'&&el&&usTab==='files'){el.innerHTML=fsRunInner(j);return}
-  }else if(was==='running'&&j&&j.root===fsRoot){fsTree=null;fsRep=null;fsPath='/';if(j.state==='done')toast(`Finished scanning ${j.root}.`)}
+    fsPoll=setTimeout(fsLoad,900);
+    const el=$('#fsRun');if(was==='running'&&el&&usTab==='files'&&activePage==='dash'){el.innerHTML=fsRunInner(j)}
+    if(activePage==='usage')wzUpdateRunBar(j);
+    if(was==='running')return;
+  }else if(was==='running'&&j){
+    if(j.root===fsRoot){fsTree=null;fsRep=null;fsPath='/'}
+    if(j.state==='done'){
+      toast(`Finished scanning ${j.root}.`);
+      if(wz.source==='root:'+j.root){wz.treeCache.clear();wz.tmData=null;wz.insights=null;if(activePage==='usage')wzLoadSource(wz.source,true)}
+    }
+  }
   const r=st.roots.find(x=>x.name===fsRoot);
-  if(usTab==='files'&&r&&r.last&&(!fsTree||fsTree.root!==fsRoot||fsTree.at!==r.last.at))await fsFetch();
-  renderUsage();
+  if(usTab==='files'&&activePage==='dash'&&r&&r.last&&(!fsTree||fsTree.root!==fsRoot||fsTree.at!==r.last.at))await fsFetch();
+  renderNav();
+  if(activePage==='dash')renderUsage();
+  else wzRefreshStatus();
 }
 async function fsFetch(){
   const r=fsSt&&fsSt.roots.find(x=>x.name===fsRoot);if(!r||!r.last){fsTree=null;fsRep=null;return}
@@ -2273,24 +2516,32 @@ async function fsFetch(){
   catch(e){if(e.status===404&&fsPath!=='/'){fsPath='/';return fsFetch()}fsErr=e.message;fsTree=null}
 }
 async function fsGo(p){fsPath=p||'/';await fsFetch();renderUsage()}
-async function fsScan(){
-  try{await nasApi('POST','api/files/scan',{root:fsRoot})}catch(e){toast(e.status===409?'A scan is already running.':`Couldn't start the scan (${e.message}).`)}
+async function fsScan(rootName){
+  const target=rootName||fsRoot;
+  if(!target){toast('Pick a mounted folder to scan first.');return}
+  try{await nasApi('POST','api/files/scan',{root:target})}catch(e){toast(e.status===409?'A scan is already running.':`Couldn't start the scan (${e.message}).`)}
   fsWas='running';fsLoad();
 }
 async function fsCancel(){try{await nasApi('POST','api/files/cancel',{})}catch(e){}fsLoad()}
 const fsRunInner=j=>`<span class="spin"></span><span>Scanning <b>${esc(j.root)}</b>: ${fmtN(j.files)} files in ${fmtN(j.dirs)} folders, ${fmtB(j.alloc)} so far<small class="mono">${esc(j.current||'')}</small></span><button type="button" class="ghost sm" id="fsCancel">Stop</button>`;
+
+function usSavedStripHtml(){
+  const scans=wzAllScans();if(!scans.length)return '';
+  return `<div class="us-card-bar"><span class="dim">Saved RAID reports (${scans.length}):</span><div class="us-card-arch">${scans.slice(0,5).map(sc=>`<button type="button" class="chip" data-openwz="1" data-wzsrc="${esc(sc._local?'local:'+sc.id:'scan:'+sc.id)}" title="Open archived scan ${esc(sc.name)}">${esc(sc.name)} <b>${fmtB(sc.totals&&sc.totals.alloc)}</b></button>`).join('')}${scans.length>5?`<button type="button" class="link" data-openwz="1" data-wztab="archives">+${scans.length-5} more…</button>`:''}</div></div>`;
+}
 function usFilesHtml(){
   usMapFn=null;
-  if(!fsSt)return '<p class="note">Loading…</p>';
-  if(fsSt.err)return `<ul class="warns"><li class="bad"><span>Can't reach the DriveShelf server (${esc(fsSt.err)}).</span></li></ul>`;
-  if(!fsSt.roots.length)return `<div class="empty-state"><b>Give DriveShelf a pool to scan</b><span>The app only sees folders you mount into it. Add a read-only line like this under <span class="mono">volumes:</span> in the app's YAML, one per pool, then update the app:</span><pre class="nas-cmd">- /mnt/tank:/scan/tank:ro</pre><span class="note">Each folder under ${esc(fsSt.scanDir||'/scan')} shows up here to scan. DriveShelf only reads it.</span></div>`;
+  const savedStrip=usSavedStripHtml();
+  if(!fsSt)return savedStrip+'<p class="note">Loading…</p>';
+  if(fsSt.err)return savedStrip+`<ul class="warns"><li class="bad"><span>Can't reach the DriveShelf server (${esc(fsSt.err)}).</span></li></ul>`;
+  if(!fsSt.roots.length)return savedStrip+`<div class="empty-state"><b>Give DriveShelf a pool to scan</b><span>The app only sees folders you mount into it. Add a read-only line like this under <span class="mono">volumes:</span> in the app's YAML, one per pool, then update the app:</span><pre class="nas-cmd">- /mnt/tank:/scan/tank:ro</pre><div class="tools"><button type="button" class="primary sm" data-openwz="1">Open Full WizTree Page ↗</button></div></div>`;
   const j=fsSt.job,run=j&&j.state==='running',r=fsSt.roots.find(x=>x.name===fsRoot)||fsSt.roots[0],last=r.last;
   const rootsHtml=fsSt.roots.length>1?`<div class="seg" role="group" aria-label="Folder">${fsSt.roots.map(x=>`<button type="button" data-fsroot="${esc(x.name)}" aria-pressed="${x.name===r.name}">${esc(x.name)}</button>`).join('')}</div>`:'';
   const ended=j&&!run&&j.root===r.name&&(j.state==='failed'||j.state==='cancelled')?`<ul class="warns"><li class="${j.state==='failed'?'bad':''}">${j.state==='failed'?`The scan of ${esc(j.root)} stopped: ${esc(j.detail||'unknown error')}.`:`You stopped the scan of ${esc(j.root)}.${last?' The results below are from the scan before.':''}`}</li></ul>`:'';
   const runHtml=run?`<div class="fs-run" id="fsRun" role="status">${fsRunInner(j)}</div>`:'';
   const head=(crumbs)=>`<div class="us-top">${rootsHtml}${crumbs||''}<span class="grow"></span>${last?`<span class="note">Scanned ${nasAgo(last.at)}, took ${fmtDur(last.ms)}</span>`:''}<button type="button" class="${last?'ghost ':'primary '}sm" id="fsScan" ${run?'disabled':''}>${last?'Scan again':'Scan '+esc(r.name)}</button></div>`;
-  if(!last)return head()+runHtml+ended+`<div class="empty-state"><b>${esc(r.name)} hasn't been scanned yet</b><span>A scan reads every folder to add up sizes, and changes nothing. Big pools take a few minutes; you can keep using DriveShelf meanwhile.</span></div>`;
-  if(!fsTree)return head()+runHtml+ended+`<p class="note">${fsErr?`Couldn't load the scan: ${esc(fsErr)}`:'Loading…'}</p>`;
+  if(!last)return savedStrip+head()+runHtml+ended+`<div class="empty-state"><b>${esc(r.name)} hasn't been scanned yet</b><span>A scan reads every folder to add up sizes, and changes nothing. Open the Full WizTree Page for full file search, color picking, cushion treemap &amp; persistent RAID reports.</span></div>`;
+  if(!fsTree)return savedStrip+head()+runHtml+ended+`<p class="note">${fsErr?`Couldn't load the scan: ${esc(fsErr)}`:'Loading…'}</p>`;
   const t=fsTree,parts=t.path.split('/').filter(Boolean),base=parts.length?'/'+parts.join('/'):'';
   const crumbs=`<nav class="crumbs" aria-label="Folder">${parts.length?`<button type="button" data-fsgo="/">${esc(r.name)}</button>`:`<b>${esc(r.name)}</b>`}${parts.map((p,i)=>`<i>›</i>${i===parts.length-1?`<b>${esc(p)}</b>`:`<button type="button" data-fsgo="/${esc(parts.slice(0,i+1).join('/'))}">${esc(p)}</button>`}`).join('')}</nav>`;
   const saved=t.s>t.a*1.02?`compression saves ${fmtB(t.s-t.a)}`:'what the files take on disk';
@@ -2299,40 +2550,28 @@ function usFilesHtml(){
     <div class="stat"><span>Size</span><b>${fmtB(t.s)}</b><small>the files' own size</small></div>
     <div class="stat"><span>Files</span><b>${fmtN(t.f)}</b><small>in all folders below</small></div>
     <div class="stat"><span>Folders</span><b>${fmtN(t.d)}</b><small>below this one</small></div></div>`;
-  const notes=[];
-  if(fsRep&&fsRep.errors)notes.push(['warn',`${fmtN(fsRep.errors)} files or folders couldn't be read, so these totals are low${fsRep.errSamples.length?`, for example ${fsRep.errSamples.slice(0,3).map(e=>e.path+' ('+e.error+')').join(', ')}`:''}. The app can only read what its user is allowed to.`]);
-  if(t.e)notes.push(['bad',"This folder couldn't be read."]);
   usMapFn=()=>fItems(t,base,null,0);
-  const colors=new Map();usMapFn().forEach(it=>{if(it.key)colors.set(it.key,it.color)});
-  const tot=t.a,row=(name,c,a,s,f,d,go)=>`<div class="ust-r" role="row" style="--sc:${c}"><span class="ust-n" role="cell"><i class="ust-sp"></i>${go!=null?`<button type="button" class="ust-go" data-fsgo="${esc(go)}" title="Open ${esc(name)}">${esc(name)}</button>`:`<span class="ust-go">${esc(name)}</span>`}</span><span class="mono" role="cell">${fmtB(a)}</span><span class="ust-bar" role="cell"><i style="width:${(tot>0?Math.min(100,a/tot*100):0).toFixed(2)}%"></i><em>${pctTxt(a,tot)}</em></span><span class="mono" role="cell">${fmtB(s)}</span><span class="mono dim" role="cell">${f==null?'':fmtN(f)}</span><span class="mono dim" role="cell">${d==null?'':fmtN(d)}</span></div>`;
-  const items=[...(t.dirs||[]).map(k=>({a:k.a,h:row(k.name+'/',colors.get(base+'/'+k.name)||'var(--line2)',k.a,k.s,k.f,k.d,base+'/'+k.name)})),
-    ...(t.files||[]).map(f=>({a:f.a,h:row(f.name,extColor(extName(f.name)),f.a,f.s,null,null,null)})),
-    ...(t.moreDirs?[{a:t.moreDirs.a,h:row(`${fmtN(t.moreDirs.n)} more folders`,'#5a6679',t.moreDirs.a,t.moreDirs.s,null,null,null)}]:[]),
-    ...(t.otherFiles?[{a:t.otherFiles.a,h:row(`${fmtN(t.otherFiles.f)} smaller files`,'#9fb0c6',t.otherFiles.a,t.otherFiles.s,null,null,null)}]:[])].sort((x,y)=>y.a-x.a);
-  const table=items.length?`<div class="ust" role="table" aria-label="What is in this folder"><div class="ust-r ust-h" role="row"><span role="columnheader">Name</span><span role="columnheader">On disk</span><span role="columnheader">Share</span><span role="columnheader">Size</span><span role="columnheader">Files</span><span role="columnheader">Folders</span></div>${items.map(x=>x.h).join('')}</div>`:'<p class="note">This folder is empty.</p>';
   const rep=fsRep,typeMax=rep&&rep.types.length?rep.types[0].a:0;
-  const lists=rep?`<div class="us-cols">
-    <section class="subsec"><div class="subsec-h"><h4>File types in ${esc(r.name)}</h4><span class="note">${fmtN(rep.typeCount)} kinds</span></div><div class="usl">${rep.types.slice(0,20).map(x=>`<div class="usl-r"><i class="sw" style="background:${extColor(x.ext)}"></i><span title="${esc(x.ext?'.'+x.ext:'No extension')}">${esc(x.ext?'.'+x.ext:'(no extension)')} <span class="dim">· ${fmtN(x.f)}</span></span><span class="mono">${fmtB(x.a)}</span><span class="ust-bar" style="--sc:${extColor(x.ext)}"><i style="width:${typeMax?(x.a/typeMax*100).toFixed(1):0}%"></i></span></div>`).join('')}</div></section>
-    <section class="subsec"><div class="subsec-h"><h4>Biggest files in ${esc(r.name)}</h4></div><div class="usl">${rep.top.slice(0,25).map(x=>{const dir=x.path.slice(0,x.path.lastIndexOf('/'))||'/';return `<div class="usl-r"><i class="sw" style="background:${extColor(extName(x.path))}"></i><span><button type="button" data-fsgo="${esc(dir)}" title="${esc(x.path)}: open its folder">${esc(x.path.slice(x.path.lastIndexOf('/')+1))}</button> <span class="dim">${esc(dir)}</span></span><span class="mono">${fmtB(x.a)}</span><span class="mono dim">${fmtB(x.s)}</span></div>`}).join('')}</div></section></div>`:'';
-  return `${head(crumbs)}${runHtml}${ended}${stats}<div class="tm" id="usMap" role="img" aria-label="Map of the space used in ${esc(r.name+t.path)}"></div>
-    <div class="legend"><span><i class="sw" style="background:${PALETTE[0]}"></i>Folders</span><span>Files are colored by type</span><span class="dim">Click a folder to go into it. Snapshots aren't files, so they don't show here: see Datasets.</span></div>
-    ${notes.length?`<ul class="warns">${notes.map(([k,x])=>`<li class="${k}">${esc(x)}</li>`).join('')}</ul>`:''}${table}${lists}`;
+  const topTypes=rep?`<div class="usl">${rep.types.slice(0,8).map(x=>`<div class="usl-r"><i class="sw" style="background:${extColor(x.ext)}"></i><span>${esc(x.ext?'.'+x.ext:'(no ext)')} <span class="dim">· ${fmtN(x.f)}</span></span><span class="mono">${fmtB(x.a)}</span><span class="ust-bar" style="--sc:${extColor(x.ext)}"><i style="width:${typeMax?(x.a/typeMax*100).toFixed(1):0}%"></i></span></div>`).join('')}</div>`:'';
+  return `${savedStrip}${head(crumbs)}${runHtml}${ended}${stats}<div class="tm" id="usMap" style="height:220px" role="img" aria-label="Preview map of ${esc(r.name+t.path)}"></div>
+    <div class="us-top"><span class="note">Preview card · click a folder to drill in, or launch the full WizTree page to search all files, customize type colors, and archive scans.</span><span class="grow"></span><button type="button" class="primary sm" data-openwz="1" data-wzsrc="root:${esc(r.name)}" data-wzpath="${esc(t.path)}">Open in WizTree View ↗</button></div>${topTypes}`;
 }
 
-/* ---------- the section ---------- */
 function renderUsage(){
   const body=$('#usBody');if(!body)return;
   if(!SERVER)usTab='ds';
   const showRefresh=usTab==='files'?!!(fsSt&&fsSt.roots&&fsSt.roots.length):!!US||!!(SERVER&&nasHosts&&nasHosts.length);
   $('#tools-usage').innerHTML=(SERVER?`<div class="seg" role="group" aria-label="Show"><button type="button" data-ustab="ds" aria-pressed="${usTab==='ds'}">Datasets</button><button type="button" data-ustab="files" aria-pressed="${usTab==='files'}">Files</button></div>`:'')
-    +(showRefresh?`<button type="button" class="ghost sm" id="usRefresh" ${usBusy?'disabled':''}>${usBusy?'Loading…':usTab==='ds'&&!SERVER?'Paste new output…':'Refresh'}</button>`:'');
-  $('#meta-usage').textContent=usTab==='ds'&&US?`${US.label?US.label+' · ':''}${nasAgo(new Date(US.at).toISOString())}`:'';
-  body.innerHTML=usTab==='files'?usFilesHtml():usDsHtml();
+    +(showRefresh?`<button type="button" class="ghost sm" id="usRefresh" ${usBusy?'disabled':''}>${usBusy?'Loading…':usTab==='ds'&&!SERVER?'Paste new output…':'Refresh'}</button>`:'')
+    +`<button type="button" class="primary sm" data-openwz="1" title="Open the full-page WizTree Disk Usage Analyzer">Full Page ↗</button>`;
+  $('#meta-usage').textContent=usTab==='ds'&&US?`${US.label?US.label+' · ':''}${nasAgo(new Date(US.at).toISOString())}`:(wzAllScans().length?`${wzAllScans().length} archived`:'');
+  body.innerHTML=(usTab==='ds'?usSavedStripHtml():'')+(usTab==='files'?usFilesHtml():usDsHtml(false));
   usMapW=usMapH=0;usDrawMap(true);
   if(usRO){usRO.disconnect();const m=$('#usMap');if(m)usRO.observe(m)}
 }
 function usClick(b){
   const d=b.dataset;
+  if(d.openwz){goPage('usage',{source:d.wzsrc||null,path:d.wzpath||null,tab:d.wztab||(usTab==='ds'&&!d.wzsrc&&!fsRoot&&!wzAllScans().length?'datasets':null)});return}
   if(d.ustab){usTab=d.ustab;if(usTab==='files')fsLoad();renderUsage();return}
   if(b.id==='usRefresh'){if(usTab==='files')fsLoad();else usRefresh(false);return}
   if(b.id==='usFetch'){usRefresh(false);return}
@@ -2342,23 +2581,1614 @@ function usClick(b){
   if(d.usnode!=null){usNode=d.usnode;renderUsage();return}
   if(d.usx){if(usOpen.has(d.usx))usOpen.delete(d.usx);else usOpen.add(d.usx);renderUsage();$(`[data-usx="${CSS.escape(d.usx)}"]`)?.focus();return}
   if(d.ussort){const k=d.ussort;usSort=usSort.k===k?{k,d:-usSort.d}:{k,d:k==='name'?1:-1};renderUsage();$(`[data-ussort="${k}"]`)?.focus();return}
-  if(d.usfiles!=null){usTab='files';fsRoot=d.usroot;fsPath=d.usfiles;fsTree=null;renderUsage();fsLoad();return}
+  if(d.usfiles!=null){goPage('usage',{source:'root:'+d.usroot,path:d.usfiles,tab:'tree'});return}
   if(d.fsroot){fsRoot=d.fsroot;fsPath='/';fsTree=null;fsRep=null;renderUsage();fsFetch().then(renderUsage);return}
   if(b.id==='fsScan'){fsScan();return}
   if(b.id==='fsCancel'){fsCancel();return}
   if(d.fsgo!=null){fsGo(d.fsgo);return}
   if(d.tm!=null){if(usTab==='files')fsGo(d.tm);else{usNode=d.tm;renderUsage()}}
 }
+
+/* ================= FULL-PAGE WIZTREE DISK USAGE ANALYZER ================= */
+const wzLoadPrefs=()=>{const p=lsGet(WZPKEY);return Object.assign({showTm:true,metric:'a',tmStyle:'cushion',tmColor:'ext',tmLabels:true,tmBorders:true,tmPct:38,extPct:30},p&&typeof p==='object'?p:{})};
+const wz={
+  prefs:wzLoadPrefs(),
+  source:'', // 'root:<name>' | 'scan:<id>' | 'local:<id>'
+  tab:'tree', // 'tree' | 'files' | 'insights' | 'archives' | 'datasets'
+  focusPath:'/', // current zoomed folder in tree & treemap
+  selPath:null, // selected file or folder path
+  hoverItem:null,
+  hlExt:null, // highlighted extension (e.g. 'mkv', '' for no-ext, null for none)
+  expanded:new Set(['/']),
+  treeCache:new Map(), // path -> tree node from API/local
+  treeSort:{k:'a',d:-1},
+  treeFilter:'',
+  extSort:{k:'a',d:-1},
+  extFilter:'',
+  report:null, // full report (with all types)
+  scanDetail:null, // archive metadata + poolInfo + datasets
+  tmData:null, // treemap hierarchy
+  tmRects:[], // flat list of hit-testable rects on canvas
+  tmFolders:[], // folder frame rects
+  baseCanvas:null,
+  tmRO:null,
+  // File View search state
+  fq:'',fexc:'',fregex:false,fmatchPath:true,fkind:'files',fext:'',fminSize:0,fageDays:0,fsort:'a',forder:'desc',foffset:0,
+  fres:null,fbusy:false,ftimer:0,
+  // Insights
+  insights:null,insSub:'dups',
+  // Compare
+  cmpA:'',cmpB:'',cmpRes:null,cmpBusy:false,
+  // Context menu
+  ctxEl:null,
+  built:false,
+};
+const wzSavePrefs=()=>lsSet(WZPKEY,wz.prefs);
+
+function wzAllScans(){
+  const srv=SERVER&&fsSt&&Array.isArray(fsSt.scans)?fsSt.scans:[];
+  const loc=wzLocalScans.map(x=>({...x.meta,_local:true}));
+  return [...srv,...loc];
+}
+function wzSourceQuery(src){
+  if(!src)return '';
+  if(src.startsWith('scan:'))return 'scanId='+encodeURIComponent(src.slice(5));
+  if(src.startsWith('root:'))return 'root='+encodeURIComponent(src.slice(5));
+  return '';
+}
+
+/* ---------- client-side query engine for browser-local (non-server) archives & WizTree CSVs ---------- */
+function wzFindLocalDir(tree,rel){
+  let d=tree;const parts=String(rel||'').split('/').filter(Boolean);
+  for(const p of parts){d=(d.k||[]).find(k=>k.n===p);if(!d)return null}
+  return {dir:d,parts};
+}
+function wzFinalizeLocalTree(tree){
+  const order=[],st=[tree];while(st.length){const d=st.pop();order.push(d);for(const k of d.k||[])st.push(k)}
+  for(let i=order.length-1;i>=0;i--){
+    const d=order[i];d.k=d.k||[];d.t=d.t||[];d.o=d.o||{a:0,s:0,f:0};
+    if(d.t.length>1)d.t.sort((x,y)=>y[1]-x[1]||y[2]-x[2]);
+    let a=d.o.a,s=d.o.s,m=d.m||0;
+    for(const t of d.t){a+=t[1];s+=t[2];if((t[3]||0)>m)m=t[3]||0}
+    let f=d.t.length+(d.o.f||0),n=d.k.length;
+    for(const k of d.k){a+=k.a;s+=k.s;f+=k.f;n+=k.d;if((k.m||0)>m)m=k.m||0}
+    d.k.sort((x,y)=>y.a-x.a||y.s-x.s);d.a=a;d.s=s;d.f=f;d.d=n;d.m=m;
+  }
+}
+function wzRebuildLocalIdx(tree){
+  const top=[],types=new Map(),st=[[tree,'']];
+  while(st.length){
+    const [d,rel]=st.pop();
+    for(const t of d.t||[]){
+      const [name,a,s,m]=t;
+      if(top.length<200||a>top[top.length-1][1]){let lo=0,hi=top.length;while(lo<hi){const mid=(lo+hi)>>1;if(top[mid][1]>=a)lo=mid+1;else hi=mid}top.splice(lo,0,[rel+'/'+name,a,s,m||0]);if(top.length>200)top.pop()}
+      const ext=extName(name);const ty=types.get(ext)||types.set(ext,{ext,a:0,s:0,f:0}).get(ext);ty.a+=a;ty.s+=s;ty.f++;
+    }
+    for(const k of d.k||[])st.push([k,rel+'/'+k.n]);
+  }
+  return {top,types:[...types.values()].sort((x,y)=>y.a-x.a)};
+}
+function wzParseCsvLocal(csvText,fallback){
+  const parseLine=l=>{const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){o.push(c);c=''}else c+=ch}o.push(c);return o};
+  const lines=String(csvText||'').replace(/^\uFEFF/,'').split(/\r?\n/);
+  let hi=-1,cols=null;
+  for(let i=0;i<Math.min(lines.length,10);i++){const f=parseLine(lines[i].trim()).map(x=>x.trim().toLowerCase());if(f.includes('file name')&&f.includes('size')){hi=i;cols={name:f.indexOf('file name'),size:f.indexOf('size'),alloc:f.indexOf('allocated'),mod:f.indexOf('modified')};break}}
+  if(hi<0)return null;
+  const root={n:fallback||'imported',a:0,s:0,f:0,d:0,m:0,k:[],t:[],o:{a:0,s:0,f:0},e:0};
+  const dm=new Map([['',root]]);
+  const ensure=parts=>{let cur=root,key='';for(const seg of parts){key=key?key+'/'+seg:seg;let nx=dm.get(key);if(!nx){nx={n:seg,a:0,s:0,f:0,d:0,m:0,k:[],t:[],o:{a:0,s:0,f:0},e:0};cur.k.push(nx);dm.set(key,nx)}cur=nx}return cur};
+  let prefix=null;
+  for(let i=hi+1;i<lines.length;i++){
+    const l=lines[i];if(!l||!l.trim())continue;const f=parseLine(l);const rp=(f[cols.name]||'').trim();if(!rp)continue;
+    const isDir=rp.endsWith('\\')||rp.endsWith('/');const norm=rp.replace(/\\/g,'/').replace(/\/+$/,'');
+    if(prefix===null){prefix=norm;root.n=norm.replace(/^[A-Za-z]:/,'').split('/').filter(Boolean).pop()||root.n;if(isDir)continue}
+    let rel=prefix&&(norm===prefix||norm.startsWith(prefix+'/'))?norm.slice(prefix.length).replace(/^\/+/,''):norm.replace(/^[A-Za-z]:/,'').replace(/^\/+/,'');
+    if(!rel)continue;
+    const segs=rel.split('/').filter(Boolean),s=Math.max(0,+f[cols.size]||0),a=cols.alloc>=0&&f[cols.alloc]!==''?Math.max(0,+f[cols.alloc]||0):s;
+    const mm=cols.mod>=0?Date.parse((f[cols.mod]||'').replace(/\//g,'-')):NaN,m=isFinite(mm)&&mm>0?Math.floor(mm/1000):0;
+    if(isDir){const d=ensure(segs);if(m>d.m)d.m=m}else{const fn=segs.pop();ensure(segs).t.push([fn,a,s,m])}
+  }
+  wzFinalizeLocalTree(root);const idx=wzRebuildLocalIdx(root);
+  return {rootName:root.n,tree:root,top:idx.top,types:idx.types};
+}
+function wzGetLocalDoc(src){if(!src||!src.startsWith('local:'))return null;const e=wzLocalScans.find(x=>x.id===src.slice(6));return e?e.doc:null}
+function wzLocalTree(doc,rel,opts){
+  const found=wzFindLocalDir(doc.tree,rel);if(!found)return null;
+  const {dir:d,parts}=found,sort=opts.sort||'a',dir=opts.order==='asc'?1:-1;
+  const fLim=opts.fileLimit!=null?opts.fileLimit:250,fOff=opts.fileOffset||0,dLim=opts.dirLimit!=null?opts.dirLimit:500;
+  const cmpD=(x,y)=>((sort==='n'?x.n.localeCompare(y.n,undefined,{numeric:true}):sort==='s'?x.s-y.s:sort==='f'?x.f-y.f:sort==='d'?x.d-y.d:sort==='m'?(x.m||0)-(y.m||0):x.a-y.a)*dir)||x.n.localeCompare(y.n);
+  const cmpF=(x,y)=>((sort==='n'?x[0].localeCompare(y[0],undefined,{numeric:true}):sort==='s'?x[2]-y[2]:sort==='m'?(x[3]||0)-(y[3]||0):sort==='ext'?extName(x[0]).localeCompare(extName(y[0])):x[1]-y[1])*dir)||x[0].localeCompare(y[0]);
+  const dirs=(d.k||[]).slice().sort(cmpD),files=(d.t||[]).slice().sort(cmpF);
+  const ds=dLim===0?dirs:dirs.slice(0,dLim),fs=fLim===0?files.slice(fOff):files.slice(fOff,fOff+fLim);
+  const fRest=fLim===0?[]:files.slice(fOff+fLim);
+  let oa=d.o.a,os=d.o.s,of=d.o.f;fRest.forEach(t=>{oa+=t[1];os+=t[2];of++});
+  return {name:d.n,path:parts.length?'/'+parts.join('/'):'/',root:doc.meta.root,at:doc.meta.scannedAt,a:d.a,s:d.s,f:d.f,d:d.d,m:d.m||0,e:d.e||0,rootTotalA:doc.tree.a,rootTotalS:doc.tree.s,
+    totalDirs:dirs.length,totalFiles:files.length+(d.o.f||0),
+    dirs:ds.map(k=>({name:k.n,a:k.a,s:k.s,f:k.f,d:k.d,m:k.m||0,e:k.e||0,more:(k.k&&k.k.length>0)||(k.t&&k.t.length>0)})),
+    files:fs.map(([name,a,s,m])=>({name,a,s,m:m||0,ext:extName(name)})),otherFiles:of?{a:oa,s:os,f:of}:null};
+}
+function wzLocalTreemap(doc,rel,metric,maxNodes,foldersOnly){
+  const found=wzFindLocalDir(doc.tree,rel);if(!found)return null;
+  const {dir:startDir,parts}=found,vD=d=>metric==='s'?d.s:d.a,vF=f=>metric==='s'?f[2]:f[1];
+  const mk=d=>({n:d.n,a:d.a,s:d.s,f:d.f,d:d.d,m:d.m||0,k:[],t:[]});
+  const rootOut=mk(startDir),all=[[startDir,rootOut]],q=[];
+  const pushD=(d,out)=>{const kA=metric==='a'?d.k:d.k.slice().sort((x,y)=>y.s-x.s),tA=foldersOnly?[]:(metric==='a'?d.t:d.t.slice().sort((x,y)=>y[2]-x[2]));const p=Math.max(kA.length?vD(kA[0]):-1,tA.length?vF(tA[0]):-1);if(p>0)q.push({pri:p,kA,tA,ki:0,ti:0,out})};
+  pushD(startDir,rootOut);let em=1;
+  while(q.length&&em<maxNodes){
+    let bi=0;for(let i=1;i<q.length;i++)if(q[i].pri>q[bi].pri)bi=i;
+    const st=q.splice(bi,1)[0],kv=st.ki<st.kA.length?vD(st.kA[st.ki]):-1,tv=st.ti<st.tA.length?vF(st.tA[st.ti]):-1;
+    if(kv>=tv&&kv>0){const ch=st.kA[st.ki++],co=mk(ch);st.out.k.push(co);all.push([ch,co]);em++;pushD(ch,co)}
+    else if(tv>0){const fl=st.tA[st.ti++];st.out.t.push([fl[0],fl[1],fl[2],fl[3]||0,extName(fl[0])]);em++}
+    const np=Math.max(st.ki<st.kA.length?vD(st.kA[st.ki]):-1,st.ti<st.tA.length?vF(st.tA[st.ti]):-1);
+    if(np>0){st.pri=np;q.push(st)}
+  }
+  for(const [src,out] of all){let sa=0,ss=0,sf=0;out.k.forEach(k=>{sa+=k.a;ss+=k.s;sf+=k.f});out.t.forEach(t=>{sa+=t[1];ss+=t[2];sf++});const ra=Math.max(0,src.a-sa),rs=Math.max(0,src.s-ss),rf=Math.max(0,src.f-sf);if((metric==='s'?rs:ra)>0&&(out.k.length||out.t.length))out.o=[ra,rs,rf]}
+  return {root:doc.meta.root,path:parts.length?'/'+parts.join('/'):'/',at:doc.meta.scannedAt,metric,total:vD(startDir),rootTotalA:doc.tree.a,rootTotalS:doc.tree.s,node:rootOut};
+}
+function wzLocalSearch(doc,o){
+  const found=wzFindLocalDir(doc.tree,o.path||'');if(!found)return null;
+  const {dir:startDir,parts}=found,base=parts.length?'/'+parts.join('/'):'';
+  const mkM=(raw,re)=>{raw=String(raw||'').trim();if(!raw)return null;if(re){const rx=new RegExp(raw,'i');return s=>rx.test(s)}const ts=raw.split(/\s+/).filter(Boolean).map(t=>{const l=t.toLowerCase();if(l.includes('*')||l.includes('?')){const rx=new RegExp('^'+l.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i');return s=>rx.test(s)}return s=>s.toLowerCase().includes(l)});return s=>ts.every(fn=>fn(s))};
+  let inc=null,exc=null;try{inc=mkM(o.q,o.regex);exc=mkM(o.exclude,o.regex)}catch(e){return {error:e.message}}
+  const extSet=o.ext?new Set(o.ext.split(',').map(x=>{const s=x.trim().toLowerCase().replace(/^\./,'');return s==='(none)'?'':s})):null;
+  const minS=Number(o.minSize)||0,maxM=o.maxMtime?Math.floor(o.maxMtime/1000):0,matches=[],st=[[startDir,base]];
+  let tm=0,ta=0,ts=0,sf=0;
+  while(st.length){
+    const [d,rel]=st.pop();
+    if(o.kind!=='files'&&rel!==base){const tgt=o.matchPath?rel:d.n;if((!inc||inc(tgt))&&(!exc||!exc(tgt))&&!extSet&&(!minS||d.a>=minS||d.s>=minS)&&(!maxM||(d.m>0&&d.m<=maxM))){tm++;ta+=d.a;ts+=d.s;if(matches.length<50000){const sl=rel.lastIndexOf('/');matches.push({kind:'dir',name:d.n,dir:sl>0?rel.slice(0,sl):'/',path:rel,ext:'',a:d.a,s:d.s,m:d.m||0,f:d.f,d:d.d})}}}
+    if(o.kind!=='dirs'){for(const f of d.t||[]){sf++;const [name,a,s,m]=f,ext=extName(name),full=rel+'/'+name,tgt=o.matchPath?full:name;if(extSet&&!extSet.has(ext))continue;if(minS&&a<minS&&s<minS)continue;if(maxM&&(!(m>0)||m>maxM))continue;if(inc&&!inc(tgt))continue;if(exc&&exc(tgt))continue;tm++;ta+=a;ts+=s;if(matches.length<50000)matches.push({kind:'file',name,dir:rel||'/',path:full,ext,a,s,m:m||0})}}
+    for(let i=(d.k||[]).length-1;i>=0;i--)st.push([d.k[i],rel+'/'+d.k[i].n]);
+  }
+  const sd=o.order==='asc'?1:-1,sk=o.sort||'a';
+  matches.sort((x,y)=>((sk==='n'?x.name.localeCompare(y.name):sk==='p'?x.path.localeCompare(y.path):sk==='s'?x.s-y.s:sk==='m'?x.m-y.m:sk==='ext'?x.ext.localeCompare(y.ext):x.a-y.a)*sd)||x.path.localeCompare(y.path));
+  return {root:doc.meta.root,path:base||'/',rootTotalA:doc.tree.a,rootTotalS:doc.tree.s,totalMatches:tm,totalAlloc:ta,totalSize:ts,scannedFiles:sf,offset:o.offset||0,limit:o.limit||200,items:matches.slice(o.offset||0,(o.offset||0)+(o.limit||200))};
+}
+function wzLocalInsights(doc,rel){
+  const found=wzFindLocalDir(doc.tree,rel||'');if(!found)return null;
+  const {dir:startDir,parts}=found,base=parts.length?'/'+parts.join('/'):'',nowS=Math.floor(Date.now()/1000),D=86400;
+  const ages=[{key:'7d',label:'< 7 days',m:7*D,a:0,s:0,f:0},{key:'30d',label:'7–30 days',m:30*D,a:0,s:0,f:0},{key:'6m',label:'1–6 months',m:180*D,a:0,s:0,f:0},{key:'1y',label:'6–12 months',m:365*D,a:0,s:0,f:0},{key:'3y',label:'1–3 years',m:3*365*D,a:0,s:0,f:0},{key:'old',label:'3+ years',m:Infinity,a:0,s:0,f:0},{key:'unk',label:'Unknown',m:-1,a:0,s:0,f:0}];
+  const topFiles=[],topOwnDirs=[],compDirs=[],byS=new Map(),types=new Map(),st=[[startDir,base]];
+  while(st.length){
+    const [d,p]=st.pop();let oa=d.o.a,os=d.o.s,of=d.o.f;
+    for(const f of d.t||[]){
+      const [name,a,s,m]=f,ext=extName(name),full=p+'/'+name;oa+=a;os+=s;of++;
+      topFiles.push({path:full,name,dir:p||'/',ext,a,s,m:m||0});
+      let bi=6;if(m>0){const age=Math.max(0,nowS-m);for(let i=0;i<6;i++)if(age<=ages[i].m){bi=i;break}}
+      ages[bi].a+=a;ages[bi].s+=s;ages[bi].f++;
+      const ty=types.get(ext)||types.set(ext,{ext,a:0,s:0,f:0}).get(ext);ty.a+=a;ty.s+=s;ty.f++;
+      if(s>=1024&&a>0){const arr=byS.get(s);if(!arr){if(byS.size<100000)byS.set(s,[{path:full,name,dir:p||'/',a,s,m:m||0,ext}])}else if(arr.length<25)arr.push({path:full,name,dir:p||'/',a,s,m:m||0,ext})}
+    }
+    if(oa>0)topOwnDirs.push({path:p||'/',name:d.n,ownA:oa,ownS:os,ownF:of,totalA:d.a,totalS:d.s,f:d.f,d:d.d,m:d.m||0});
+    if(d.s>d.a+1048576&&p)compDirs.push({path:p,name:d.n,a:d.a,s:d.s,saved:d.s-d.a,ratio:d.a>0?+(d.s/d.a).toFixed(2):0,f:d.f});
+    for(const k of d.k||[])st.push([k,p+'/'+k.n]);
+  }
+  topFiles.sort((x,y)=>y.a-x.a);topOwnDirs.sort((x,y)=>y.ownA-x.ownA);compDirs.sort((x,y)=>y.saved-x.saved);
+  const dupGroups=[];let totalDupWaste=0;
+  for(const [s,files] of byS){if(files.length<2)continue;const sn=new Set(files.map(x=>x.name.toLowerCase())).size===1,w=Math.round((files.length-1)*files[0].a);totalDupWaste+=w;dupGroups.push({s,a:files[0].a,count:files.length,waste:w,sameName:sn,ext:files[0].ext,files})}
+  dupGroups.sort((x,y)=>y.waste-x.waste);
+  const allTypes=[...types.values()].sort((x,y)=>y.a-x.a);
+  return {root:doc.meta.root,path:base||'/',totals:{a:startDir.a,s:startDir.s,f:startDir.f,d:startDir.d,saved:Math.max(0,startDir.s-startDir.a),ratio:startDir.a>0?+(startDir.s/startDir.a).toFixed(2):1},
+    topFiles:topFiles.slice(0,150),topOwnDirs:topOwnDirs.slice(0,80),duplicates:{groups:dupGroups.slice(0,120),totalWaste:totalDupWaste},
+    ageBuckets:ages,compression:{dirs:compDirs.slice(0,60),types:allTypes.filter(t=>t.s>t.a+1048576).map(t=>({...t,saved:t.s-t.a,ratio:t.a>0?+(t.s/t.a).toFixed(2):0})).sort((x,y)=>y.saved-x.saved).slice(0,40)},types:allTypes};
+}
+function wzLocalCompare(docA,docB){
+  const mapD=r=>{const m=new Map(),st=[[r,'']];while(st.length){const [d,p]=st.pop();m.set(p||'/',{a:d.a,s:d.s,f:d.f,d:d.d});for(const k of d.k||[])st.push([k,p+'/'+k.n])}return m};
+  const mA=mapD(docA.tree),mB=mapD(docB.tree),all=new Set([...mA.keys(),...mB.keys()]),ch=[];
+  for(const p of all){if(p==='/')continue;const va=mA.get(p)||{a:0,s:0,f:0,d:0},vb=mB.get(p)||{a:0,s:0,f:0,d:0},da=vb.a-va.a,ds=vb.s-va.s,df=vb.f-va.f;if(!da&&!ds&&!df)continue;ch.push({path:p,status:!mA.has(p)?'added':!mB.has(p)?'removed':da>0?'grown':'shrunk',aA:va.a,aB:vb.a,deltaA:da,sA:va.s,sB:vb.s,deltaS:ds,fA:va.f,fB:vb.f,deltaF:df})}
+  ch.sort((x,y)=>Math.abs(y.deltaA)-Math.abs(x.deltaA));
+  return {a:{name:docA.meta.name,at:docA.meta.scannedAt,totals:{a:docA.tree.a,s:docA.tree.s,f:docA.tree.f,d:docA.tree.d}},b:{name:docB.meta.name,at:docB.meta.scannedAt,totals:{a:docB.tree.a,s:docB.tree.s,f:docB.tree.f,d:docB.tree.d}},
+    delta:{a:docB.tree.a-docA.tree.a,s:docB.tree.s-docA.tree.s,f:docB.tree.f-docA.tree.f,d:docB.tree.d-docA.tree.d},folders:ch.slice(0,250),totalFolderChanges:ch.length,types:[]};
+}
+
+/* ---------- unified data fetchers (server API or local browser archive) ---------- */
+async function wzFetchTree(rel,extra){
+  const o=Object.assign({fileLimit:250,fileOffset:0,dirLimit:500,sort:wz.treeSort.k,order:wz.treeSort.d>0?'asc':'desc'},extra||{});
+  const loc=wzGetLocalDoc(wz.source);
+  if(loc)return wzLocalTree(loc,rel,o);
+  const sq=wzSourceQuery(wz.source);if(!sq)return null;
+  const q=`${sq}&path=${encodeURIComponent(rel||'/')}&depth=1&fileLimit=${o.fileLimit}&fileOffset=${o.fileOffset}&dirLimit=${o.dirLimit}&sort=${encodeURIComponent(o.sort)}&order=${o.order}`;
+  return nasApi('GET','api/files/tree?'+q);
+}
+async function wzFetchReport(){
+  const loc=wzGetLocalDoc(wz.source);
+  if(loc)return {root:loc.meta.root,at:loc.meta.scannedAt,ms:loc.meta.ms||0,meta:loc.meta,poolInfo:loc.poolInfo,datasets:loc.datasets,totals:loc.totals||{files:loc.tree.f,dirs:loc.tree.d,alloc:loc.tree.a,size:loc.tree.s},errors:loc.errors||0,errSamples:loc.errSamples||[],top:(loc.top||[]).map(([p,a,s,m])=>({path:p,a,s,m:m||0,ext:extName(p)})),types:loc.types||[],typeCount:(loc.types||[]).length};
+  const sq=wzSourceQuery(wz.source);if(!sq)return null;
+  return nasApi('GET',`api/files/report?${sq}&allTypes=1`);
+}
+async function wzFetchTreemap(rel){
+  const loc=wzGetLocalDoc(wz.source);
+  const fo=wz.prefs.tmStyle==='folders';
+  if(loc)return wzLocalTreemap(loc,rel,wz.prefs.metric,5500,fo);
+  const sq=wzSourceQuery(wz.source);if(!sq)return null;
+  return nasApi('GET',`api/files/treemap?${sq}&path=${encodeURIComponent(rel||'/')}&metric=${wz.prefs.metric}&maxNodes=5500${fo?'&foldersOnly=1':''}`);
+}
+async function wzFetchSearch(){
+  const o={path:wz.focusPath,q:wz.fq,exclude:wz.fexc,matchPath:wz.fmatchPath,regex:wz.fregex,ext:wz.fext,kind:wz.fkind,minSize:wz.fminSize||'',maxMtime:wz.fageDays?Date.now()-wz.fageDays*86400000:'',sort:wz.fsort,order:wz.forder,limit:250,offset:wz.foffset};
+  const loc=wzGetLocalDoc(wz.source);
+  if(loc)return wzLocalSearch(loc,o);
+  const sq=wzSourceQuery(wz.source);if(!sq)return null;
+  const p=new URLSearchParams();
+  Object.entries(o).forEach(([k,v])=>{if(v!==''&&v!=null&&v!==false)p.set(k,v===true?'1':String(v))});
+  if(!wz.fmatchPath)p.set('matchPath','0');
+  return nasApi('GET',`api/files/search?${sq}&${p.toString()}`);
+}
+async function wzFetchInsights(){
+  const loc=wzGetLocalDoc(wz.source);
+  if(loc)return wzLocalInsights(loc,wz.focusPath);
+  const sq=wzSourceQuery(wz.source);if(!sq)return null;
+  return nasApi('GET',`api/files/insights?${sq}&path=${encodeURIComponent(wz.focusPath)}`);
+}
+
+/* ---------- open & build the full WizTree page ---------- */
+async function wzOpen(opts){
+  if(!wz.built)wzBuildShell();
+  if(opts.tab)wz.tab=opts.tab;
+  if(SERVER&&!fsSt)await fsLoad();
+  if(opts.source)wz.source=opts.source;
+  if(!wz.source)wz.source=wzPickDefaultSource();
+  if(opts.path){wz.focusPath=opts.path;wz.expanded=new Set([opts.path])}
+  wzSyncToolbar();
+  await wzLoadSource(wz.source,false);
+}
+function wzPickDefaultSource(){
+  if(SERVER&&fsSt&&fsSt.roots&&fsSt.roots.length){
+    const scanned=fsSt.roots.find(r=>r.last);
+    if(scanned)return 'root:'+scanned.name;
+    const sc=wzAllScans()[0];if(sc)return (sc._local?'local:':'scan:')+sc.id;
+    return 'root:'+fsSt.roots[0].name;
+  }
+  const sc=wzAllScans()[0];if(sc)return (sc._local?'local:':'scan:')+sc.id;
+  return '';
+}
+function wzBuildShell(){
+  wz.built=true;
+  const el=$('#wzPage');
+  el.innerHTML=`
+    <div class="wz-bar" id="wzBar">
+      <button type="button" class="ghost sm" id="wzBack" title="Return to DriveShelf Dashboard">← Dashboard</button>
+      <span class="wz-bar-title">${IC.usage}<span>Disk Usage</span></span>
+      <select class="wz-src" id="wzSrc" aria-label="Select pool or saved scan"></select>
+      <button type="button" class="primary sm" id="wzScanBtn">Scan</button>
+      <button type="button" class="sm" id="wzSaveBtn" title="Save verbose permanent report (keeps data even after disconnecting this RAID)">Save Report…</button>
+      <button type="button" class="ghost sm" id="wzImportBtn" title="Import a DriveShelf .dsscan.json/.gz archive or WizTree .csv">Import…</button>
+      <button type="button" class="ghost sm" id="wzExportBtn" aria-haspopup="menu" aria-expanded="false">Export ▾</button>
+      <span class="wz-sep"></span>
+      <button type="button" class="ghost sm" id="wzColorsBtn" title="Configure colors per file type &amp; category">Type Colors</button>
+      <div class="seg" role="group" aria-label="Size metric">
+        <button type="button" data-wzmet="a" aria-pressed="${wz.prefs.metric==='a'}" title="Space actually allocated on disk (after compression)">Allocated</button>
+        <button type="button" data-wzmet="s" aria-pressed="${wz.prefs.metric==='s'}" title="Apparent logical file size">Logical</button>
+      </div>
+      <button type="button" class="tog" id="wzTmTog" aria-pressed="${wz.prefs.showTm}" title="Toggle WizTree visual treemap">Treemap</button>
+      <span class="grow"></span>
+      <button type="button" class="icon-btn ghost" id="wzThemeBtn" title="Change theme"><svg viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button>
+      <button type="button" class="icon-btn ghost" id="wzSetBtn" title="Settings"><svg viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="2.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+    <div id="wzRunWrap" hidden></div>
+    <div id="wzArchBanner" hidden></div>
+    <div class="wz-tabs" id="wzTabs" role="tablist">
+      <button type="button" class="wz-tab" role="tab" data-wztab="tree" aria-selected="true">Tree View</button>
+      <button type="button" class="wz-tab" role="tab" data-wztab="files" aria-selected="false">File View</button>
+      <button type="button" class="wz-tab" role="tab" data-wztab="insights" aria-selected="false">Insights &amp; Duplicates</button>
+      <button type="button" class="wz-tab" role="tab" data-wztab="archives" aria-selected="false">Saved Reports <span class="wz-badge" id="wzArchCnt">0</span></button>
+      <button type="button" class="wz-tab" role="tab" data-wztab="datasets" aria-selected="false">ZFS Datasets</button>
+      <div class="wz-qsearch">
+        <input type="search" id="wzQuickQ" placeholder="Quick search all files…" aria-label="Quick search all files">
+      </div>
+    </div>
+    <div class="wz-body" id="wzBody">
+      <div class="wz-top-pane" id="wzTopPane"></div>
+      <div class="wz-vsplit" id="wzVSplit" title="Drag to resize treemap. Double-click to reset."></div>
+      <div class="wz-tm-pane" id="wzTmPane">
+        <div class="wz-tm-bar" id="wzTmBar">
+          <span class="dim">Treemap:</span>
+          <select id="wzTmStyle" aria-label="Treemap style">
+            <option value="cushion">WizTree 3D Cushion</option>
+            <option value="flat">Flat Blocks</option>
+            <option value="folders">Folders Only</option>
+          </select>
+          <select id="wzTmColor" aria-label="Color blocks by">
+            <option value="ext">Color by File Type</option>
+            <option value="folder">Color by Folder</option>
+            <option value="age">Color by Modified Age</option>
+          </select>
+          <label><input type="checkbox" id="wzTmLabels"> Labels</label>
+          <label><input type="checkbox" id="wzTmBorders"> Borders</label>
+          <span class="wz-sep"></span>
+          <span class="mono note" id="wzTmPath">/</span>
+          <button type="button" class="ghost sm" id="wzTmUp" hidden>↑ Up</button>
+          <button type="button" class="ghost sm" id="wzTmReset" hidden>Reset zoom</button>
+          <span id="wzTmHl" hidden></span>
+          <span class="grow"></span>
+          <span class="note mono" id="wzTmInfo"></span>
+        </div>
+        <div class="wz-tm-wrap" id="wzTmWrap">
+          <canvas id="wzCanvas"></canvas>
+          <div class="wz-tm-empty" id="wzTmEmpty" hidden>No scan data to visualize.</div>
+        </div>
+      </div>
+    </div>
+    <div class="wz-status" id="wzStatus">
+      <span class="wz-st-path" id="wzStPath">Ready</span>
+      <span class="wz-st-meta" id="wzStMeta"></span>
+    </div>
+    <div class="wz-tm-tip" id="wzTip" hidden></div>`;
+
+  // Wire static handlers for #wzPage
+  $('#wzBack').onclick=()=>goPage('dash');
+  $('#wzThemeBtn').onclick=e=>openThemeMenu(e.currentTarget);
+  $('#wzSetBtn').onclick=()=>openSettings();
+  $('#wzSrc').onchange=e=>{wzLoadSource(e.target.value,true)};
+  $('#wzScanBtn').onclick=()=>{
+    const j=fsSt&&fsSt.job;
+    if(j&&j.state==='running'){fsCancel();return}
+    if(wz.source.startsWith('root:'))fsScan(wz.source.slice(5));
+    else if(SERVER&&fsSt&&fsSt.roots&&fsSt.roots.length){wz.source='root:'+fsSt.roots[0].name;fsScan(fsSt.roots[0].name)}
+    else toast('Mount a pool under /scan on the server to run live scans, or use Import… to load a saved report / WizTree CSV.');
+  };
+  $('#wzSaveBtn').onclick=wzOpenSaveModal;
+  $('#wzImportBtn').onclick=()=>$('#wzImportFile').click();
+  $('#wzExportBtn').onclick=e=>wzOpenExportMenu(e.currentTarget);
+  $('#wzColorsBtn').onclick=wzOpenColorModal;
+  $('#wzTmTog').onclick=()=>{wz.prefs.showTm=!wz.prefs.showTm;wzSavePrefs();wzApplyTmVis()};
+  el.querySelectorAll('[data-wzmet]').forEach(b=>b.onclick=()=>{
+    wz.prefs.metric=b.dataset.wzmet;wzSavePrefs();wzSyncToolbar();
+    wz.tmData=null;wzRenderTop();wzLoadTreemap();
+  });
+  $('#wzTabs').onclick=e=>{const b=e.target.closest('[data-wztab]');if(!b)return;wzSetTab(b.dataset.wztab)};
+  $('#wzQuickQ').onkeydown=e=>{if(e.key==='Enter'){wz.fq=e.target.value;wz.foffset=0;wzSetTab('files');wzRunSearch()}};
+  $('#wzTmStyle').onchange=e=>{wz.prefs.tmStyle=e.target.value;wzSavePrefs();wz.tmData=null;wzLoadTreemap()};
+  $('#wzTmColor').onchange=e=>{wz.prefs.tmColor=e.target.value;wzSavePrefs();wzDrawTreemap(true)};
+  $('#wzTmLabels').onchange=e=>{wz.prefs.tmLabels=e.target.checked;wzSavePrefs();wzDrawTreemap(true)};
+  $('#wzTmBorders').onchange=e=>{wz.prefs.tmBorders=e.target.checked;wzSavePrefs();wzDrawTreemap(true)};
+  $('#wzTmUp').onclick=()=>{const parts=wz.focusPath.split('/').filter(Boolean);parts.pop();wzFocusDir(parts.length?'/'+parts.join('/'):'/')};
+  $('#wzTmReset').onclick=()=>wzFocusDir('/');
+
+  // Vertical splitter (top pane vs treemap)
+  const vs=$('#wzVSplit');
+  vs.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;e.preventDefault();vs.classList.add('drag');
+    const body=$('#wzBody').getBoundingClientRect();
+    const mv=ev=>{const pct=clamp((body.bottom-ev.clientY)/body.height*100,15,75);wz.prefs.tmPct=Math.round(pct);$('#wzTmPane').style.flexBasis=wz.prefs.tmPct+'%';wzDrawTreemap(false)};
+    const up=()=>{vs.classList.remove('drag');window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);wzSavePrefs();wzDrawTreemap(true)};
+    window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);
+  });
+  vs.ondblclick=()=>{wz.prefs.tmPct=38;$('#wzTmPane').style.flexBasis='38%';wzSavePrefs();wzDrawTreemap(true)};
+
+  // Canvas treemap interactions
+  const cv=$('#wzCanvas');
+  cv.addEventListener('mousemove',wzCanvasMove);
+  cv.addEventListener('mouseleave',()=>{wz.hoverItem=null;$('#wzTip').hidden=true;wzDrawOverlay();wzUpdateStatus()});
+  cv.addEventListener('click',wzCanvasClick);
+  cv.addEventListener('dblclick',wzCanvasDblClick);
+  cv.addEventListener('contextmenu',wzCanvasCtx);
+  if(window.ResizeObserver){wz.tmRO=new ResizeObserver(()=>{if(activePage==='usage'&&wz.prefs.showTm)wzDrawTreemap(false)});wz.tmRO.observe($('#wzTmWrap'))}
+
+  // Import file handler (.dsscan.json, .dsscan.json.gz, WizTree .csv)
+  $('#wzImportFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)await wzHandleImportFile(f)};
+  $('#wzModalBg').addEventListener('pointerdown',e=>{if(e.target===$('#wzModalBg'))wzCloseModal()});
+}
+
+function wzSyncToolbar(){
+  if(!wz.built)return;
+  const sel=$('#wzSrc');
+  const roots=(SERVER&&fsSt&&fsSt.roots)||[];
+  const scans=wzAllScans();
+  let h='';
+  if(roots.length){
+    h+=`<optgroup label="Live Mounted Pools (${esc(fsSt.scanDir||'/scan')})">${roots.map(r=>`<option value="root:${esc(r.name)}" ${wz.source==='root:'+r.name?'selected':''}>${esc(r.name)}${r.last?' · '+fmtB(r.last.alloc):' (not scanned)'}</option>`).join('')}</optgroup>`;
+  }
+  if(scans.length){
+    h+=`<optgroup label="Saved Reports (Offline / Archived RAIDs)">${scans.map(sc=>{const val=(sc._local?'local:':'scan:')+sc.id;return `<option value="${esc(val)}" ${wz.source===val?'selected':''}>[SAVED] ${esc(sc.name)}${sc.totals?' · '+fmtB(sc.totals.alloc):''}</option>`}).join('')}</optgroup>`;
+  }
+  if(!h)h='<option value="">No pools or saved reports yet</option>';
+  sel.innerHTML=h;
+  const j=fsSt&&fsSt.job,run=j&&j.state==='running';
+  const scanBtn=$('#wzScanBtn');
+  if(run){scanBtn.textContent='Stop Scan';scanBtn.className='sm';scanBtn.disabled=false}
+  else{const isLive=wz.source.startsWith('root:');scanBtn.textContent=isLive?'Scan '+wz.source.slice(5):'Scan';scanBtn.className='primary sm';scanBtn.disabled=!SERVER||!roots.length||!isLive}
+  $('#wzSaveBtn').disabled=!wz.report;
+  $('#wzExportBtn').disabled=!wz.report;
+  $('#wzArchCnt').textContent=String(scans.length);
+  $('#wzTmTog').setAttribute('aria-pressed',String(wz.prefs.showTm));
+  $('#wzTmStyle').value=wz.prefs.tmStyle;
+  $('#wzTmColor').value=wz.prefs.tmColor;
+  $('#wzTmLabels').checked=!!wz.prefs.tmLabels;
+  $('#wzTmBorders').checked=!!wz.prefs.tmBorders;
+  $('#wzPage').querySelectorAll('[data-wzmet]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wzmet===wz.prefs.metric)));
+  $('#wzTabs').querySelectorAll('[data-wztab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.wztab===wz.tab)));
+  wzUpdateRunBar(run?j:null);
+  wzApplyTmVis();
+}
+function wzUpdateRunBar(j){
+  const w=$('#wzRunWrap');if(!w)return;
+  if(!j||j.state!=='running'){w.hidden=true;w.innerHTML='';return}
+  w.hidden=false;
+  const elapsed=Math.max(0.5,(Date.now()-Date.parse(j.startedAt))/1000);
+  const fps=Math.round((j.files||0)/elapsed);
+  w.innerHTML=`<div class="wz-runbar"><span class="spin"></span><b>Scanning ${esc(j.root)}</b><span class="mono">${fmtN(j.files)} files (${fmtN(fps)}/s) · ${fmtN(j.dirs)} dirs · ${fmtB(j.alloc)}</span><span class="wz-cur">${esc(j.current||'')}</span><button type="button" class="ghost sm" id="wzStopBtn">Stop</button></div>`;
+  $('#wzStopBtn').onclick=fsCancel;
+}
+function wzApplyTmVis(){
+  const show=wz.prefs.showTm&&(wz.tab==='tree'||wz.tab==='files');
+  $('#wzTmPane').hidden=!show;
+  $('#wzVSplit').hidden=!show;
+  $('#wzTmPane').style.flexBasis=wz.prefs.tmPct+'%';
+  if(show)requestAnimationFrame(()=>wzDrawTreemap(true));
+}
+function wzRefreshStatus(){
+  if(!wz.built)return;
+  if(!wz.source)wz.source=wzPickDefaultSource();
+  wzSyncToolbar();
+  if(wz.tab==='archives')wzRenderTop();
+}
+
+async function wzLoadSource(src,resetPath){
+  wz.source=src||'';
+  if(resetPath){wz.focusPath='/';wz.selPath=null;wz.hlExt=null;wz.expanded=new Set(['/']);wz.foffset=0}
+  wz.treeCache.clear();wz.report=null;wz.scanDetail=null;wz.tmData=null;wz.insights=null;wz.fres=null;
+  wzSyncToolbar();
+  if(!wz.source){wzRenderArchBanner();wzRenderTop();wzDrawTreemap(true);wzUpdateStatus();return}
+  // Check if live root hasn't been scanned yet
+  if(wz.source.startsWith('root:')){
+    const r=fsSt&&fsSt.roots&&fsSt.roots.find(x=>x.name===wz.source.slice(5));
+    if(!r||!r.last){wzRenderArchBanner();wzRenderTop();wzDrawTreemap(true);wzUpdateStatus();return}
+  }
+  try{
+    const [rep,rootTree]=await Promise.all([wzFetchReport(),wzFetchTree(wz.focusPath)]);
+    wz.report=rep;
+    if(rootTree)wz.treeCache.set(wz.focusPath,rootTree);
+    if(wz.source.startsWith('scan:')){
+      try{wz.scanDetail=(await nasApi('GET','api/files/scans/'+encodeURIComponent(wz.source.slice(5)))).scan}catch(e){}
+    }else if(wz.source.startsWith('local:')){
+      const d=wzGetLocalDoc(wz.source);
+      if(d)wz.scanDetail={...d.meta,totals:d.totals,poolInfo:d.poolInfo,datasets:d.datasets,colors:d.colors};
+    }
+  }catch(e){toast(`Couldn't load scan (${e.message}).`)}
+  wzSyncToolbar();
+  wzRenderArchBanner();
+  wzRenderTop();
+  if(wz.tab==='files')wzRunSearch();
+  else if(wz.tab==='insights')wzLoadInsights();
+  wzLoadTreemap();
+  wzUpdateStatus();
+}
+
+function wzRenderArchBanner(){
+  const b=$('#wzArchBanner');if(!b)return;
+  if(!wz.scanDetail){b.hidden=true;b.innerHTML='';return}
+  const sd=wz.scanDetail,pi=sd.poolInfo;
+  const drvTxt=pi&&pi.drives&&pi.drives.length?`${pi.drives.length} drive${pi.drives.length===1?'':'s'} (${pi.drives.slice(0,4).map(d=>`${d.id}${d.sn?' …'+d.sn:''}`).join(', ')}${pi.drives.length>4?`, +${pi.drives.length-4} more`:''})`:'';
+  b.hidden=false;
+  b.innerHTML=`<div class="wz-banner offline">
+    <span class="wz-pill">Archived RAID Report</span>
+    <b>${esc(sd.name)}</b>
+    ${sd.pool?`<span class="mono">Pool: <b>${esc(sd.pool)}</b></span>`:''}
+    <span class="muted">Scanned ${esc(fmtDateShort(sd.scannedAt))}</span>
+    ${drvTxt?`<span class="mono dim" title="${esc(pi.drives.map(d=>`${d.id} ${d.make||''} ${d.gb?fmt(d.gb):''} ${d.serial||d.sn||''} ${d.bay||''}`).join('\n'))}">Drives: ${esc(drvTxt)}</span>`:''}
+    ${sd.notes?`<span class="muted" title="${esc(sd.notes)}">· ${esc(sd.notes.slice(0,80))}${sd.notes.length>80?'…':''}</span>`:''}
+    <span class="grow"></span>
+    ${sd.datasets&&sd.datasets.pool?'<button type="button" class="ghost sm" id="wzViewArchDs" title="Open the ZFS dataset &amp; snapshot breakdown saved with this archive">Saved datasets</button>':''}
+    ${sd.colors?'<button type="button" class="ghost sm" id="wzApplyArchCol" title="Apply the file-type colors saved with this archive">Apply saved colors</button>':''}
+    <button type="button" class="ghost sm" id="wzArchDetBtn">Details &amp; Notes</button>
+  </div>`;
+  const vd=$('#wzViewArchDs');if(vd)vd.onclick=()=>{US={space:{pools:[sd.datasets.pool],host:sd.datasets.host||sd.name,partial:false},label:sd.name+' (archived)',hostId:null,at:sd.datasets.at||Date.now()};usIdx=null;usNode=sd.datasets.pool.root.name;wzSetTab('datasets');toast(`Loaded archived ZFS datasets from “${sd.name}”.`)};
+  const ac=$('#wzApplyArchCol');if(ac)ac.onclick=()=>{FC={ext:{...(sd.colors.ext||{})},groups:{...(sd.colors.groups||{})}};saveFileColors();wzRenderTop();wzDrawTreemap(true);toast('Applied color palette from archive.')};
+  $('#wzArchDetBtn').onclick=()=>wzOpenEditScanModal(sd.id,wz.source.startsWith('local:'));
+}
+
+function wzSetTab(tab){
+  wz.tab=tab;
+  wzSyncToolbar();
+  wzRenderTop();
+  if(tab==='files'&&wz.report&&!wz.fres)wzRunSearch();
+  if(tab==='insights'&&wz.report&&!wz.insights)wzLoadInsights();
+  if(tab==='datasets')requestAnimationFrame(()=>wzDrawDsMap());
+}
+
+async function wzFocusDir(path){
+  wz.focusPath=path||'/';
+  wz.expanded.add(wz.focusPath);
+  if(!wz.treeCache.has(wz.focusPath)&&wz.report){
+    try{const t=await wzFetchTree(wz.focusPath);if(t)wz.treeCache.set(wz.focusPath,t)}catch(e){}
+  }
+  wzRenderTop();
+  if(wz.tab==='files'){wz.foffset=0;wzRunSearch()}
+  if(wz.tab==='insights'){wz.insights=null;wzLoadInsights()}
+  wz.tmData=null;
+  wzLoadTreemap();
+  wzUpdateStatus();
+}
+
+/* ---------- render upper pane for active tab ---------- */
+function wzRenderTop(){
+  const pane=$('#wzTopPane');if(!pane)return;
+  if(wz.tab==='archives'){wzRenderArchives(pane);return}
+  if(wz.tab==='datasets'){wzRenderDatasets(pane);return}
+  if(!wz.report){
+    const isLive=wz.source.startsWith('root:'),rName=isLive?wz.source.slice(5):'';
+    pane.innerHTML=`<div class="wz-pad"><div class="empty-state">
+      <b>${isLive?`${esc(rName)} hasn't been scanned yet`:'No disk scan selected'}</b>
+      <span>${isLive?`Click <b>Scan ${esc(rName)}</b> in the toolbar above to index every folder and file. Once scanned, you can browse, search all files, customize file-type colors, visualize with the WizTree treemap, and save a verbose permanent report before disconnecting this RAID.`:'Scan a mounted pool under /scan, open a Saved Report from an archived RAID, or click <b>Import…</b> to load a .dsscan.json or WizTree .csv file.'}</span>
+      <div class="tools">${isLive?`<button type="button" class="primary" id="wzEmptyScan">Scan ${esc(rName)} now</button>`:''}<button type="button" class="sm" id="wzEmptyImp">Import Report / WizTree CSV…</button>${wzAllScans().length?`<button type="button" class="ghost sm" id="wzEmptyArch">Browse ${wzAllScans().length} Saved Report${wzAllScans().length===1?'':'s'}</button>`:''}</div>
+    </div></div>`;
+    const bs=$('#wzEmptyScan');if(bs)bs.onclick=()=>fsScan(rName);
+    $('#wzEmptyImp').onclick=()=>$('#wzImportFile').click();
+    const ba=$('#wzEmptyArch');if(ba)ba.onclick=()=>wzSetTab('archives');
+    return;
+  }
+  if(wz.tab==='tree')wzRenderTreeView(pane);
+  else if(wz.tab==='files')wzRenderFileView(pane);
+  else if(wz.tab==='insights')wzRenderInsightsView(pane);
+}
+
+/* ---------- TAB 1: WIZTREE EXPANDABLE TREE VIEW + EXTENSIONS PANEL ---------- */
+function wzRenderTreeView(pane){
+  const rep=wz.report,rootNode=wz.treeCache.get(wz.focusPath);
+  const parts=wz.focusPath.split('/').filter(Boolean);
+  const rootLabel=(wz.scanDetail&&wz.scanDetail.name)||rep.root;
+  const crumbs=`<nav class="crumbs">${parts.length?`<button type="button" data-wzfocus="/"><b>${esc(rootLabel)}</b></button>`:`<b>${esc(rootLabel)}</b>`}${parts.map((p,i)=>`<i>›</i>${i===parts.length-1?`<b>${esc(p)}</b>`:`<button type="button" data-wzfocus="/${esc(parts.slice(0,i+1).join('/'))}">${esc(p)}</button>`}`).join('')}</nav>`;
+  const th=(k,label,num)=>`<th${num?' class="num"':''}><button type="button" data-wztsort="${k}" class="${wz.treeSort.k===k?'on':''}">${label}${wz.treeSort.k===k?(wz.treeSort.d>0?' ↑':' ↓'):''}</button></th>`;
+
+  const rowsHtml=rootNode?wzBuildTreeRows(rootNode,wz.focusPath,0,wz.prefs.metric==='s'?rootNode.s:rootNode.a,wz.prefs.metric==='s'?rep.totals.size:rep.totals.alloc):'<tr><td colspan="8" class="note">Loading folder…</td></tr>';
+  const extRowsHtml=wzBuildExtRows();
+
+  pane.innerHTML=`<div class="wz-hwrap">
+    <div class="wz-tree-col">
+      <div class="wz-subbar">
+        ${parts.length?'<button type="button" class="ghost sm" id="wzTreeUp" title="Go up one folder">↑</button>':''}
+        ${crumbs}
+        <span class="grow"></span>
+        <input type="search" id="wzTreeFilter" value="${esc(wz.treeFilter)}" placeholder="Filter shown…" style="width:135px" aria-label="Filter visible tree items">
+        <button type="button" class="ghost sm" id="wzCollapseAll" title="Collapse expanded subfolders">Collapse all</button>
+      </div>
+      <div class="wz-scroll" id="wzTreeScroll">
+        <table class="wz-tbl" aria-label="Folder and file tree">
+          <colgroup><col style="width:36%"><col style="width:12%"><col style="width:10%"><col style="width:10%"><col style="width:8%"><col style="width:7%"><col style="width:11%"><col style="width:6%"></colgroup>
+          <thead><tr>${th('n','Folder / File',false)}<th>% Parent</th>${th('a','Allocated',true)}${th('s','Size',true)}${th('f','Files',true)}${th('d','Folders',true)}${th('m','Modified',true)}<th class="num">% Drive</th></tr></thead>
+          <tbody id="wzTreeBody">${rowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="wz-hsplit" id="wzHSplit" title="Drag to resize extensions panel"></div>
+    <div class="wz-ext-col" id="wzExtCol" style="flex-basis:${wz.prefs.extPct}%">
+      <div class="wz-subbar">
+        <b>File Types</b><span class="note">(${fmtN(rep.typeCount)})</span>
+        <span class="grow"></span>
+        ${wz.hlExt!==null?'<button type="button" class="ghost sm" id="wzClrHl">Clear</button>':''}
+        <input type="search" id="wzExtFilter" value="${esc(wz.extFilter)}" placeholder="Filter .ext" style="width:95px" aria-label="Filter file extensions">
+      </div>
+      <div class="wz-scroll">
+        <table class="wz-tbl" aria-label="File types by space">
+          <colgroup><col style="width:28px"><col style="width:32%"><col style="width:20%"><col style="width:24%"><col style="width:16%"></colgroup>
+          <thead><tr><th></th><th><button type="button" data-wzesort="ext" class="${wz.extSort.k==='ext'?'on':''}">Ext${wz.extSort.k==='ext'?(wz.extSort.d>0?' ↑':' ↓'):''}</button></th><th>%</th><th class="num"><button type="button" data-wzesort="a" class="${wz.extSort.k==='a'?'on':''}">${wz.prefs.metric==='s'?'Size':'Alloc'}${wz.extSort.k==='a'?(wz.extSort.d>0?' ↑':' ↓'):''}</button></th><th class="num"><button type="button" data-wzesort="f" class="${wz.extSort.k==='f'?'on':''}">Files${wz.extSort.k==='f'?(wz.extSort.d>0?' ↑':' ↓'):''}</button></th></tr></thead>
+          <tbody id="wzExtBody">${extRowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+
+  // Horizontal splitter
+  const hs=$('#wzHSplit');
+  hs.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;e.preventDefault();hs.classList.add('drag');
+    const wrap=pane.querySelector('.wz-hwrap').getBoundingClientRect();
+    const mv=ev=>{const pct=clamp((wrap.right-ev.clientX)/wrap.width*100,18,55);wz.prefs.extPct=Math.round(pct);$('#wzExtCol').style.flexBasis=wz.prefs.extPct+'%'};
+    const up=()=>{hs.classList.remove('drag');window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);wzSavePrefs()};
+    window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);
+  });
+
+  // Tree events
+  const upBtn=$('#wzTreeUp');if(upBtn)upBtn.onclick=()=>{const ps=wz.focusPath.split('/').filter(Boolean);ps.pop();wzFocusDir(ps.length?'/'+ps.join('/'):'/')};
+  $('#wzCollapseAll').onclick=()=>{wz.expanded=new Set([wz.focusPath]);wzRenderTreeRowsOnly()};
+  $('#wzTreeFilter').oninput=e=>{wz.treeFilter=e.target.value;wzRenderTreeRowsOnly()};
+  $('#wzExtFilter').oninput=e=>{wz.extFilter=e.target.value;$('#wzExtBody').innerHTML=wzBuildExtRows()};
+  const clr=$('#wzClrHl');if(clr)clr.onclick=()=>{wz.hlExt=null;wzRenderTop();wzDrawTreemap(true)};
+
+  pane.querySelectorAll('[data-wzfocus]').forEach(b=>b.onclick=()=>wzFocusDir(b.dataset.wzfocus));
+  pane.querySelectorAll('[data-wztsort]').forEach(b=>b.onclick=async ()=>{
+    const k=b.dataset.wztsort;
+    wz.treeSort=wz.treeSort.k===k?{k,d:-wz.treeSort.d}:{k,d:k==='n'?1:-1};
+    // Re-fetch expanded nodes with new sort
+    const paths=[...wz.expanded];wz.treeCache.clear();
+    await Promise.all(paths.map(async p=>{try{const t=await wzFetchTree(p);if(t)wz.treeCache.set(p,t)}catch(e){}}));
+    wzRenderTop();
+  });
+  pane.querySelectorAll('[data-wzesort]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.wzesort;
+    wz.extSort=wz.extSort.k===k?{k,d:-wz.extSort.d}:{k,d:k==='ext'?1:-1};
+    wzRenderTop();
+  });
+
+  const tb=$('#wzTreeBody');
+  tb.onclick=async e=>{
+    const exp=e.target.closest('[data-wzexp]');
+    if(exp){e.stopPropagation();await wzToggleExpand(exp.dataset.wzexp);return}
+    const more=e.target.closest('[data-wzmore]');
+    if(more){e.stopPropagation();await wzLoadMoreFiles(more.dataset.wzmore);return}
+    const tr=e.target.closest('tr[data-wzp]');if(!tr)return;
+    wz.selPath=tr.dataset.wzp;
+    tb.querySelectorAll('tr.sel').forEach(r=>r.classList.remove('sel'));
+    tr.classList.add('sel');
+    wzDrawOverlay();wzUpdateStatus();
+  };
+  tb.ondblclick=e=>{
+    const tr=e.target.closest('tr[data-wzp]');if(!tr)return;
+    if(tr.dataset.wzk==='dir')wzFocusDir(tr.dataset.wzp);
+  };
+  tb.oncontextmenu=e=>{
+    const tr=e.target.closest('tr[data-wzp]');if(!tr)return;
+    e.preventDefault();
+    const p=tr.dataset.wzp,k=tr.dataset.wzk,ext=k==='file'?extName(p):'',dir=k==='dir'?p:(p.slice(0,p.lastIndexOf('/'))||'/');
+    wzShowCtx(e.clientX,e.clientY,{kind:k,path:p,dir,ext});
+  };
+
+  // Extensions table: inline color picker + click to highlight in treemap
+  const eb=$('#wzExtBody');
+  eb.addEventListener('input',e=>{
+    if(!e.target.matches('input[type=color][data-extc]'))return;
+    const ext=e.target.dataset.extc,col=e.target.value.toLowerCase();
+    FC.ext[ext]=col;
+    e.target.parentElement.style.background=col;
+    const bar=e.target.closest('tr').querySelector('.wz-pbar i');if(bar)bar.style.background=col;
+    saveFileColors();
+    wzDrawTreemap(true);
+    wzRenderTreeRowsOnly();
+  });
+  eb.addEventListener('click',e=>{
+    if(e.target.closest('.wz-swpick'))return;
+    const flt=e.target.closest('[data-wzextf]');
+    if(flt){wz.fext=flt.dataset.wzextf||'(none)';wz.fq='';wz.foffset=0;wzSetTab('files');wzRunSearch();return}
+    const tr=e.target.closest('tr[data-wzext]');if(!tr)return;
+    const ext=tr.dataset.wzext;
+    wz.hlExt=wz.hlExt===ext?null:ext;
+    wzRenderTop();wzDrawTreemap(true);
+  });
+}
+
+function wzRenderTreeRowsOnly(){
+  const tb=$('#wzTreeBody'),rootNode=wz.treeCache.get(wz.focusPath);
+  if(!tb||!rootNode||!wz.report)return;
+  const rep=wz.report;
+  tb.innerHTML=wzBuildTreeRows(rootNode,wz.focusPath,0,wz.prefs.metric==='s'?rootNode.s:rootNode.a,wz.prefs.metric==='s'?rep.totals.size:rep.totals.alloc);
+}
+
+function wzBuildTreeRows(node,basePath,depth,parentTotal,driveTotal){
+  const met=wz.prefs.metric==='s'?'s':'a';
+  const flt=wz.treeFilter.trim().toLowerCase();
+  const base=basePath==='/'?'':basePath;
+  const out=[];
+  const dirs=node.dirs||[],files=node.files||[];
+  const combined=[
+    ...dirs.map(d=>({kind:'dir',d,v:d[met],name:d.name})),
+    ...files.map(f=>({kind:'file',f,v:f[met],name:f.name}))
+  ];
+  // Maintain server sort order: folders & files interleaved by current metric when sorting by size/alloc, or folders first for name
+  if(wz.treeSort.k==='a'||wz.treeSort.k==='s'){
+    const sd=wz.treeSort.d;
+    combined.sort((x,y)=>(x.v-y.v)*sd||(x.kind!==y.kind?(x.kind==='dir'?-1:1):x.name.localeCompare(y.name)));
+  }
+  for(const item of combined){
+    if(flt&&!item.name.toLowerCase().includes(flt)&&!(item.kind==='dir'&&wz.expanded.has(base+'/'+item.name)))continue;
+    if(item.kind==='dir'){
+      const k=item.d,p=base+'/'+k.name,open=wz.expanded.has(p),hasKids=k.more!==false&&(k.f>0||k.d>0);
+      const val=k[met],pPct=parentTotal>0?Math.min(100,val/parentTotal*100):0,dPct=driveTotal>0?(val/driveTotal*100):0;
+      const barCol=PALETTE[depth%8];
+      out.push(`<tr data-wzp="${esc(p)}" data-wzk="dir" class="${wz.selPath===p?'sel':''}">
+        <td><div class="wz-name" style="padding-left:${depth*16}px">${hasKids?`<button type="button" class="wz-exp" data-wzexp="${esc(p)}" aria-expanded="${open}">${CHEV}</button>`:'<span class="wz-sp"></span>'}<span class="wz-ic dir"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5v7.5A1.5 1.5 0 0 1 13 14H3a1.5 1.5 0 0 1-1.5-1.5z" fill="currentColor" opacity=".88"/></svg></span><span class="txt" title="${esc(p)}"><b>${esc(k.name)}</b>${k.e?' <span class="dim">(unreadable)</span>':''}</span></div></td>
+        <td><div class="wz-pbar"><i style="width:${pPct.toFixed(1)}%;background:${barCol}"></i><em>${pPct.toFixed(pPct<10?1:0)}%</em></div></td>
+        <td class="num">${fmtB(k.a)}</td><td class="num muted">${fmtB(k.s)}</td><td class="num dim">${fmtN(k.f)}</td><td class="num dim">${fmtN(k.d)}</td><td class="num dim">${fmtMod(k.m)}</td><td class="num dim">${dPct.toFixed(dPct<10?1:0)}%</td>
+      </tr>`);
+      if(open){
+        const child=wz.treeCache.get(p);
+        if(child)out.push(wzBuildTreeRows(child,p,depth+1,k[met],driveTotal));
+        else out.push(`<tr><td colspan="8" style="padding-left:${(depth+2)*16}px" class="note">Loading…</td></tr>`);
+      }
+    }else{
+      const f=item.f,p=base+'/'+f.name,ext=f.ext!=null?f.ext:extName(f.name),col=extColor(ext);
+      const val=f[met],pPct=parentTotal>0?Math.min(100,val/parentTotal*100):0,dPct=driveTotal>0?(val/driveTotal*100):0;
+      const hl=wz.hlExt!==null&&wz.hlExt===ext;
+      out.push(`<tr data-wzp="${esc(p)}" data-wzk="file" class="${wz.selPath===p?'sel':''}${hl?' hl':''}">
+        <td><div class="wz-name" style="padding-left:${depth*16}px"><span class="wz-sp"></span><i class="wz-dot" style="background:${col}"></i><span class="txt" title="${esc(p)}">${esc(f.name)}</span></div></td>
+        <td><div class="wz-pbar"><i style="width:${pPct.toFixed(1)}%;background:${col}"></i><em>${pPct.toFixed(pPct<10?1:0)}%</em></div></td>
+        <td class="num">${fmtB(f.a)}</td><td class="num muted">${fmtB(f.s)}</td><td class="num dim">1</td><td class="num dim">—</td><td class="num dim">${fmtMod(f.m)}</td><td class="num dim">${dPct.toFixed(dPct<10?1:0)}%</td>
+      </tr>`);
+    }
+  }
+  if(node.moreDirs&&node.moreDirs.n>0&&!flt){
+    out.push(`<tr><td colspan="8" style="padding-left:${(depth+1)*16}px"><button type="button" class="link" data-wzmore="${esc(basePath)}">+ Show ${fmtN(node.moreDirs.n)} more folders (${fmtB(node.moreDirs[met])})…</button></td></tr>`);
+  }
+  if(node.otherFiles&&node.otherFiles.f>0&&!flt){
+    out.push(`<tr><td colspan="8" style="padding-left:${(depth+1)*16}px"><button type="button" class="link" data-wzmore="${esc(basePath)}">+ Show ${fmtN(node.otherFiles.f)} more files in this folder (${fmtB(node.otherFiles[met])})…</button></td></tr>`);
+  }
+  if(!out.length&&depth===0)out.push('<tr><td colspan="8" class="note" style="padding:14px">This folder is empty or no items match the filter.</td></tr>');
+  return out.join('');
+}
+
+async function wzToggleExpand(path){
+  if(wz.expanded.has(path)){wz.expanded.delete(path);wzRenderTreeRowsOnly();return}
+  wz.expanded.add(path);
+  wzRenderTreeRowsOnly();
+  if(!wz.treeCache.has(path)){
+    try{const t=await wzFetchTree(path);if(t)wz.treeCache.set(path,t)}catch(e){}
+  }
+  wzRenderTreeRowsOnly();
+}
+async function wzLoadMoreFiles(path){
+  const cur=wz.treeCache.get(path);if(!cur)return;
+  const nextLim=(cur.files.length||250)+1000;
+  try{
+    const t=await wzFetchTree(path,{fileLimit:Math.min(5000,nextLim),dirLimit:2000});
+    if(t)wz.treeCache.set(path,t);
+  }catch(e){}
+  wzRenderTreeRowsOnly();
+}
+async function wzRevealPath(targetPath){
+  if(!targetPath)return;
+  const parts=targetPath.split('/').filter(Boolean);
+  // Ensure focusPath is an ancestor (otherwise reset to '/')
+  if(wz.focusPath!=='/'&&!targetPath.startsWith(wz.focusPath+'/'))wz.focusPath='/';
+  const startParts=wz.focusPath.split('/').filter(Boolean);
+  let cur='';
+  const toFetch=[];
+  for(let i=0;i<parts.length-1;i++){
+    cur+='/'+parts[i];
+    if(i>=startParts.length-1){
+      wz.expanded.add(cur);
+      if(!wz.treeCache.has(cur))toFetch.push(cur);
+    }
+  }
+  if(toFetch.length)await Promise.all(toFetch.map(async p=>{try{const t=await wzFetchTree(p);if(t)wz.treeCache.set(p,t)}catch(e){}}));
+  wz.selPath=targetPath;
+  if(wz.tab==='tree'){
+    wzRenderTreeRowsOnly();
+    const row=document.querySelector(`#wzTreeBody tr[data-wzp="${CSS.escape(targetPath)}"]`);
+    if(row)row.scrollIntoView({block:'center',behavior:U.motion?'smooth':'auto'});
+  }
+}
+
+function wzBuildExtRows(){
+  const rep=wz.report;if(!rep||!rep.types)return '';
+  const met=wz.prefs.metric==='s'?'s':'a';
+  const tot=met==='s'?rep.totals.size:rep.totals.alloc;
+  const q=wz.extFilter.trim().toLowerCase().replace(/^\./,'');
+  let list=rep.types.filter(x=>!q||(x.ext||'(no ext)').includes(q));
+  const sk=wz.extSort.k,sd=wz.extSort.d;
+  list=list.slice().sort((x,y)=>(sk==='ext'?(x.ext||'~').localeCompare(y.ext||'~'):sk==='f'?x.f-y.f:x[met]-y[met])*sd);
+  return list.slice(0,300).map(x=>{
+    const col=extColor(x.ext),pc=tot>0?(x[met]/tot*100):0,lbl=x.ext?'.'+x.ext:'(no ext)';
+    const active=wz.hlExt===x.ext;
+    return `<tr class="wz-ext-row${active?' active-ext':''}" data-wzext="${esc(x.ext)}" title="Click to highlight ${esc(lbl)} in treemap">
+      <td><label class="wz-swpick" style="background:${col}" title="Pick color for ${esc(lbl)}"><input type="color" value="${col}" data-extc="${esc(x.ext)}" aria-label="Color for ${esc(lbl)}"></label></td>
+      <td class="mono"><b>${esc(lbl)}</b> <button type="button" class="link" data-wzextf="${esc(x.ext)}" title="Search all ${esc(lbl)} files" style="font-size:10.5px;margin-left:3px">↗</button></td>
+      <td><div class="wz-pbar"><i style="width:${Math.min(100,pc).toFixed(1)}%;background:${col}"></i><em>${pc.toFixed(pc<10?1:0)}%</em></div></td>
+      <td class="num">${fmtB(x[met])}</td>
+      <td class="num dim">${fmtN(x.f)}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="5" class="note" style="padding:10px">No matching file types.</td></tr>';
+}
+
+/* ---------- TAB 2: WIZTREE FILE VIEW (FULL SEARCH ACROSS ALL FILES) ---------- */
+function wzRenderFileView(pane){
+  const th=(k,label,num)=>`<th${num?' class="num"':''}><button type="button" data-wzfsort="${k}" class="${wz.fsort===k?'on':''}">${label}${wz.fsort===k?(wz.forder==='asc'?' ↑':' ↓'):''}</button></th>`;
+  pane.innerHTML=`
+    <div class="wz-fbar">
+      <input type="search" class="wz-fq" id="wzFq" value="${esc(wz.fq)}" placeholder="Search files (terms, *.mkv, wildcards, or regex)…" aria-label="Search filter">
+      <input type="search" class="wz-fexc" id="wzFexc" value="${esc(wz.fexc)}" placeholder="Exclude (e.g. *.tmp)" aria-label="Exclude filter">
+      <input type="text" id="wzFext" value="${esc(wz.fext)}" placeholder=".ext (mkv,mp4)" style="width:105px" aria-label="Extension filter">
+      <select id="wzFkind" aria-label="Item type"><option value="files" ${wz.fkind==='files'?'selected':''}>Files</option><option value="dirs" ${wz.fkind==='dirs'?'selected':''}>Folders</option><option value="all" ${wz.fkind==='all'?'selected':''}>Both</option></select>
+      <select id="wzFmin" aria-label="Minimum size">
+        <option value="0" ${!wz.fminSize?'selected':''}>Any size</option>
+        <option value="1048576" ${wz.fminSize===1048576?'selected':''}>&ge; 1 MB</option>
+        <option value="10485760" ${wz.fminSize===10485760?'selected':''}>&ge; 10 MB</option>
+        <option value="104857600" ${wz.fminSize===104857600?'selected':''}>&ge; 100 MB</option>
+        <option value="1073741824" ${wz.fminSize===1073741824?'selected':''}>&ge; 1 GB</option>
+        <option value="10737418240" ${wz.fminSize===10737418240?'selected':''}>&ge; 10 GB</option>
+      </select>
+      <select id="wzFage" aria-label="Older than">
+        <option value="0" ${!wz.fageDays?'selected':''}>Any age</option>
+        <option value="30" ${wz.fageDays===30?'selected':''}>Older than 30d</option>
+        <option value="180" ${wz.fageDays===180?'selected':''}>Older than 6m</option>
+        <option value="365" ${wz.fageDays===365?'selected':''}>Older than 1y</option>
+        <option value="1095" ${wz.fageDays===1095?'selected':''}>Older than 3y</option>
+      </select>
+      <label class="ck"><input type="checkbox" id="wzFpath" ${wz.fmatchPath?'checked':''}> Full path</label>
+      <label class="ck"><input type="checkbox" id="wzFreg" ${wz.fregex?'checked':''}> Regex</label>
+      ${wz.focusPath!=='/'?`<span class="wz-tag">In ${esc(wz.focusPath)} <button type="button" class="link" id="wzFscopeAll">×</button></span>`:''}
+      <button type="button" class="ghost sm" id="wzFreset">Reset</button>
+    </div>
+    <div class="wz-fsum" id="wzFsum">Searching…</div>
+    <div class="wz-scroll">
+      <table class="wz-tbl" aria-label="Search results">
+        <colgroup><col style="width:26%"><col style="width:32%"><col style="width:8%"><col style="width:10%"><col style="width:10%"><col style="width:8%"><col style="width:6%"></colgroup>
+        <thead><tr>${th('n','Name',false)}${th('p','Folder',false)}${th('ext','Ext',false)}${th('a','Allocated',true)}${th('s','Size',true)}${th('m','Modified',true)}<th class="num">% Drive</th></tr></thead>
+        <tbody id="wzFbody"></tbody>
+      </table>
+    </div>`;
+
+  const sched=()=>{clearTimeout(wz.ftimer);wz.foffset=0;wz.ftimer=setTimeout(wzRunSearch,150)};
+  $('#wzFq').oninput=e=>{wz.fq=e.target.value;sched()};
+  $('#wzFexc').oninput=e=>{wz.fexc=e.target.value;sched()};
+  $('#wzFext').oninput=e=>{wz.fext=e.target.value;sched()};
+  $('#wzFkind').onchange=e=>{wz.fkind=e.target.value;wz.foffset=0;wzRunSearch()};
+  $('#wzFmin').onchange=e=>{wz.fminSize=+e.target.value||0;wz.foffset=0;wzRunSearch()};
+  $('#wzFage').onchange=e=>{wz.fageDays=+e.target.value||0;wz.foffset=0;wzRunSearch()};
+  $('#wzFpath').onchange=e=>{wz.fmatchPath=e.target.checked;wz.foffset=0;wzRunSearch()};
+  $('#wzFreg').onchange=e=>{wz.fregex=e.target.checked;wz.foffset=0;wzRunSearch()};
+  const sa=$('#wzFscopeAll');if(sa)sa.onclick=()=>wzFocusDir('/');
+  $('#wzFreset').onclick=()=>{wz.fq='';wz.fexc='';wz.fext='';wz.fminSize=0;wz.fageDays=0;wz.fregex=false;wz.fkind='files';wz.foffset=0;wzRenderTop();wzRunSearch()};
+  pane.querySelectorAll('[data-wzfsort]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.wzfsort;
+    wz.forder=wz.fsort===k?(wz.forder==='desc'?'asc':'desc'):(k==='n'||k==='p'||k==='ext'?'asc':'desc');
+    wz.fsort=k;wz.foffset=0;wzRenderTop();wzRunSearch();
+  });
+  if(wz.fres)wzPaintSearch();
+}
+async function wzRunSearch(){
+  if(!wz.report)return;
+  wz.fbusy=true;const sum=$('#wzFsum');if(sum)sum.textContent='Searching…';
+  try{wz.fres=await wzFetchSearch()}catch(e){wz.fres={error:e.message}}
+  wz.fbusy=false;
+  wzPaintSearch();
+}
+function wzPaintSearch(){
+  const sum=$('#wzFsum'),tb=$('#wzFbody');if(!sum||!tb)return;
+  const r=wz.fres;
+  if(!r){sum.textContent='Enter a filter or browse all files.';tb.innerHTML='';return}
+  if(r.error){sum.innerHTML=`<span style="color:var(--bad)">Search error: ${esc(r.error)}</span>`;tb.innerHTML='';return}
+  const met=wz.prefs.metric==='s'?'s':'a',driveTot=met==='s'?r.rootTotalS:r.rootTotalA;
+  const showing=Math.min(r.offset+r.items.length,r.totalMatches);
+  sum.innerHTML=`<span><b>${fmtN(r.totalMatches)}</b> match${r.totalMatches===1?'':'es'}${r.capped?' (sorted top 100k)':''} · <b>${fmtB(r.totalAlloc)}</b> allocated (${fmtB(r.totalSize)} logical)</span>
+    <span class="grow"></span>
+    <span>Showing ${r.items.length?fmtN(r.offset+1)+'–'+fmtN(showing):'0'} of ${fmtN(r.totalMatches)}</span>
+    ${r.offset>0?'<button type="button" class="ghost sm" id="wzFprev">← Prev</button>':''}
+    ${showing<r.totalMatches?'<button type="button" class="ghost sm" id="wzFnext">Next →</button>':''}
+    ${r.items.length?'<button type="button" class="ghost sm" id="wzFcsv">Export matches CSV</button>':''}`;
+  const pr=$('#wzFprev');if(pr)pr.onclick=()=>{wz.foffset=Math.max(0,wz.foffset-r.limit);wzRunSearch()};
+  const nx=$('#wzFnext');if(nx)nx.onclick=()=>{wz.foffset+=r.limit;wzRunSearch()};
+  const ex=$('#wzFcsv');if(ex)ex.onclick=()=>{
+    const csv=['Path,Name,Extension,Allocated,Size,Modified',...r.items.map(it=>`"${it.path.replace(/"/g,'""')}","${it.name.replace(/"/g,'""')}","${it.ext}",${it.a},${it.s},"${fmtMod(it.m)}"`)].join('\r\n');
+    wzDownloadBlob(new Blob([csv],{type:'text/csv'}),`search-results-${new Date().toISOString().slice(0,10)}.csv`);
+  };
+
+  tb.innerHTML=r.items.map(it=>{
+    const col=it.kind==='dir'?'var(--accent)':extColor(it.ext),pct=driveTot>0?(it[met]/driveTot*100):0;
+    return `<tr data-wzp="${esc(it.path)}" data-wzdir="${esc(it.dir)}" class="${wz.selPath===it.path?'sel':''}">
+      <td><div class="wz-name"><i class="wz-dot" style="background:${col}"></i><span class="txt" title="${esc(it.name)}">${it.kind==='dir'?'<b>'+esc(it.name)+'/</b>':esc(it.name)}</span></div></td>
+      <td><button type="button" class="wz-pathbtn" data-wzjump="${esc(it.kind==='dir'?it.path:it.dir)}" title="Open folder in Tree View: ${esc(it.dir)}">${esc(it.dir)}</button></td>
+      <td class="mono dim">${it.kind==='dir'?'folder':it.ext?'.'+esc(it.ext):'(none)'}</td>
+      <td class="num">${fmtB(it.a)}</td><td class="num muted">${fmtB(it.s)}</td><td class="num dim">${fmtMod(it.m)}</td><td class="num dim">${pct.toFixed(pct<10?1:0)}%</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7" class="note" style="padding:14px">No files match your search filters.</td></tr>';
+
+  tb.onclick=e=>{
+    const jb=e.target.closest('[data-wzjump]');
+    if(jb){wzSetTab('tree');wzFocusDir(jb.dataset.wzjump);return}
+    const tr=e.target.closest('tr[data-wzp]');if(!tr)return;
+    wz.selPath=tr.dataset.wzp;
+    tb.querySelectorAll('tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');
+    wzDrawOverlay();wzUpdateStatus();
+  };
+  tb.oncontextmenu=e=>{
+    const tr=e.target.closest('tr[data-wzp]');if(!tr)return;
+    e.preventDefault();
+    const p=tr.dataset.wzp,dir=tr.dataset.wzdir||'/',ext=extName(p);
+    wzShowCtx(e.clientX,e.clientY,{kind:'file',path:p,dir,ext});
+  };
+}
+
+/* ---------- TAB 3: INSIGHTS & DUPLICATE FINDER ---------- */
+async function wzLoadInsights(){
+  const pane=$('#wzTopPane');if(!wz.report)return;
+  if(pane&&wz.tab==='insights')pane.innerHTML='<div class="wz-pad"><p class="note">Analyzing files, duplicates, age distribution and compression…</p></div>';
+  try{wz.insights=await wzFetchInsights()}catch(e){toast(`Insights failed (${e.message}).`)}
+  if(wz.tab==='insights')wzRenderTop();
+}
+function wzRenderInsightsView(pane){
+  const ins=wz.insights;
+  if(!ins){pane.innerHTML='<div class="wz-pad"><p class="note">Loading insights…</p></div>';return}
+  const t=ins.totals,dups=ins.duplicates;
+  let body='';
+  if(wz.insSub==='dups'){
+    body=dups.groups.length?`<p class="note">Files with identical byte size (&ge; 1 KB) across <b>${esc(ins.path)}</b>. Exact filename matches are flagged first — review before deleting.</p>`
+      +dups.groups.map(g=>`<div class="wz-dup-grp">
+        <div class="wz-dup-h"><i class="wz-dot" style="background:${extColor(g.ext)}"></i><b>${fmtB(g.s)}</b><span>× ${g.count} copies</span>${g.sameName?'<span class="wz-pill">Same filename</span>':'<span class="wz-tag">Same size</span>'}<span class="grow"></span><span class="mono" style="color:var(--warn)">Reclaimable: ${fmtB(g.waste)}</span></div>
+        <div class="wz-dup-files">${g.files.map(f=>`<div><button type="button" class="wz-pathbtn" data-wzinsgo="${esc(f.dir)}">${esc(f.path)}</button> <span class="dim">(${fmtMod(f.m)})</span></div>`).join('')}</div>
+      </div>`).join(''):'<div class="empty-state"><b>No duplicate candidates found</b><span>No two files (&ge; 1 KB) share the exact same byte size here.</span></div>';
+  }else if(wz.insSub==='largest'){
+    body=`<table class="wz-tbl"><colgroup><col style="width:28%"><col style="width:40%"><col style="width:11%"><col style="width:11%"><col style="width:10%"></colgroup>
+      <thead><tr><th>File</th><th>Folder</th><th class="num">Allocated</th><th class="num">Size</th><th class="num">Modified</th></tr></thead>
+      <tbody>${ins.topFiles.map(f=>`<tr><td><div class="wz-name"><i class="wz-dot" style="background:${extColor(f.ext)}"></i><span class="txt">${esc(f.name)}</span></div></td><td><button type="button" class="wz-pathbtn" data-wzinsgo="${esc(f.dir)}">${esc(f.dir)}</button></td><td class="num">${fmtB(f.a)}</td><td class="num muted">${fmtB(f.s)}</td><td class="num dim">${fmtMod(f.m)}</td></tr>`).join('')}</tbody></table>`;
+  }else if(wz.insSub==='folders'){
+    body=`<table class="wz-tbl"><colgroup><col style="width:48%"><col style="width:14%"><col style="width:14%"><col style="width:12%"><col style="width:12%"></colgroup>
+      <thead><tr><th>Folder (direct own files)</th><th class="num">Own Alloc</th><th class="num">Total Alloc</th><th class="num">Own Files</th><th class="num">Modified</th></tr></thead>
+      <tbody>${ins.topOwnDirs.map(d=>`<tr><td><button type="button" class="wz-pathbtn" data-wzinsgo="${esc(d.path)}"><b>${esc(d.path)}</b></button></td><td class="num">${fmtB(d.ownA)}</td><td class="num muted">${fmtB(d.totalA)}</td><td class="num dim">${fmtN(d.ownF)}</td><td class="num dim">${fmtMod(d.m)}</td></tr>`).join('')}</tbody></table>`;
+  }else if(wz.insSub==='age'){
+    const maxA=Math.max(1,...ins.ageBuckets.map(b=>b.a));
+    const ageCols=['#4ec970','#36cfc9','#4ea1f3','#a86bf5','#f29e38','#e05a5a','#6c7a8d'];
+    body=`<div class="subsec"><div class="subsec-h"><h4>Disk Usage by File Age (Last Modified)</h4><span class="note">Great for spotting cold data to archive onto offline RAID pools</span></div>
+      ${ins.ageBuckets.map((b,i)=>`<div class="wz-age-row"><b>${esc(b.label)}</b><div class="wz-pbar" style="height:20px"><i style="width:${(b.a/maxA*100).toFixed(1)}%;background:${ageCols[i]}"></i><em>${pctTxt(b.a,t.a)}</em></div><span class="mono" style="text-align:right">${fmtB(b.a)}</span><span class="mono dim" style="text-align:right">${fmtN(b.f)} files</span></div>`).join('')}</div>`;
+  }else if(wz.insSub==='comp'){
+    body=`<div class="us-cols">
+      <section class="subsec"><div class="subsec-h"><h4>Top Compressed Folders</h4><span class="note">Logical size &gt; On-disk allocated</span></div>
+        ${ins.compression.dirs.length?ins.compression.dirs.slice(0,25).map(d=>`<div class="usl-r"><i class="sw" style="background:var(--ok)"></i><span><button type="button" data-wzinsgo="${esc(d.path)}">${esc(d.path)}</button></span><span class="mono" style="color:var(--ok)">-${fmtB(d.saved)}</span><span class="mono dim">${d.ratio}×</span></div>`).join(''):'<p class="note">No significant compression savings detected.</p>'}</section>
+      <section class="subsec"><div class="subsec-h"><h4>Top Compressed File Types</h4></div>
+        ${ins.compression.types.length?ins.compression.types.slice(0,25).map(x=>`<div class="usl-r"><i class="sw" style="background:${extColor(x.ext)}"></i><span class="mono">${esc(x.ext?'.'+x.ext:'(no ext)')}</span><span class="mono" style="color:var(--ok)">-${fmtB(x.saved)}</span><span class="mono dim">${x.ratio}×</span></div>`).join(''):'<p class="note">No significant compression savings detected.</p>'}</section></div>`;
+  }
+
+  pane.innerHTML=`<div class="wz-pad">
+    <div class="wz-kpis">
+      <div class="stat"><span>Allocated</span><b>${fmtB(t.a)}</b><small>${fmtB(t.s)} logical</small></div>
+      <div class="stat"><span>Compression Saved</span><b style="color:var(--ok)">${fmtB(t.saved)}</b><small>${t.ratio}× effective ratio</small></div>
+      <div class="stat"><span>Potential Duplicates</span><b style="color:${dups.totalWaste>0?'var(--warn)':'var(--ink)'}">${fmtB(dups.totalWaste)}</b><small>${fmtN(dups.groups.length)} size groups</small></div>
+      <div class="stat"><span>Items in Scope</span><b>${fmtN(t.f)}</b><small>in ${fmtN(t.d)} folders (${esc(ins.path)})</small></div>
+    </div>
+    <div class="seg" role="group" aria-label="Insight category" style="justify-self:start">
+      <button type="button" data-inssub="dups" aria-pressed="${wz.insSub==='dups'}">Duplicate Finder (${dups.groups.length})</button>
+      <button type="button" data-inssub="largest" aria-pressed="${wz.insSub==='largest'}">Largest Files</button>
+      <button type="button" data-inssub="folders" aria-pressed="${wz.insSub==='folders'}">Heaviest Folders</button>
+      <button type="button" data-inssub="age" aria-pressed="${wz.insSub==='age'}">File Age</button>
+      <button type="button" data-inssub="comp" aria-pressed="${wz.insSub==='comp'}">Compression</button>
+    </div>
+    ${body}
+  </div>`;
+  pane.querySelectorAll('[data-inssub]').forEach(b=>b.onclick=()=>{wz.insSub=b.dataset.inssub;wzRenderTop()});
+  pane.querySelectorAll('[data-wzinsgo]').forEach(b=>b.onclick=()=>{wzSetTab('tree');wzFocusDir(b.dataset.wzinsgo)});
+}
+
+/* ---------- TAB 4: SAVED REPORTS (OFFLINE RAID ARCHIVES) + SCAN COMPARE ---------- */
+function wzRenderArchives(pane){
+  const scans=wzAllScans();
+  const roots=(SERVER&&fsSt&&fsSt.roots||[]).filter(r=>r.last);
+  const cmpOpts=[
+    ...roots.map(r=>({val:'root:'+r.name,lbl:`[LIVE] ${r.name} (${fmtB(r.last.alloc)})`})),
+    ...scans.map(sc=>({val:(sc._local?'local:':'scan:')+sc.id,lbl:`[SAVED] ${sc.name} (${fmtDateShort(sc.scannedAt)})`}))
+  ];
+  if(!wz.cmpA&&cmpOpts.length>=2)wz.cmpA=cmpOpts[1].val;
+  if(!wz.cmpB&&cmpOpts.length>=1)wz.cmpB=cmpOpts[0].val;
+
+  let cmpHtml='';
+  if(cmpOpts.length>=2){
+    const cr=wz.cmpRes;
+    cmpHtml=`<section class="subsec">
+      <div class="subsec-h"><h4>Compare Two Scans (Diff)</h4><span class="note">See which folders and file types grew, shrank, were added, or removed</span></div>
+      <div class="tools">
+        <label class="note">Baseline (A) <select id="wzCmpA">${cmpOpts.map(o=>`<option value="${esc(o.val)}" ${o.val===wz.cmpA?'selected':''}>${esc(o.lbl)}</option>`).join('')}</select></label>
+        <label class="note">Compare (B) <select id="wzCmpB">${cmpOpts.map(o=>`<option value="${esc(o.val)}" ${o.val===wz.cmpB?'selected':''}>${esc(o.lbl)}</option>`).join('')}</select></label>
+        <button type="button" class="primary sm" id="wzCmpRun" ${wz.cmpBusy?'disabled':''}>${wz.cmpBusy?'Comparing…':'Compare'}</button>
+      </div>
+      ${cr?`<div class="wz-kpis">
+        <div class="stat"><span>Allocated Delta</span><b class="${cr.delta.a>0?'wz-delta-pos':'wz-delta-neg'}">${fmtSignedB(cr.delta.a)}</b><small>${fmtB(cr.a.totals.a)} → ${fmtB(cr.b.totals.a)}</small></div>
+        <div class="stat"><span>Logical Delta</span><b class="${cr.delta.s>0?'wz-delta-pos':'wz-delta-neg'}">${fmtSignedB(cr.delta.s)}</b><small>${fmtB(cr.a.totals.s)} → ${fmtB(cr.b.totals.s)}</small></div>
+        <div class="stat"><span>Files Delta</span><b>${cr.delta.f>0?'+':''}${fmtN(cr.delta.f)}</b><small>${fmtN(cr.a.totals.f)} → ${fmtN(cr.b.totals.f)}</small></div>
+        <div class="stat"><span>Changed Folders</span><b>${fmtN(cr.totalFolderChanges)}</b><small>showing top ${cr.folders.length}</small></div>
+      </div>
+      ${cr.folders.length?`<div style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="wz-tbl"><colgroup><col style="width:44%"><col style="width:10%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:10%"></colgroup>
+        <thead><tr><th>Folder</th><th>Change</th><th class="num">Before (A)</th><th class="num">After (B)</th><th class="num">Delta</th><th class="num">Files Δ</th></tr></thead>
+        <tbody>${cr.folders.map(f=>`<tr><td class="mono">${esc(f.path)}</td><td><span class="wz-tag">${esc(f.status)}</span></td><td class="num dim">${fmtB(f.aA)}</td><td class="num">${fmtB(f.aB)}</td><td class="num ${f.deltaA>0?'wz-delta-pos':'wz-delta-neg'}"><b>${fmtSignedB(f.deltaA)}</b></td><td class="num dim">${f.deltaF>0?'+':''}${fmtN(f.deltaF)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">No folder differences found between these two scans.</p>'}`:''}
+    </section>`;
+  }
+
+  pane.innerHTML=`<div class="wz-pad">
+    <div class="us-top">
+      <div><h3 style="font-size:22px">Saved Scan Reports &amp; Offline RAID Library</h3><p class="note">Verbose full-tree archives stored ${SERVER?'permanently on your DriveShelf server':'in this browser'}. Disconnect a RAID array, import another one, and keep every file searchable and visualizable here.</p></div>
+      <span class="grow"></span>
+      <button type="button" class="primary sm" id="wzArchImp">+ Import Report / WizTree CSV…</button>
+      ${wz.report&&wz.source.startsWith('root:')?'<button type="button" class="sm" id="wzArchSaveCur">Save Current Live Scan…</button>':''}
+    </div>
+    ${scans.length?`<div class="wz-cards">${scans.map(sc=>{
+      const srcVal=(sc._local?'local:':'scan:')+sc.id,isCur=wz.source===srcVal;
+      return `<article class="wz-acard${isCur?' active':''}">
+        <div class="wz-acard-h"><div><h4>${esc(sc.name)}</h4><div class="note mono">${sc.pool?`Pool: <b>${esc(sc.pool)}</b> · `:''}Root: ${esc(sc.root)} · ${esc(fmtDateShort(sc.scannedAt))}</div></div>
+          <span class="wz-pill">${sc._local?'Local':'Saved'}</span></div>
+        <div class="wz-kpis" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat"><span>Allocated</span><b>${fmtB(sc.totals&&sc.totals.alloc)}</b></div>
+          <div class="stat"><span>Files</span><b>${fmtN(sc.totals&&sc.totals.files)}</b></div>
+          <div class="stat"><span>Folders</span><b>${fmtN(sc.totals&&sc.totals.dirs)}</b></div>
+        </div>
+        ${sc.hasPoolInfo?`<div class="wz-drives-box"><span class="mono"><b>RAID hardware snapshot attached</b> · ${sc.poolDrives||0} drive${sc.poolDrives===1?'':'s'} recorded</span></div>`:''}
+        ${sc.notes?`<p class="note" style="white-space:pre-wrap;max-height:4.5em;overflow:auto">${esc(sc.notes)}</p>`:''}
+        ${sc.tags&&sc.tags.length?`<div class="wz-tags">${sc.tags.map(t=>`<span class="wz-tag">${esc(t)}</span>`).join('')}</div>`:''}
+        <div class="tools">
+          <button type="button" class="primary sm" data-archopen="${esc(srcVal)}">Open in WizTree</button>
+          <button type="button" class="ghost sm" data-archedit="${esc(sc.id)}" data-archloc="${sc._local?'1':''}">Edit</button>
+          <button type="button" class="ghost sm" data-archexp="${esc(srcVal)}">Export…</button>
+          <span class="grow"></span>
+          ${sc.archiveBytes?`<span class="dim mono" style="font-size:11px">${fmtB(sc.archiveBytes)}</span>`:''}
+          <button type="button" class="icon-btn ghost del" data-archdel="${esc(sc.id)}" data-archloc="${sc._local?'1':''}" title="Delete archive">${XI}</button>
+        </div>
+      </article>`;
+    }).join('')}</div>`:`<div class="empty-state"><b>No saved reports yet</b><span>Scan a mounted pool and click <b>Save Report…</b> to preserve its full file tree, file types, custom colors, ZFS datasets, and physical RAID drive serials permanently — or import an existing .dsscan.json or WizTree .csv file.</span></div>`}
+    ${cmpHtml}
+  </div>`;
+
+  $('#wzArchImp').onclick=()=>$('#wzImportFile').click();
+  const scBtn=$('#wzArchSaveCur');if(scBtn)scBtn.onclick=wzOpenSaveModal;
+  pane.querySelectorAll('[data-archopen]').forEach(b=>b.onclick=()=>{wz.tab='tree';wzLoadSource(b.dataset.archopen,true)});
+  pane.querySelectorAll('[data-archedit]').forEach(b=>b.onclick=()=>wzOpenEditScanModal(b.dataset.archedit,!!b.dataset.archloc));
+  pane.querySelectorAll('[data-archexp]').forEach(b=>b.onclick=e=>wzOpenExportMenu(e.currentTarget,b.dataset.archexp));
+  pane.querySelectorAll('[data-archdel]').forEach(b=>b.onclick=async ()=>{
+    const id=b.dataset.archdel,isLoc=!!b.dataset.archloc;
+    if(!confirm('Delete this saved scan report permanently?'))return;
+    if(isLoc){await wzDelLocalScan(id)}
+    else{try{await nasApi('DELETE','api/files/scans/'+encodeURIComponent(id))}catch(e){toast(`Delete failed (${e.message}).`);return}}
+    if(wz.source===(isLoc?'local:':'scan:')+id){wz.source=wzPickDefaultSource();wz.report=null;wz.scanDetail=null}
+    if(SERVER)await fsLoad();else{renderNav();wzSyncToolbar();wzRenderTop()}
+    toast('Deleted saved scan report.');
+  });
+  const ca=$('#wzCmpA'),cb=$('#wzCmpB'),cr=$('#wzCmpRun');
+  if(ca)ca.onchange=e=>{wz.cmpA=e.target.value};
+  if(cb)cb.onchange=e=>{wz.cmpB=e.target.value};
+  if(cr)cr.onclick=wzRunCompare;
+}
+async function wzRunCompare(){
+  if(!wz.cmpA||!wz.cmpB){toast('Pick two scans to compare.');return}
+  wz.cmpBusy=true;wzRenderTop();
+  try{
+    if(wz.cmpA.startsWith('local:')&&wz.cmpB.startsWith('local:')){
+      wz.cmpRes=wzLocalCompare(wzGetLocalDoc(wz.cmpA),wzGetLocalDoc(wz.cmpB));
+    }else if(!wz.cmpA.startsWith('local:')&&!wz.cmpB.startsWith('local:')){
+      wz.cmpRes=await nasApi('GET',`api/files/compare?a=${encodeURIComponent(wz.cmpA)}&b=${encodeURIComponent(wz.cmpB)}`);
+    }else{toast('Compare works between two server scans or two local scans.');wz.cmpRes=null}
+  }catch(e){toast(`Compare failed (${e.message}).`);wz.cmpRes=null}
+  wz.cmpBusy=false;wzRenderTop();
+}
+
+/* ---------- TAB 5: ZFS DATASETS FULL VIEW ---------- */
+function wzRenderDatasets(pane){
+  pane.innerHTML=`<div class="wz-pad" id="wzDsWrap">${usDsHtml(true)}</div>`;
+  const w=$('#wzDsWrap');
+  w.onclick=e=>{
+    const b=e.target.closest('button,[data-tm]');if(!b)return;
+    const d=b.dataset;
+    if(b.id==='wzDsRefresh'||b.id==='usFetch'){usRefresh(false);return}
+    if(b.id==='usPaste'){openImport('paste');return}
+    if(b.id==='usConnect'||b.id==='usSettings'){nasEdit={};openSettings('data');return}
+    if(d.usnode!=null){usNode=d.usnode;wzRenderTop();wzDrawDsMap();return}
+    if(d.usx){if(usOpen.has(d.usx))usOpen.delete(d.usx);else usOpen.add(d.usx);wzRenderTop();wzDrawDsMap();return}
+    if(d.ussort){const k=d.ussort;usSort=usSort.k===k?{k,d:-usSort.d}:{k,d:k==='name'?1:-1};wzRenderTop();wzDrawDsMap();return}
+    if(d.usfiles!=null){wz.tab='tree';wzLoadSource('root:'+d.usroot,true).then(()=>wzFocusDir(d.usfiles));return}
+    if(d.tm!=null){usNode=d.tm;wzRenderTop();wzDrawDsMap()}
+  };
+  const hsel=$('#wzUsHost');if(hsel)hsel.onchange=e=>usRefresh(false,e.target.value);
+  requestAnimationFrame(wzDrawDsMap);
+}
+function wzDrawDsMap(){
+  const m=$('#wzDsMap');if(!m||!US)return;
+  const W=m.clientWidth,H=m.clientHeight;if(!W||!H)return;
+  const cur=usCur(),items=cur?dsItems(cur.n,null,0):usPoolItems();
+  m.innerHTML=items.some(i=>i.v>0)?tmHtml(items,W,H,3):'<div class="tm-empty">Nothing uses space here.</div>';
+}
+
+/* ---------- WIZTREE HIGH-PERFORMANCE CANVAS CUSHION TREEMAP ---------- */
+const AGE_COLS=['#4ec970','#36cfc9','#4ea1f3','#a86bf5','#f29e38','#e05a5a','#6c7a8d'];
+function wzAgeColor(mSec){
+  if(!mSec)return AGE_COLS[6];
+  const days=(Date.now()/1000-mSec)/86400;
+  return days<=7?AGE_COLS[0]:days<=30?AGE_COLS[1]:days<=180?AGE_COLS[2]:days<=365?AGE_COLS[3]:days<=1095?AGE_COLS[4]:AGE_COLS[5];
+}
+async function wzLoadTreemap(){
+  if(!wz.report){wz.tmData=null;wzDrawTreemap(true);return}
+  try{wz.tmData=await wzFetchTreemap(wz.focusPath)}catch(e){wz.tmData=null}
+  wzDrawTreemap(true);
+}
+function wzHexRgb(hex){
+  if(!hex||hex[0]!=='#'||hex.length!==7)return [120,140,165];
+  return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
+}
+// True van Wijk cushion shading into a 32-bit pixel buffer (looks just like WizTree!)
+function wzShadeCushion(px32,W,H,x0,y0,x1,y1,rgb,dimmed,strength){
+  const ix0=Math.max(0,Math.floor(x0)),iy0=Math.max(0,Math.floor(y0)),ix1=Math.min(W,Math.floor(x1)),iy1=Math.min(H,Math.floor(y1));
+  const rw=ix1-ix0,rh=iy1-iy0;if(rw<=0||rh<=0)return;
+  let r=rgb[0],g=rgb[1],b=rgb[2];
+  if(dimmed){const l=r*.299+g*.587+b*.114;r=(r*.25+l*.75)*.28;g=(g*.25+l*.75)*.28;b=(b*.25+l*.75)*.28}
+  // Fast fill for tiny 1-2px rectangles
+  if(rw<=2||rh<=2){
+    const c=(255<<24)|(Math.min(255,Math.round(b*.82))<<16)|(Math.min(255,Math.round(g*.82))<<8)|Math.min(255,Math.round(r*.82));
+    for(let y=iy0;y<iy1;y++){const row=y*W;for(let x=ix0;x<ix1;x++)px32[row+x]=c}
+    return;
+  }
+  const invW=2/rw,invH=2/rh,s=strength||0.82;
+  const lx=-0.38,ly=-0.46,lz=0.80; // Classic top-left WizTree lighting
+  for(let y=iy0;y<iy1;y++){
+    const ny=(y-iy0)*invH-1,dy=-s*ny,dy2=dy*dy,row=y*W;
+    const isEdgeY=(y===iy0||y===iy1-1);
+    for(let x=ix0;x<ix1;x++){
+      if(isEdgeY||x===ix0||x===ix1-1){
+        // Crisp subtle 1px border
+        px32[row+x]=(255<<24)|(Math.round(b*.32)<<16)|(Math.round(g*.32)<<8)|Math.round(r*.32);
+        continue;
+      }
+      const nx=(x-ix0)*invW-1,dx=-s*nx;
+      const invLen=1/Math.sqrt(dx*dx+dy2+1);
+      const dot=(-dx*lx-dy*ly+lz)*invLen;
+      const lit=0.34+0.78*(dot>0?dot:0);
+      const R=r*lit,G=g*lit,B=b*lit;
+      px32[row+x]=(255<<24)|((B>255?255:B|0)<<16)|((G>255?255:G|0)<<8)|(R>255?255:R|0);
+    }
+  }
+}
+function wzShadeFlat(px32,W,H,x0,y0,x1,y1,rgb,dimmed){
+  const ix0=Math.max(0,Math.floor(x0)),iy0=Math.max(0,Math.floor(y0)),ix1=Math.min(W,Math.floor(x1)),iy1=Math.min(H,Math.floor(y1));
+  if(ix1<=ix0||iy1<=iy0)return;
+  let r=rgb[0],g=rgb[1],b=rgb[2];
+  if(dimmed){const l=r*.299+g*.587+b*.114;r=(r*.25+l*.75)*.28;g=(g*.25+l*.75)*.28;b=(b*.25+l*.75)*.28}
+  const fill=(255<<24)|((b|0)<<16)|((g|0)<<8)|(r|0);
+  const edge=(255<<24)|((b*.45|0)<<16)|((g*.45|0)<<8)|(r*.45|0);
+  for(let y=iy0;y<iy1;y++){
+    const row=y*W,ey=(y===iy0||y===iy1-1);
+    for(let x=ix0;x<ix1;x++)px32[row+x]=(ey||x===ix0||x===ix1-1)?edge:fill;
+  }
+}
+
+let wzLastW=0,wzLastH=0;
+function wzDrawTreemap(force){
+  const wrap=$('#wzTmWrap'),cv=$('#wzCanvas'),emp=$('#wzTmEmpty');
+  if(!wrap||!cv)return;
+  const W=wrap.clientWidth,H=wrap.clientHeight;
+  if(!W||!H)return;
+  if(!force&&W===wzLastW&&H===wzLastH)return;
+  wzLastW=W;wzLastH=H;
+
+  // Update treemap toolbar indicators
+  $('#wzTmPath').textContent=(wz.report?wz.report.root:'')+wz.focusPath;
+  $('#wzTmUp').hidden=wz.focusPath==='/';
+  $('#wzTmReset').hidden=wz.focusPath==='/';
+  const hlEl=$('#wzTmHl');
+  if(wz.hlExt!==null){
+    hlEl.hidden=false;
+    hlEl.innerHTML=`<span class="wz-pill"><i class="wz-dot" style="background:${extColor(wz.hlExt)}"></i>${esc(wz.hlExt?'.'+wz.hlExt:'(no ext)')} <button type="button" class="link" id="wzTmClrHl" style="color:inherit;margin-left:3px">×</button></span>`;
+    $('#wzTmClrHl').onclick=()=>{wz.hlExt=null;wzRenderTop();wzDrawTreemap(true)};
+  }else hlEl.hidden=true;
+
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.floor(W*dpr);cv.height=Math.floor(H*dpr);
+  if(!wz.baseCanvas)wz.baseCanvas=document.createElement('canvas');
+  wz.baseCanvas.width=W;wz.baseCanvas.height=H; // 1x logical pixel buffer for crisp fast cushion shading
+
+  const ctx=cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  wz.tmRects=[];wz.tmFolders=[];
+
+  const td=wz.tmData;
+  if(!td||!td.node||!(td.total>0)){
+    emp.hidden=false;$('#wzTmInfo').textContent='';return;
+  }
+  emp.hidden=true;
+
+  const bctx=wz.baseCanvas.getContext('2d');
+  const img=bctx.createImageData(W,H);
+  const px32=new Uint32Array(img.data.buffer);
+  px32.fill(0xff100c09); // dark well bg
+
+  const met=td.metric==='s'?'s':'a';
+  const cushion=wz.prefs.tmStyle==='cushion';
+  const colorMode=wz.prefs.tmColor;
+  const showBorders=wz.prefs.tmBorders;
+  const showLabels=wz.prefs.tmLabels;
+  const basePrefix=td.path==='/'?'':td.path;
+
+  const lay=(node,pathPrefix,x,y,w,h,depth,folderCol)=>{
+    if(w<1.5||h<1.5)return;
+    const items=[];
+    if(node.k)for(let i=0;i<node.k.length;i++){
+      const k=node.k[i],v=k[met];if(!(v>0))continue;
+      const c=depth===0?PALETTE[i%8]:mixc(folderCol||PALETTE[i%8],i%2?'#ffffff':'#000000',.12);
+      items.push({kind:'dir',v,k,c,path:pathPrefix+'/'+k.n});
+    }
+    if(node.t)for(const f of node.t){
+      const v=met==='s'?f[2]:f[1];if(!(v>0))continue;
+      const ext=f[4]!=null?f[4]:extName(f[0]);
+      items.push({kind:'file',v,f,ext,path:pathPrefix+'/'+f[0]});
+    }
+    if(node.o){
+      const v=met==='s'?node.o[1]:node.o[0];
+      if(v>0)items.push({kind:'other',v,o:node.o,path:pathPrefix});
+    }
+    if(!items.length)return;
+    items.sort((a,b)=>b.v-a.v);
+
+    const rects=squarify(items,x,y,w,h);
+    for(const r of rects){
+      if(r.w<1||r.h<1)continue;
+      const it=r.it;
+      if(it.kind==='dir'){
+        const k=it.k;
+        const hasKids=(k.k&&k.k.length)||(k.t&&k.t.length);
+        const pad=showBorders&&r.w>=10&&r.h>=10?1:0;
+        const hdr=showLabels&&hasKids&&r.w>=56&&r.h>=34&&depth<3?14:0;
+        if(hasKids&&r.w>=4&&r.h>=4){
+          wz.tmFolders.push({x:r.x,y:r.y,w:r.w,h:r.h,name:k.n,path:it.path,a:k.a,s:k.s,f:k.f,d:k.d,m:k.m,depth,hdr});
+          lay(k,it.path,r.x+pad,r.y+pad+hdr,r.w-pad*2,r.h-pad*2-hdr,depth+1,it.c);
+        }else{
+          const col=colorMode==='age'?wzAgeColor(k.m):it.c;
+          const dim=wz.hlExt!==null;
+          (cushion?wzShadeCushion:wzShadeFlat)(px32,W,H,r.x,r.y,r.x+r.w,r.y+r.h,wzHexRgb(col),dim,0.7);
+          wz.tmRects.push({x:r.x,y:r.y,w:r.w,h:r.h,kind:'dir',name:k.n,dir:pathPrefix||'/',path:it.path,a:k.a,s:k.s,f:k.f,d:k.d,m:k.m,ext:'',color:col});
+        }
+      }else if(it.kind==='file'){
+        const f=it.f,ext=it.ext;
+        const col=colorMode==='folder'?(folderCol||PALETTE[depth%8]):colorMode==='age'?wzAgeColor(f[3]):extColor(ext);
+        const dim=wz.hlExt!==null&&wz.hlExt!==ext;
+        (cushion?wzShadeCushion:wzShadeFlat)(px32,W,H,r.x,r.y,r.x+r.w,r.y+r.h,wzHexRgb(col),dim,0.88);
+        wz.tmRects.push({x:r.x,y:r.y,w:r.w,h:r.h,kind:'file',name:f[0],dir:pathPrefix||'/',path:it.path,a:f[1],s:f[2],m:f[3]||0,ext,color:col});
+      }else{
+        const col=colorMode==='folder'?(folderCol||'#64748b'):'#6b7b90';
+        const dim=wz.hlExt!==null;
+        (cushion?wzShadeCushion:wzShadeFlat)(px32,W,H,r.x,r.y,r.x+r.w,r.y+r.h,wzHexRgb(col),dim,0.55);
+        wz.tmRects.push({x:r.x,y:r.y,w:r.w,h:r.h,kind:'other',name:`${fmtN(it.o[2])} smaller files`,dir:pathPrefix||'/',path:pathPrefix||'/',a:it.o[0],s:it.o[1],m:0,ext:'',color:col});
+      }
+    }
+  };
+  lay(td.node,basePrefix,0,0,W,H,0,null);
+  bctx.putImageData(img,0,0);
+
+  // Draw folder outlines & crisp labels onto baseCanvas
+  if(showBorders){
+    bctx.lineWidth=1;
+    for(const f of wz.tmFolders){
+      bctx.strokeStyle=f.depth===0?'rgba(255,255,255,.32)':'rgba(0,0,0,.65)';
+      bctx.strokeRect(Math.floor(f.x)+.5,Math.floor(f.y)+.5,Math.max(0,Math.floor(f.w)-1),Math.max(0,Math.floor(f.h)-1));
+      if(f.hdr){
+        bctx.fillStyle='rgba(10,14,19,.86)';
+        bctx.fillRect(Math.floor(f.x)+1,Math.floor(f.y)+1,Math.max(0,Math.floor(f.w)-2),f.hdr);
+        bctx.fillStyle='#e8eef5';bctx.font='600 10.5px "IBM Plex Sans",sans-serif';
+        bctx.save();bctx.beginPath();bctx.rect(f.x+3,f.y,Math.max(0,f.w-6),f.hdr+2);bctx.clip();
+        bctx.fillText(`${f.name} (${fmtB(met==='s'?f.s:f.a)})`,f.x+4,f.y+11);
+        bctx.restore();
+      }
+    }
+  }
+  if(showLabels){
+    bctx.font='600 10.5px "IBM Plex Sans",sans-serif';
+    for(const r of wz.tmRects){
+      if(r.w<52||r.h<16)continue;
+      bctx.save();bctx.beginPath();bctx.rect(r.x+2,r.y+1,r.w-4,r.h-2);bctx.clip();
+      bctx.fillStyle='rgba(0,0,0,.68)';bctx.fillText(r.name,r.x+5,r.y+12);
+      bctx.fillStyle='#f8fafc';bctx.fillText(r.name,r.x+4,r.y+11);
+      bctx.restore();
+    }
+  }
+  $('#wzTmInfo').textContent=`${fmtN(wz.tmRects.length)} blocks`;
+  wzDrawOverlay();
+}
+
+function wzDrawOverlay(){
+  const cv=$('#wzCanvas');if(!cv||!wz.baseCanvas||!wzLastW||!wzLastH)return;
+  const ctx=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.drawImage(wz.baseCanvas,0,0,wzLastW,wzLastH);
+
+  // Selection highlight
+  if(wz.selPath){
+    const s=wz.tmRects.find(r=>r.path===wz.selPath)||wz.tmFolders.find(f=>f.path===wz.selPath);
+    if(s){
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
+      ctx.strokeRect(s.x+1,s.y+1,Math.max(1,s.w-2),Math.max(1,s.h-2));
+      ctx.strokeStyle='#f4ab3e';ctx.lineWidth=1;
+      ctx.strokeRect(s.x+2.5,s.y+2.5,Math.max(1,s.w-5),Math.max(1,s.h-5));
+    }
+  }
+  // Hover highlight
+  const h=wz.hoverItem;
+  if(h){
+    ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(h.x,h.y,h.w,h.h);
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.strokeRect(h.x+.75,h.y+.75,Math.max(1,h.w-1.5),Math.max(1,h.h-1.5));
+  }
+}
+
+function wzHitTest(mx,my){
+  for(let i=wz.tmRects.length-1;i>=0;i--){
+    const r=wz.tmRects[i];
+    if(mx>=r.x&&mx<=r.x+r.w&&my>=r.y&&my<=r.y+r.h)return r;
+  }
+  for(let i=wz.tmFolders.length-1;i>=0;i--){
+    const f=wz.tmFolders[i];
+    if(mx>=f.x&&mx<=f.x+f.w&&my>=f.y&&my<=f.y+f.h)return {...f,kind:'dir',dir:f.path.slice(0,f.path.lastIndexOf('/'))||'/',ext:'',color:PALETTE[f.depth%8]};
+  }
+  return null;
+}
+function wzCanvasMove(e){
+  const r=e.currentTarget.getBoundingClientRect(),hit=wzHitTest(e.clientX-r.left,e.clientY-r.top);
+  wz.hoverItem=hit;wzDrawOverlay();wzUpdateStatus();
+  const tip=$('#wzTip');
+  if(!hit){tip.hidden=true;return}
+  const driveTot=wz.report?(wz.prefs.metric==='s'?wz.report.totals.size:wz.report.totals.alloc):0;
+  tip.hidden=false;
+  tip.innerHTML=`<b>${esc(hit.path)}</b><small>${fmtB(hit.a)} allocated · ${fmtB(hit.s)} logical · ${pctTxt(wz.prefs.metric==='s'?hit.s:hit.a,driveTot)}${hit.m?' · '+fmtMod(hit.m):''}</small>`;
+  const tw=tip.offsetWidth,th=tip.offsetHeight;
+  tip.style.left=clamp(e.clientX+14,8,window.innerWidth-tw-8)+'px';
+  tip.style.top=clamp(e.clientY-th-12,8,window.innerHeight-th-8)+'px';
+}
+async function wzCanvasClick(e){
+  wzCloseCtx();
+  const r=e.currentTarget.getBoundingClientRect(),hit=wzHitTest(e.clientX-r.left,e.clientY-r.top);
+  if(!hit)return;
+  await wzRevealPath(hit.path);
+  wzDrawOverlay();wzUpdateStatus();
+}
+function wzCanvasDblClick(e){
+  const r=e.currentTarget.getBoundingClientRect(),hit=wzHitTest(e.clientX-r.left,e.clientY-r.top);
+  if(!hit)return;
+  const target=hit.kind==='dir'?hit.path:hit.dir;
+  if(target&&target!==wz.focusPath)wzFocusDir(target);
+}
+function wzCloseCtx(){if(wz.ctxEl){wz.ctxEl.remove();wz.ctxEl=null}}
+function wzShowCtx(cx,cy,hit){
+  wzCloseCtx();
+  const m=document.createElement('div');m.className='wz-ctx';
+  const zTarget=hit.kind==='dir'?hit.path:hit.dir;
+  m.innerHTML=`
+    <button type="button" data-c="zoom">Zoom into folder <span class="dim mono">${esc(zTarget.split('/').pop()||'/')}</span></button>
+    <button type="button" data-c="searchdir">Search inside this folder</button>
+    ${wz.focusPath!=='/'?'<button type="button" data-c="up">↑ Zoom up one level</button><button type="button" data-c="reset">Reset zoom to root</button>':''}
+    <div class="sep"></div>
+    ${hit.kind==='file'?`<button type="button" data-c="hlext">Highlight all ${esc(hit.ext?'.'+hit.ext:'(no ext)')} files</button><button type="button" data-c="searchext">Search all ${esc(hit.ext?'.'+hit.ext:'(no ext)')} in File View</button><button type="button" data-c="color">Change color for ${esc(hit.ext?'.'+hit.ext:'(no ext)')}…</button><div class="sep"></div>`:''}
+    <button type="button" data-c="copy">Copy full path</button>`;
+  document.body.appendChild(m);wz.ctxEl=m;
+  m.style.left=clamp(cx,8,window.innerWidth-m.offsetWidth-8)+'px';
+  m.style.top=clamp(cy,8,window.innerHeight-m.offsetHeight-8)+'px';
+  m.onclick=ev=>{
+    const b=ev.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;wzCloseCtx();
+    if(c==='zoom'){if(wz.tab!=='tree')wz.tab='tree';wzFocusDir(zTarget)}
+    else if(c==='searchdir'){wz.focusPath=zTarget;wz.foffset=0;wzSetTab('files');wzRunSearch()}
+    else if(c==='up'){const ps=wz.focusPath.split('/').filter(Boolean);ps.pop();wzFocusDir(ps.length?'/'+ps.join('/'):'/')}
+    else if(c==='reset')wzFocusDir('/');
+    else if(c==='hlext'){wz.hlExt=hit.ext;wzRenderTop();wzDrawTreemap(true)}
+    else if(c==='searchext'){wz.fext=hit.ext||'(none)';wz.fq='';wz.foffset=0;wzSetTab('files');wzRunSearch()}
+    else if(c==='color')wzOpenColorModal(hit.ext);
+    else if(c==='copy'){try{navigator.clipboard.writeText((wz.report?wz.report.root:'')+hit.path);toast('Path copied.')}catch(err){toast(hit.path)}}
+  };
+  setTimeout(()=>document.addEventListener('pointerdown',ev=>{if(wz.ctxEl&&!wz.ctxEl.contains(ev.target))wzCloseCtx()},{once:true,capture:true}),0);
+}
+function wzCanvasCtx(e){
+  e.preventDefault();
+  const r=e.currentTarget.getBoundingClientRect(),hit=wzHitTest(e.clientX-r.left,e.clientY-r.top);
+  if(hit)wzShowCtx(e.clientX,e.clientY,hit);
+}
+
+function wzUpdateStatus(){
+  const sp=$('#wzStPath'),sm=$('#wzStMeta');if(!sp||!sm)return;
+  const it=wz.hoverItem;
+  if(it){
+    sp.innerHTML=`<i class="wz-dot" style="background:${it.color||'var(--accent)'}"></i><span>${esc((wz.report?wz.report.root:'')+it.path)}</span>`;
+    sm.textContent=`${fmtB(it.a)} alloc · ${fmtB(it.s)} size${it.m?' · '+fmtMod(it.m):''}`;
+    return;
+  }
+  if(wz.selPath){sp.textContent=(wz.report?wz.report.root:'')+wz.selPath}
+  else if(wz.report){sp.textContent=(wz.scanDetail?`[ARCHIVED] ${wz.scanDetail.name}`:wz.report.root)+' · '+wz.focusPath}
+  else sp.textContent='Ready';
+  sm.textContent=wz.report?`${fmtN(wz.report.totals.files)} files · ${fmtN(wz.report.totals.dirs)} dirs · ${fmtB(wz.report.totals.alloc)} alloc (${fmtB(wz.report.totals.size)} logical)`:'';
+}
+
+/* ---------- MODALS: FILE TYPE COLOR MANAGER ---------- */
+function wzCloseModal(){$('#wzModalBg').hidden=true;$('#wzModal').innerHTML=''}
+function wzOpenColorModal(focusExt){
+  const m=$('#wzModal'),bg=$('#wzModalBg');
+  const draw=()=>{
+    const customExts=Object.entries(FC.ext).sort((a,b)=>a[0].localeCompare(b[0]));
+    m.innerHTML=`<div class="nd-head"><div><div class="nd-kind">WizTree Appearance</div><h3>File Type Colors</h3><p class="note">Pick custom colors for categories or individual file extensions. Changes update the treemap and file lists live and persist automatically.</p></div><button type="button" class="icon-btn ghost" id="wzMClose">${XI}</button></div>
+      <div class="sgrp"><h4>Category Colors</h4><div class="wz-cgrid">${WZ_GROUPS.map(g=>{const col=FC.groups[g.id]||g.color;return `<div class="wz-crow"><label class="cpick" style="--gc:${col}"><input type="color" data-grpc="${g.id}" value="${col}"></label><div class="wz-cmeta"><b>${esc(g.label)}</b><small>${esc(g.exts.slice(0,8).map(e=>'.'+e).join(' '))}${g.exts.length>8?' …':''}</small></div>${FC.groups[g.id]?`<button type="button" class="link" data-grprst="${g.id}">Reset</button>`:''}</div>`}).join('')}</div></div>
+      <div class="sgrp"><h4>Per-Extension Custom Colors</h4>
+        <form class="tools" id="wzAddExtForm"><input id="wzNewExt" placeholder="Extension (e.g. mkv, iso, blend)" value="${esc(focusExt||'')}" maxlength="20" style="flex:1"><input type="color" id="wzNewCol" value="${focusExt?extColor(focusExt):'#f4ab3e'}" style="width:42px;height:34px;padding:2px"><button type="submit" class="primary sm">Set color</button></form>
+        ${customExts.length?`<div class="wz-cgrid">${customExts.map(([ext,col])=>`<div class="wz-crow"><label class="cpick" style="--gc:${col}"><input type="color" data-cext="${esc(ext)}" value="${col}"></label><div class="wz-cmeta"><b class="mono">${esc(ext?'.'+ext:'(no extension)')}</b><small>${col}</small></div><button type="button" class="icon-btn ghost del" data-delext="${esc(ext)}" title="Reset to default">${XI}</button></div>`).join('')}</div>`:'<p class="note">No individual extension overrides yet. You can also click any color swatch right inside the File Types panel.</p>'}
+      </div>
+      <div class="nd-foot"><button type="button" class="ghost" id="wzColResetAll">Reset all defaults</button><span class="grow"></span><button type="button" class="primary" id="wzMDone">Done</button></div>`;
+    $('#wzMClose').onclick=wzCloseModal;$('#wzMDone').onclick=wzCloseModal;
+    $('#wzColResetAll').onclick=()=>{FC={ext:{},groups:{}};saveFileColors();draw();wzRenderTop();wzDrawTreemap(true);toast('Reset all file type colors to defaults.')};
+    $('#wzAddExtForm').onsubmit=e=>{
+      e.preventDefault();
+      const raw=$('#wzNewExt').value.trim().toLowerCase().replace(/^\./,'');
+      const key=raw==='(none)'||raw==='(no ext)'?'':raw;
+      FC.ext[key]=$('#wzNewCol').value.toLowerCase();
+      saveFileColors();focusExt='';draw();wzRenderTop();wzDrawTreemap(true);
+    };
+    m.querySelectorAll('[data-grpc]').forEach(inp=>inp.oninput=()=>{FC.groups[inp.dataset.grpc]=inp.value.toLowerCase();inp.parentElement.style.setProperty('--gc',inp.value);saveFileColors();wzRenderTop();wzDrawTreemap(true)});
+    m.querySelectorAll('[data-grprst]').forEach(b=>b.onclick=()=>{delete FC.groups[b.dataset.grprst];saveFileColors();draw();wzRenderTop();wzDrawTreemap(true)});
+    m.querySelectorAll('[data-cext]').forEach(inp=>inp.oninput=()=>{FC.ext[inp.dataset.cext]=inp.value.toLowerCase();inp.parentElement.style.setProperty('--gc',inp.value);saveFileColors();wzRenderTop();wzDrawTreemap(true)});
+    m.querySelectorAll('[data-delext]').forEach(b=>b.onclick=()=>{delete FC.ext[b.dataset.delext];saveFileColors();draw();wzRenderTop();wzDrawTreemap(true)});
+  };
+  draw();bg.hidden=false;
+  if(focusExt)$('#wzNewCol')?.focus();
+}
+
+/* ---------- MODALS: VERBOSE SAVE / ARCHIVE REPORT ---------- */
+function wzBuildPoolSnapshot(poolName){
+  if(!poolName)return null;
+  const vs=S.vdevs.filter(v=>v.pool.toLowerCase()===poolName.toLowerCase());
+  if(!vs.length)return null;
+  const exactPool=vs[0].pool,st=poolStats(exactPool);
+  const drives=vs.flatMap(v=>S.drives.filter(d=>d.v===v.id).map(d=>({
+    id:d.id,make:d.make||'',gb:d.gb,type:d.type||'',sn:d.sn||'',serial:d.serial||'',model:d.model||'',vdev:vname(v),bay:whereTxt(d.id,'Shelf')
+  })));
+  return {pool:exactPool,usableGB:Math.round(st.usableEff),rawGB:Math.round(st.raw),vdevs:vs.map(v=>({name:vname(v),layout:v.layout,drives:S.drives.filter(d=>d.v===v.id).length})),drives,note:(S.poolNotes||{})[exactPool]||''};
+}
+function wzFindDatasetSnapshot(poolName){
+  if(!US||!US.space||!Array.isArray(US.space.pools))return null;
+  const p=US.space.pools.find(x=>x.name.toLowerCase()===String(poolName||'').toLowerCase());
+  return p?{host:US.label||US.space.host||'',at:US.at,pool:p}:null;
+}
+function wzOpenSaveModal(){
+  if(!wz.report){toast('Scan or open a pool first.');return}
+  const rep=wz.report,m=$('#wzModal'),bg=$('#wzModalBg');
+  const pNames=poolNames(),matchPool=pNames.find(p=>p.toLowerCase()===rep.root.toLowerCase())||'';
+  const defName=`${rep.root} — ${new Date().toISOString().slice(0,10)}`;
+  m.innerHTML=`<div class="nd-head"><div><div class="nd-kind">Verbose Scan Archive</div><h3>Save Disk Usage Report</h3><p class="note">Saves the entire file &amp; folder tree, sizes, modified dates, file types, and RAID hardware info so this data stays browsable &amp; searchable even after disconnecting this RAID array.</p></div><button type="button" class="icon-btn ghost" id="wzMClose">${XI}</button></div>
+    <form class="wz-cform" id="wzSaveForm">
+      <div class="wz-row2">
+        <label>Report Name *<input name="name" value="${esc(defName)}" maxlength="100" required></label>
+        <label>Linked RAID / Pool<input name="pool" list="wzPoolList" value="${esc(matchPool||rep.root)}" maxlength="60" placeholder="e.g. tank"><datalist id="wzPoolList">${pNames.map(p=>`<option value="${esc(p)}">`).join('')}</datalist></label>
+      </div>
+      <label>Tags (comma-separated)<input name="tags" placeholder="e.g. cold-storage, shelf-a, pre-migration" maxlength="160"></label>
+      <label>Verbose Notes (shelf location, enclosure, drive notes, reason for snapshot)<textarea name="notes" rows="3" placeholder="e.g. Unplugged 6×4TB WD Red RAIDZ2 pool for cold archive on shelf B2."></textarea></label>
+      <div class="wz-cks">
+        <label><input type="checkbox" checked disabled> Full folder &amp; file tree (${fmtN(rep.totals.files)} files, ${fmtN(rep.totals.dirs)} folders, ${fmtB(rep.totals.alloc)})</label>
+        <label><input type="checkbox" name="incPool" checked> Attach DriveShelf RAID &amp; physical drive serials snapshot</label>
+        <label><input type="checkbox" name="incDs" ${US?'checked':''}> Attach ZFS dataset &amp; snapshot breakdown${US?'':' (none loaded)'}</label>
+        <label><input type="checkbox" name="incCol" checked> Include current file-type color palette</label>
+        <label><input type="checkbox" name="dlCopy"> Also download a backup copy to my computer (<select name="dlFmt" style="padding:2px 22px 2px 6px;font-size:12px"><option value="gz">.dsscan.json.gz (compact)</option><option value="json">.dsscan.json (readable)</option><option value="csv">WizTree .csv</option></select>)</label>
+      </div>
+      <div class="nd-foot"><span class="note">${SERVER?'Saves permanently to DriveShelf server (/data/scans)':'Saves to browser storage + downloads file'}</span><span class="grow"></span><button type="button" class="ghost" id="wzMCancel">Cancel</button><button type="submit" class="primary" id="wzSaveGo">Save Verbose Report</button></div>
+    </form>`;
+  $('#wzMClose').onclick=wzCloseModal;$('#wzMCancel').onclick=wzCloseModal;
+  $('#wzSaveForm').onsubmit=async e=>{
+    e.preventDefault();const f=e.target,btn=$('#wzSaveGo');btn.disabled=true;btn.textContent='Saving…';
+    const name=f.elements.name.value.trim()||defName,pool=f.elements.pool.value.trim(),tags=f.elements.tags.value,notes=f.elements.notes.value;
+    const poolInfo=f.elements.incPool.checked?wzBuildPoolSnapshot(pool):null;
+    const datasets=f.elements.incDs.checked?wzFindDatasetSnapshot(pool):null;
+    const dlCopy=f.elements.dlCopy.checked,dlFmt=f.elements.dlFmt.value;
+    try{
+      if(SERVER&&!wz.source.startsWith('local:')){
+        const body={name,pool,tags,notes,poolInfo,datasets,includeColors:f.elements.incCol.checked,colors:f.elements.incCol.checked?FC:null};
+        if(wz.source.startsWith('root:'))body.root=wz.source.slice(5);
+        else if(wz.source.startsWith('scan:'))body.scanId=wz.source.slice(5);
+        const res=await nasApi('POST','api/files/scans',body);
+        wzCloseModal();
+        toast(`Saved verbose report “${res.scan.name}” (${fmtB(res.scan.archiveBytes)} compressed).`);
+        if(dlCopy)wzTriggerExport('scan:'+res.scan.id,dlFmt);
+        await fsLoad();
+      }else{
+        const doc=wzGetLocalDoc(wz.source);
+        if(!doc)throw new Error('no local scan tree');
+        const id='loc_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
+        const savedAt=new Date().toISOString();
+        const copy=clone(doc);
+        copy.meta={...copy.meta,id,name,pool,notes,tags:tags.split(',').map(x=>x.trim()).filter(Boolean),savedAt};
+        copy.poolInfo=poolInfo;copy.datasets=datasets;copy.colors=f.elements.incCol.checked?clone(FC):null;
+        await wzPutLocalScan({id,meta:{id,name,root:copy.meta.root,pool,notes,tags:copy.meta.tags,scannedAt:copy.meta.scannedAt,savedAt,totals:copy.totals,hasPoolInfo:!!poolInfo,poolDrives:poolInfo?poolInfo.drives.length:0},doc:copy});
+        wzCloseModal();renderNav();wzSyncToolbar();
+        toast(`Saved report “${name}”.`);
+        if(dlCopy)wzTriggerExport('local:'+id,dlFmt);
+      }
+    }catch(err){btn.disabled=false;btn.textContent='Save Verbose Report';toast(`Save failed: ${err.message}`)}
+  };
+  bg.hidden=false;m.querySelector('input[name=name]').focus();
+}
+
+function wzOpenEditScanModal(id,isLocal){
+  const sc=wzAllScans().find(x=>x.id===id&&!!x._local===!!isLocal);if(!sc)return;
+  const m=$('#wzModal'),bg=$('#wzModalBg');
+  const pi=(wz.scanDetail&&wz.scanDetail.id===id)?wz.scanDetail.poolInfo:(isLocal?(wzLocalScans.find(x=>x.id===id)?.doc?.poolInfo):null);
+  const drvHtml=pi&&pi.drives&&pi.drives.length?`<div class="wz-drives-box"><b>Recorded RAID Hardware (${esc(pi.pool)} · ${pi.vdevs.map(v=>v.layout+'×'+v.drives).join(', ')})</b>
+    ${pi.drives.map(d=>`<div class="mono">${esc(d.id)} · ${esc(d.make||'—')} · ${d.gb?fmt(d.gb):'—'} ${esc(d.type)} · SN: ${esc(d.serial||d.sn||'—')} · ${esc(d.bay||'')}</div>`).join('')}</div>`:'';
+  m.innerHTML=`<div class="nd-head"><div><div class="nd-kind">Saved Scan Details</div><h3>${esc(sc.name)}</h3><p class="note">Scanned ${esc(fmtDateShort(sc.scannedAt))} · ${fmtN(sc.totals&&sc.totals.files)} files · ${fmtB(sc.totals&&sc.totals.alloc)} allocated</p></div><button type="button" class="icon-btn ghost" id="wzMClose">${XI}</button></div>
+    ${drvHtml}
+    <form class="wz-cform" id="wzEditForm">
+      <div class="wz-row2">
+        <label>Name<input name="name" value="${esc(sc.name)}" maxlength="100" required></label>
+        <label>Pool / RAID<input name="pool" value="${esc(sc.pool||'')}" maxlength="60"></label>
+      </div>
+      <label>Tags<input name="tags" value="${esc((sc.tags||[]).join(', '))}" maxlength="160"></label>
+      <label>Notes<textarea name="notes" rows="4">${esc(sc.notes||'')}</textarea></label>
+      <div class="nd-foot"><span class="grow"></span><button type="button" class="ghost" id="wzMCancel">Cancel</button><button type="submit" class="primary">Save changes</button></div>
+    </form>`;
+  $('#wzMClose').onclick=wzCloseModal;$('#wzMCancel').onclick=wzCloseModal;
+  $('#wzEditForm').onsubmit=async e=>{
+    e.preventDefault();const f=e.target,patch={name:f.elements.name.value.trim(),pool:f.elements.pool.value.trim(),tags:f.elements.tags.value,notes:f.elements.notes.value};
+    try{
+      if(isLocal){
+        const ent=wzLocalScans.find(x=>x.id===id);
+        if(ent){const tags=patch.tags.split(',').map(x=>x.trim()).filter(Boolean);Object.assign(ent.meta,{name:patch.name,pool:patch.pool,notes:patch.notes,tags});Object.assign(ent.doc.meta,{name:patch.name,pool:patch.pool,notes:patch.notes,tags});await wzPutLocalScan(ent)}
+      }else{
+        await nasApi('PATCH','api/files/scans/'+encodeURIComponent(id),patch);
+        if(wz.scanDetail&&wz.scanDetail.id===id)Object.assign(wz.scanDetail,patch,{tags:patch.tags.split(',').map(x=>x.trim()).filter(Boolean)});
+        await fsLoad();
+      }
+      wzCloseModal();wzRenderArchBanner();wzRenderTop();toast('Updated report details.');
+    }catch(err){toast(`Update failed: ${err.message}`)}
+  };
+  bg.hidden=false;
+}
+
+/* ---------- IMPORT & EXPORT ---------- */
+function wzDownloadBlob(blob,name){
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+}
+function wzOpenExportMenu(btn,overrideSrc){
+  const src=overrideSrc||wz.source;if(!src)return;
+  openMenu(btn,`<div class="menu-h">Export Verbose Scan</div>
+    <button type="button" class="menu-i" data-ex="gz"><b>DriveShelf Archive (.dsscan.json.gz)</b><small>Full verbose tree, metadata, RAID drives &amp; colors, gzip compressed</small></button>
+    <button type="button" class="menu-i" data-ex="json"><b>DriveShelf Verbose JSON (.dsscan.json)</b><small>Uncompressed full JSON report, human &amp; script readable</small></button>
+    <button type="button" class="menu-i" data-ex="csv"><b>WizTree CSV (.csv)</b><small>Compatible with desktop WizTree &amp; spreadsheets (every file &amp; folder)</small></button>`,'',e=>{
+    const b=e.target.closest('[data-ex]');if(!b)return;closeMenu();wzTriggerExport(src,b.dataset.ex);
+  });
+}
+function wzTriggerExport(src,fmt){
+  if(src.startsWith('local:')){
+    const doc=wzGetLocalDoc(src);if(!doc)return;
+    const base=(doc.meta.name||doc.meta.root||'scan').replace(/[^a-zA-Z0-9._-]+/g,'_');
+    if(fmt==='csv'){
+      const lines=['File Name,Size,Allocated,Modified,Attributes,Files,Folders'];
+      const st=[[doc.tree,'/'+doc.meta.root]];
+      while(st.length){const [d,p]=st.pop();lines.push(`"${(p+'/').replace(/"/g,'""')}",${d.s},${d.a},"${fmtMod(d.m)}",D,${d.f},${d.d}`);for(const f of d.t||[])lines.push(`"${(p+'/'+f[0]).replace(/"/g,'""')}",${f[2]},${f[1]},"${fmtMod(f[3])}",,0,0`);for(let i=(d.k||[]).length-1;i>=0;i--)st.push([d.k[i],p+'/'+d.k[i].n])}
+      wzDownloadBlob(new Blob([lines.join('\r\n')],{type:'text/csv'}),base+'-wiztree.csv');
+    }else{
+      wzDownloadBlob(new Blob([JSON.stringify(doc)],{type:'application/json'}),base+'.dsscan.json');
+    }
+    return;
+  }
+  const url=src.startsWith('scan:')?`api/files/scans/${encodeURIComponent(src.slice(5))}/export?format=${fmt}`:`api/files/export?root=${encodeURIComponent(src.slice(5))}&format=${fmt}`;
+  const a=document.createElement('a');a.href=url;a.download='';document.body.appendChild(a);a.click();a.remove();
+}
+
+async function wzHandleImportFile(file){
+  const low=file.name.toLowerCase();
+  toast(`Importing ${file.name}…`);
+  try{
+    if(SERVER){
+      if(low.endsWith('.gz')){
+        const buf=await file.arrayBuffer();
+        const r=await fetch('api/files/scans',{method:'POST',headers:{'Content-Type':'application/gzip'},body:buf});
+        const j=await r.json();if(!r.ok)throw new Error(j.detail||j.error||('HTTP '+r.status));
+        await fsLoad();wz.tab='tree';await wzLoadSource('scan:'+j.scan.id,true);toast(`Imported “${j.scan.name}”.`);return;
+      }
+      const text=await file.text();
+      if(low.endsWith('.csv')){
+        const res=await nasApi('POST','api/files/scans',{csv:text,name:file.name.replace(/\.csv$/i,'')});
+        await fsLoad();wz.tab='tree';await wzLoadSource('scan:'+res.scan.id,true);toast(`Imported WizTree CSV “${res.scan.name}”.`);return;
+      }
+      const obj=JSON.parse(text);
+      const res=await nasApi('POST','api/files/scans',obj.format==='driveshelf-scan'?{archive:obj}:{archive:obj,name:file.name.replace(/\.json$/i,'')});
+      await fsLoad();wz.tab='tree';await wzLoadSource('scan:'+res.scan.id,true);toast(`Imported “${res.scan.name}”.`);
+    }else{
+      let text='';
+      if(low.endsWith('.gz')){
+        if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot decompress .gz files; export as .json or .csv.');
+        const ds=new Response(file.stream().pipeThrough(new DecompressionStream('gzip')));
+        text=await ds.text();
+      }else text=await file.text();
+      const id='loc_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),savedAt=new Date().toISOString();
+      let doc;
+      if(low.endsWith('.csv')){
+        const p=wzParseCsvLocal(text,file.name.replace(/\.csv$/i,''));if(!p)throw new Error('Not a valid WizTree CSV.');
+        doc={format:'driveshelf-scan',version:2,meta:{id,name:file.name.replace(/\.csv$/i,''),root:p.rootName,pool:'',notes:'',tags:['wiztree-csv'],scannedAt:savedAt,savedAt},totals:{files:p.tree.f,dirs:p.tree.d,alloc:p.tree.a,size:p.tree.s},types:p.types,top:p.top,tree:p.tree};
+      }else{
+        const obj=JSON.parse(text);if(!obj||!obj.tree)throw new Error('Not a DriveShelf scan archive.');
+        wzFinalizeLocalTree(obj.tree);const idx=wzRebuildLocalIdx(obj.tree);
+        doc={...obj,meta:{...(obj.meta||{}),id,name:(obj.meta&&obj.meta.name)||file.name.replace(/\.json$/i,''),root:(obj.meta&&obj.meta.root)||obj.tree.n,savedAt},totals:{files:obj.tree.f,dirs:obj.tree.d,alloc:obj.tree.a,size:obj.tree.s},types:idx.types,top:idx.top};
+      }
+      await wzPutLocalScan({id,meta:{id,name:doc.meta.name,root:doc.meta.root,pool:doc.meta.pool||'',notes:doc.meta.notes||'',tags:doc.meta.tags||[],scannedAt:doc.meta.scannedAt,savedAt,totals:doc.totals,hasPoolInfo:!!doc.poolInfo,poolDrives:doc.poolInfo&&doc.poolInfo.drives?doc.poolInfo.drives.length:0},doc});
+      renderNav();wz.tab='tree';await wzLoadSource('local:'+id,true);toast(`Imported “${doc.meta.name}”.`);
+    }
+  }catch(err){toast(`Import failed: ${err.message}`)}
+}
+
 function initUsage(){
   if(window.ResizeObserver)usRO=new ResizeObserver(()=>usDrawMap(false));
   const click=e=>{const b=e.target.closest('button,[data-tm]');if(b)usClick(b)};
   $('#body-usage').addEventListener('click',click);$('#tools-usage').addEventListener('click',click);
   $('#body-usage').addEventListener('change',e=>{if(e.target.id==='usHost')usRefresh(false,e.target.value)});
+  window.addEventListener('hashchange',()=>{if(location.hash==='#usage'&&activePage!=='usage')goPage('usage');else if(location.hash!=='#usage'&&activePage==='usage')goPage('dash')});
+  wzLoadLocalScans().then(()=>{renderNav();renderUsage()});
+  loadFileColors().then(()=>{if(activePage==='usage'){wzRenderTop();wzDrawTreemap(true)}else renderUsage()});
   renderUsage();
-  if(!SERVER)return;
-  const ready=nasHosts?Promise.resolve():nasApi('GET','api/nas').then(j=>{nasHosts=j.hosts||[]},()=>{nasHosts=nasHosts||[]});
-  ready.then(()=>{renderUsage();if(nasHosts.length&&!U.hidden.usage&&(!US||Date.now()-US.at>5*60000))usRefresh(true)});
-  fsLoad();
+  if(SERVER){
+    const ready=nasHosts?Promise.resolve():nasApi('GET','api/nas').then(j=>{nasHosts=j.hosts||[]},()=>{nasHosts=nasHosts||[]});
+    ready.then(()=>{renderUsage();if(nasHosts.length&&!U.hidden.usage&&(!US||Date.now()-US.at>5*60000))usRefresh(true)});
+    fsLoad().then(()=>{if(location.hash==='#usage')goPage('usage')});
+  }else if(location.hash==='#usage'){
+    setTimeout(()=>goPage('usage'),0);
+  }
 }
 
 /* ================= inventory ================= */
@@ -2774,8 +4604,9 @@ function openViewMenu(){
     else if(b.dataset.act==='heights'){closeMenu();U.height={};uiChanged()}
   },(e,m)=>{if(saveView(m.querySelector('input').value))closeMenu()});
 }
-function openThemeMenu(){
-  openMenu($('#pinTheme'),`<div class="menu-h"><span>Themes</span><span class="grow"></span><button type="button" class="sm" data-act="random">⚄ Random theme</button></div>${themeGallery(true)}<div class="menu-sep"></div><button type="button" class="menu-i" data-act="more"><b>Accent color, font and more…</b><small>Opens Appearance settings</small></button>`,'wide',(e,m)=>{
+function openThemeMenu(anchor){
+  const btn=(anchor&&anchor.getBoundingClientRect)?anchor:$('#pinTheme');
+  openMenu(btn,`<div class="menu-h"><span>Themes</span><span class="grow"></span><button type="button" class="sm" data-act="random">⚄ Random theme</button></div>${themeGallery(true)}<div class="menu-sep"></div><button type="button" class="menu-i" data-act="more"><b>Accent color, font and more…</b><small>Opens Appearance settings</small></button>`,'wide',(e,m)=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.theme){U.theme=b.dataset.theme;U.accent='';uiChanged();m.querySelectorAll('.theme').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.theme===U.theme)))}
     else if(b.dataset.act==='random'){randomTheme();m.querySelectorAll('.theme').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.theme===U.theme)))}
@@ -2826,9 +4657,9 @@ function uiChanged(){applyUI();layoutGrid();saveU();render();renderSettings()}
 
 /* ================= events ================= */
 function bindStatic(){
-  $('#navItems').onclick=e=>{const b=e.target.closest('[data-go]');if(b)goSection(b.dataset.go)};
+  $('#navItems').onclick=e=>{const p=e.target.closest('[data-page]');if(p){goPage(p.dataset.page);return}const b=e.target.closest('[data-go]');if(b)goSection(b.dataset.go)};
   $('#pinChips').onclick=e=>{const b=e.target.closest('[data-go]');if(b)goSection(b.dataset.go)};
-  $('#pinView').onclick=openViewMenu;$('#pinTheme').onclick=openThemeMenu;$('#pinSettings').onclick=()=>openSettings();
+  $('#pinView').onclick=openViewMenu;$('#pinTheme').onclick=()=>openThemeMenu();$('#pinSettings').onclick=()=>openSettings();
   $('#navToggle').onclick=()=>{U.nav=U.nav==='mini'?'full':'mini';applyUI();saveU()};
   $('#navSave').onclick=saveFile;$('#navLoad').onclick=()=>$('#cfgFile').click();$('#navSettings').onclick=()=>openSettings();
   $('#saveStatus').onclick=()=>openSettings('data');$('#hdrSettings').onclick=()=>openSettings();
@@ -2947,7 +4778,7 @@ function bindStatic(){
     if(t.dataset.secSpan){const q=U.pos[t.dataset.secSpan];q.w=+t.value;q.x=Math.min(q.x,12-q.w);uiChanged();return}
     if(t.id==='accPick'){U.accent=t.value.toLowerCase();uiChanged()}});
   sb.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-k]')){t.nextElementSibling.textContent=t.value+(t.dataset.k==='scale'?'%':' px')}if(t.id==='accPick'){document.documentElement.style.setProperty('--accent',t.value)}});
-  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(menuClose){const b=menuBtn;closeMenu();if(b)b.focus();return}if(noteTarget)closeNote();else if(!$('#drvDrawer').hidden)closeDriveEditor();else if(!$('#multiDrawer').hidden)closeMulti();else if(!$('#revDrawer').hidden)closeReview();else if(!$('#nasDrawer').hidden)$('#nasDrawer').hidden=true;else if(!$('#setDrawer').hidden)$('#setDrawer').hidden=true;else if(!$('#bkDrawer').hidden)$('#bkDrawer').hidden=true;else if(baySel.size){baySel.clear();renderBays()}});
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(wz.ctxEl){wzCloseCtx();return}if(!$('#wzModalBg').hidden){wzCloseModal();return}if(menuClose){const b=menuBtn;closeMenu();if(b)b.focus();return}if(noteTarget)closeNote();else if(!$('#drvDrawer').hidden)closeDriveEditor();else if(!$('#multiDrawer').hidden)closeMulti();else if(!$('#revDrawer').hidden)closeReview();else if(!$('#nasDrawer').hidden)$('#nasDrawer').hidden=true;else if(!$('#setDrawer').hidden)$('#setDrawer').hidden=true;else if(!$('#bkDrawer').hidden)$('#bkDrawer').hidden=true;else if(baySel.size){baySel.clear();renderBays()}});
   let rt=0;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(U.width==='auto')applyUI();layoutGrid()},150)});
 }
 function addDrive(id,gb,type,sn,make,ff){
